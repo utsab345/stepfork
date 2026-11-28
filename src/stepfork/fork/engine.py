@@ -5,9 +5,11 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from pathlib import Path
 
+from stepfork.export.receipt import bundle_digest
 from stepfork.fork.models import (
     ForkError,
     ForkInfo,
+    ForkOverrideRecord,
     ForkPoint,
     ForkResult,
     OverrideSpec,
@@ -15,8 +17,9 @@ from stepfork.fork.models import (
 from stepfork.fork.overrides import OverrideRegistry
 from stepfork.fork.provenance import ForkProvenance, write_fork_provenance
 from stepfork.fork.staleness import classify_stale_outputs
+from stepfork.trace.hashing import hash_json
 from stepfork.trace.integrity import write_bundle_integrity
-from stepfork.trace.models import Event, Trace
+from stepfork.trace.models import Event, EventType, Trace
 
 
 class ForkEngine:
@@ -77,6 +80,7 @@ class ForkEngine:
         fork_info = ForkInfo(
             parent_trace_path=self.parent_trace_path,
             parent_run_id=self.trace.run_id,
+            parent_bundle_digest=_parent_bundle_digest(self.parent_trace_path),
             fork_point_event_id=fork_event_id,
             fork_point_step=fork_step,
             fork_timestamp=datetime.now(UTC),
@@ -243,20 +247,17 @@ def fork_trace(
         saved_path: str | None = None
         if output_path is not None:
             saved_path = str(forked_trace.save(output_path, overwrite=overwrite))
-            # fork_info describes the fork and is the only record that this
-            # bundle is one; discarding it left a saved bundle indistinguishable
-            # from a recorded run. The override targets are collected here
-            # because a count cannot tell a reader which outputs were replaced.
             registry = OverrideRegistry(overrides)
             write_fork_provenance(
                 saved_path,
                 ForkProvenance(
                     fork_info=fork_info,
-                    overridden_event_ids=[
-                        event.id
-                        for event in forked_trace.events
-                        if registry.get_override(event) is not None
-                    ],
+                    override_records=_build_override_records(
+                        trace,
+                        forked_trace,
+                        registry,
+                        overridden_steps=stale.overridden_steps,
+                    ),
                 ),
             )
             # The bundle was saved before its provenance existed, so the record
@@ -286,3 +287,100 @@ def fork_trace(
             overrides_applied=0,
             error_message=str(exc),
         )
+
+
+def _parent_bundle_digest(parent_trace_path: str | None) -> str | None:
+    if parent_trace_path is None:
+        return None
+    path = Path(parent_trace_path)
+    if not path.exists():
+        return None
+    return bundle_digest(path)
+
+
+def _build_override_records(
+    parent_trace: Trace,
+    forked_trace: Trace,
+    registry: OverrideRegistry,
+    *,
+    overridden_steps: tuple[int, ...],
+) -> list[ForkOverrideRecord]:
+    parent_by_id = {event.id: event for event in parent_trace.events}
+    request_by_id = _request_events(parent_trace)
+    records: list[ForkOverrideRecord] = []
+    overridden = set(overridden_steps)
+
+    for event in forked_trace.events:
+        override = registry.get_override(event)
+        if override is None:
+            continue
+        parent_event = parent_by_id.get(event.id)
+        if parent_event is None:
+            raise ForkError(f"overridden event {event.id!r} missing from parent trace")
+
+        from typing import Literal
+
+        from stepfork.trace.models import LLMRequest as _LLMRequest
+        from stepfork.trace.models import LLMResponse as _LLMResponse
+        from stepfork.trace.models import ToolCall as _ToolCall
+        from stepfork.trace.models import ToolResult as _ToolResult
+
+        original_input = None
+        if isinstance(event, _ToolResult):
+            kind: Literal["tool_result", "llm_response"] = "tool_result"
+            label = event.name
+            request = request_by_id.get(event.parent_id or "")
+            if isinstance(request, _ToolCall):
+                original_input = request.input
+        elif isinstance(event, _LLMResponse):
+            kind = "llm_response"
+            request = request_by_id.get(event.parent_id or "")
+            if isinstance(request, _LLMRequest):
+                label = request.model
+                original_input = request.input
+            else:
+                label = event.model or "llm"
+        else:
+            raise ForkError(
+                f"cannot record override for unsupported event type {event.type}"
+            )
+
+        if not isinstance(parent_event, (_ToolResult, _LLMResponse)):
+            raise ForkError(
+                f"overridden parent event {event.id!r} has unsupported type"
+            )
+        if not isinstance(event, (_ToolResult, _LLMResponse)):
+            raise ForkError(f"overridden event {event.id!r} has unsupported type")
+
+        records.append(
+            ForkOverrideRecord(
+                event_id=event.id,
+                step=event.step,
+                kind=kind,
+                label=label,
+                original_input_digest=(
+                    hash_json(original_input) if original_input is not None else None
+                ),
+                original_output_digest=hash_json(parent_event.output),
+                replacement_output_digest=hash_json(event.output),
+            )
+        )
+
+    if len(records) != len(overridden):
+        missing = overridden - {
+            record.step for record in records if record.step is not None
+        }
+        if missing:
+            raise ForkError(
+                "fork provenance missing override records for steps "
+                + ", ".join(str(step) for step in sorted(missing))
+            )
+    return records
+
+
+def _request_events(trace: Trace) -> dict[str, Event]:
+    return {
+        event.id: event
+        for event in trace.events
+        if event.type in {EventType.TOOL_CALL, EventType.LLM_REQUEST}
+    }

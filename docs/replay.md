@@ -107,11 +107,32 @@ replay rejects the bundle and recommends `stepfork validate --verify-integrity`.
 
 When replay loads a forked `.sftrace` bundle with persisted fork provenance, it classifies substituted dependency outputs:
 
-- `recorded`: substituted from a recording with no upstream fork override affecting that output.
+- `recorded`: substituted from a recording with no upstream fork override affecting that output and no provenance trust failure.
 - `potentially_stale`: substituted from a recording, but an upstream override changed earlier state; this is not verified evidence for the modified path.
 - `freshly_executed`: produced during replay (live tool or hybrid live LLM).
+- `unavailable`: provenance is missing, legacy-incomplete, invalid, or cannot be trusted enough to classify substituted outputs as recorded evidence.
 
-If fresh execution is unavailable or disabled, frozen replay may still complete, but potentially stale substitutions are reported as unverified. This is an upper-bound classification based on fork provenance, not dependency-aware invalidation.
+Parent bundle digest verification outcomes are reported separately in provenance
+summary as `verified`, `mismatch`, `unavailable`, `legacy`, or
+`not_applicable`. A mismatch means the locally available parent bundle digest
+differs from the recorded `parent_bundle_digest`; replay marks affected
+substituted evidence as `unavailable` with reason
+`parent_bundle_digest_mismatch`. A mismatch invalidates trust in the parent
+reference, but it does not prove child events are corrupted and is not a
+cryptographic authenticity claim. A missing/unavailable parent bundle is not a
+mismatch and does not by itself invalidate legacy or otherwise readable
+provenance.
+
+If fresh execution is unavailable or disabled, frozen replay may still complete, but potentially stale or unavailable substitutions are reported as unverified. This is an upper-bound classification based on fork provenance, not dependency-aware invalidation.
+
+Use `--json` for a machine-readable replay report:
+
+```bash
+stepfork replay fork.sftrace --entrypoint mypkg.agent:run --json
+```
+
+The JSON report includes replay status/behavior, per-call evidence, digests when
+available, and fork provenance summary. Human CLI output remains the default.
 
 In `frozen` and `live`, a call whose name, provider, model, inputs, or
 fingerprints do not match the recording raises `ReplayMismatchError` before
