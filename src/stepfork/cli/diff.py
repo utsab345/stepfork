@@ -84,12 +84,17 @@ def print_diff(result: DiffResult) -> None:
     for step in result.steps:
         _print_step(step)
 
-    if result.changed or result.added or result.removed:
+    if not result.equivalent:
         console.print(
             f"Steps: {len(result.steps)} total "
             f"({result.changed} changed, {result.added} added, "
-            f"{result.removed} removed, {result.unchanged} unchanged)"
+            f"{result.removed} removed, {result.reordered} reordered, "
+            f"{result.unchanged} unchanged)"
         )
+        if result.first_divergence_index is not None:
+            console.print(
+                f"Earliest divergence: step {result.first_divergence_index + 1}"
+            )
         console.print()
         console.print(f"[red]Result: {RESULT_CHANGED}[/red]")
     else:
@@ -102,15 +107,26 @@ def _print_step(step: StepDiff) -> None:
     header = f"{step.step_type}: {step.label}"
     if step.kind == "added":
         console.print(f"[green]+[/green] {header} [green](added)[/green]")
+        if step.explanation:
+            console.print(f"  why: {step.explanation}")
         return
     if step.kind == "removed":
         console.print(f"[red]-[/red] {header} [red](removed)[/red]")
+        if step.explanation:
+            console.print(f"  why: {step.explanation}")
+        return
+    if step.kind == "reordered":
+        console.print(f"[yellow]~[/yellow] {header} [yellow](reordered)[/yellow]")
+        if step.explanation:
+            console.print(f"  why: {step.explanation}")
         return
 
     console.print(header)
     if not step.changes:
         console.print("  unchanged")
         return
+    if step.explanation:
+        console.print(f"  why: {step.explanation}")
 
     groups: dict[str, list[FieldChange]] = {}
     for change in step.changes:

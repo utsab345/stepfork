@@ -57,6 +57,9 @@ def test_diff_cli_json_is_machine_readable(tmp_path: Path) -> None:
     payload = json.loads(result.stdout)
     assert payload["equivalent"] is False
     assert payload["changed"] >= 1
+    assert "reordered" in payload
+    assert "first_divergence_index" in payload
+    assert all("explanation" in step for step in payload["steps"])
 
 
 def test_diff_cli_invalid_input_exits_two(tmp_path: Path) -> None:

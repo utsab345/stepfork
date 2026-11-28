@@ -38,10 +38,13 @@ Comparison uses Stepfork's ordered behavioral diff: instrumented tool and LLM
 calls, their inputs and outputs, errors, state changes, and final run output.
 Timestamps, event IDs, run IDs, and durations do not affect equivalence.
 
-The default `--max-changes 0` fails on any changed, added, or removed behavior
+The default `--max-changes 0` fails on any changed, added, removed, or reordered behavior
 step. A non-negative `--max-changes N` allows up to N such steps; it is a
 step-count threshold, not a percentage or a measure of output quality. Prefer
 the default for a regression gate. `--json` emits a sanitized report.
+
+`stepfork baseline compare` treats reordered steps as regressions by default because
+movement can change agent behavior; the aligned diff report shows the move explicitly.
 
 Exit codes for `baseline compare`:
 
@@ -83,9 +86,10 @@ complete, integrity-verified `.sftrace` bundle.
 - Baselines are data, not a sandbox. Comparison does not execute trace or
   entrypoint code, but candidate recording runs your application with its
   configured privileges.
-- Step alignment is ordered and exact. A changed call sequence can produce
-  several changed steps; a threshold does not make nondeterministic behavior
-  deterministic.
+- Step alignment is deterministic and order-aware. Insertions/removals are
+  aligned to avoid shifting identical steps, but reordered identical steps and
+  ambiguous repeated calls are reported conservatively. A threshold does not
+  make nondeterministic behavior deterministic.
 
 ## CLI reference
 
