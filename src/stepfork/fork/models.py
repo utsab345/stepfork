@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -17,10 +18,25 @@ class ForkInfo(BaseModel):
 
     parent_trace_path: str | None = Field(default=None, min_length=1)
     parent_run_id: str = Field(min_length=1)
+    parent_bundle_digest: str | None = Field(default=None, min_length=1)
     fork_point_event_id: str = Field(min_length=1)
     fork_point_step: int = Field(ge=0)
     fork_timestamp: datetime
     overrides_applied: int = Field(default=0, ge=0)
+
+
+class ForkOverrideRecord(BaseModel):
+    """Detailed record for one override applied during a fork."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    event_id: str = Field(min_length=1)
+    step: int | None = Field(default=None, ge=0)
+    kind: Literal["tool_result", "llm_response"] | None = None
+    label: str | None = Field(default=None, min_length=1)
+    original_input_digest: str | None = Field(default=None, min_length=1)
+    original_output_digest: str | None = Field(default=None, min_length=1)
+    replacement_output_digest: str | None = Field(default=None, min_length=1)
 
 
 class OverrideSpec(BaseModel):

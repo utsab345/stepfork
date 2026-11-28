@@ -81,32 +81,53 @@ store original secrets, reversible encodings, or hashes of secret values.
 
 ## Fork provenance
 
-`fork.json` records that a bundle was produced by `stepfork fork`, and what that
-fork replaced:
+`fork.json` is an optional sidecar that records fork provenance. It does not
+change trace schema `0.1`. New writers emit fork provenance schema version `2`:
 
 ```json
 {
+  "schema_version": 2,
   "fork_info": {
     "parent_trace_path": "run.sftrace",
     "parent_run_id": "run_01J...",
+    "parent_bundle_digest": "sha256...",
     "fork_point_event_id": "evt_003",
     "fork_point_step": 3,
     "fork_timestamp": "2025-01-01T00:00:00Z",
     "overrides_applied": 1
   },
-  "overridden_event_ids": ["evt_002"]
+  "override_records": [
+    {
+      "event_id": "evt_002",
+      "step": 2,
+      "kind": "tool_result",
+      "label": "search",
+      "original_input_digest": "sha256...",
+      "original_output_digest": "sha256...",
+      "replacement_output_digest": "sha256..."
+    }
+  ]
 }
 ```
 
-`overridden_event_ids` is what makes the record answerable per event: the count
-in `fork_info` says how many outputs were replaced, and this list says which
-ones. Without it a reader holding only the bundle cannot tell a recorded output
-from one the fork replaced. `read_fork_provenance()` returns this record, or
-`None` for a bundle that was not forked.
+Digests are SHA-256 hex digests of canonicalized, redacted JSON values. They are
+deterministic and exclude host paths, memory addresses, and timestamps.
+`parent_bundle_digest` uses the same canonical bundle digest as export receipts:
+SHA-256 over bundle files in sorted relative-path order, hashing
+`relative_path + NUL + file_sha256 + newline` for each file.
 
-Bundles written before this file existed carry no provenance, and a bundle
-without `fork.json` is indistinguishable from a recorded run. Provenance is
-therefore evidence about a bundle, not a claim that this one was never forked.
+When loading provenance, Stepfork may verify `parent_bundle_digest` against a
+locally available parent bundle resolved through a safe supported local path
+hint. Outcomes are `verified`, `mismatch`, `unavailable`, `legacy`, or
+`not_applicable`. `mismatch` is not the same as `unavailable`; a missing parent
+bundle is unavailable, while a present local bundle with a different digest is a
+mismatch. Mismatch invalidates trust in the parent reference for replay evidence
+and is reported as unavailable evidence with `parent_bundle_digest_mismatch`;
+it does not prove child event corruption and is not cryptographic authenticity.
+
+Legacy sidecars with `{fork_info, overridden_event_ids}` remain readable; missing
+detailed digests and parent-digest verification are reported as legacy/unavailable,
+not fabricated. Unsupported or malformed provenance fails explicitly.
 
 ## Integrity
 

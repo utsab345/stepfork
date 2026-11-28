@@ -387,3 +387,63 @@ def test_replay_cli_short_flag_e_for_entrypoint(tmp_path: Path) -> None:
     assert "COMPLETED" in result.stdout
     # Should not complain about unknown option -e
     assert "no such option" not in result.stdout.lower()
+
+
+def test_replay_json_output_includes_provenance(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import json
+
+    from stepfork.fork import ForkPoint, OverrideSpec, fork_trace
+
+    trace_path = tmp_path / "base.sftrace"
+    with record("agent", output=trace_path) as session:
+        session.set_output(step("a"))
+
+    fork_result = fork_trace(
+        trace_path,
+        ForkPoint(event_id=None, step=2),
+        overrides=[OverrideSpec(step=2, output={"value": "overridden"})],
+        output_path=tmp_path / "fork.sftrace",
+    )
+    assert fork_result.success
+
+    pkg = tmp_path / "replayjsontarget"
+    pkg.mkdir()
+    (pkg / "__init__.py").write_text("", encoding="utf-8")
+    (pkg / "targets.py").write_text(
+        textwrap.dedent(
+            """
+            from stepfork import trace_tool
+
+            @trace_tool(name="step")
+            def step(value: str) -> dict[str, str]:
+                return {"value": value}
+
+            def same() -> dict[str, str]:
+                return step("a")
+            """
+        ),
+        encoding="utf-8",
+    )
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.syspath_prepend(str(tmp_path))
+    for name in list(sys.modules):
+        if name == "replayjsontarget" or name.startswith("replayjsontarget."):
+            sys.modules.pop(name, None)
+    result = runner.invoke(
+        app,
+        [
+            "replay",
+            str(tmp_path / "fork.sftrace"),
+            "--entrypoint",
+            "replayjsontarget.targets:same",
+            "--json",
+        ],
+        catch_exceptions=False,
+    )
+
+    assert result.exit_code == 0
+    payload = json.loads(result.stdout)
+    assert payload["summary"]["provenance"]["schema_version"] == 2
+    assert "potentially_stale_calls" in payload["summary"]
