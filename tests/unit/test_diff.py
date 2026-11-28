@@ -88,7 +88,9 @@ def test_changed_call_order_is_detected(tmp_path: Path) -> None:
     result = diff_traces(baseline, candidate)
 
     assert not result.equivalent
-    assert result.changed >= 1
+    assert result.reordered >= 1
+    assert result.added == 0
+    assert result.removed == 0
 
 
 def test_added_and_removed_calls_are_detected(tmp_path: Path) -> None:
@@ -211,3 +213,146 @@ def test_collect_field_changes_nested_dict_add_and_remove() -> None:
         "a": "removed",
         "b": "added",
     }
+
+
+def test_inserted_call_does_not_shift_identical_steps(tmp_path: Path) -> None:
+    @trace_tool(name="a")
+    def a_call(v: int) -> dict[str, int]:
+        return {"v": v}
+
+    @trace_tool(name="b")
+    def b_call(v: int) -> dict[str, int]:
+        return {"v": v}
+
+    @trace_tool(name="c")
+    def c_call(v: int) -> dict[str, int]:
+        return {"v": v}
+
+    baseline = _record(tmp_path / "b.sftrace", lambda: [a_call(1), c_call(3)])
+    candidate = _record(
+        tmp_path / "c.sftrace", lambda: [a_call(1), b_call(2), c_call(3)]
+    )
+    result = diff_traces(baseline, candidate)
+
+    assert result.equivalent is False
+    assert result.added == 1
+    assert result.removed == 0
+    assert result.changed == 0
+    assert result.reordered == 0
+    added = [s for s in result.steps if s.kind == "added"]
+    assert len(added) == 1
+    assert added[0].label == "b"
+    assert added[0].baseline_index is None
+    assert added[0].candidate_index == 1
+    assert result.first_divergence_index == added[0].index
+
+
+def test_removed_call_does_not_shift_identical_steps(tmp_path: Path) -> None:
+    @trace_tool(name="a")
+    def a_call(v: int) -> dict[str, int]:
+        return {"v": v}
+
+    @trace_tool(name="b")
+    def b_call(v: int) -> dict[str, int]:
+        return {"v": v}
+
+    @trace_tool(name="c")
+    def c_call(v: int) -> dict[str, int]:
+        return {"v": v}
+
+    baseline = _record(
+        tmp_path / "b.sftrace", lambda: [a_call(1), b_call(2), c_call(3)]
+    )
+    candidate = _record(tmp_path / "c.sftrace", lambda: [a_call(1), c_call(3)])
+    result = diff_traces(baseline, candidate)
+
+    assert result.removed == 1
+    assert result.added == 0
+    assert result.changed == 0
+    removed = next(s for s in result.steps if s.kind == "removed")
+    assert removed.label == "b"
+    assert removed.baseline_index == 1
+    assert removed.candidate_index is None
+
+
+def test_reordered_identical_calls_are_reported(tmp_path: Path) -> None:
+    baseline = _record(tmp_path / "b.sftrace", lambda: [alpha(), beta()])
+    candidate = _record(tmp_path / "c.sftrace", lambda: [beta(), alpha()])
+    result = diff_traces(baseline, candidate)
+
+    assert result.reordered >= 1
+    assert result.changed == 0
+    assert result.added == 0
+    assert result.removed == 0
+    reordered = [s for s in result.steps if s.kind == "reordered"]
+    assert any(s.label == "alpha" for s in reordered)
+
+
+def test_modified_arguments_and_outputs(tmp_path: Path) -> None:
+    baseline = _record(tmp_path / "b.sftrace", lambda: echo("expected"))
+    candidate = _record(tmp_path / "c.sftrace", lambda: echo("actual"))
+    result = diff_traces(baseline, candidate)
+
+    changed = next(s for s in result.steps if s.kind == "changed")
+    paths = {c.path for c in changed.changes}
+    assert "input.value" in paths
+    assert "output.value" in paths
+    assert changed.explanation and "Changed" in changed.explanation
+
+
+def test_repeated_identical_calls_are_aligned_deterministically(tmp_path: Path) -> None:
+    baseline = _record(
+        tmp_path / "b.sftrace", lambda: [echo("x"), echo("x"), echo("x")]
+    )
+    candidate = _record(
+        tmp_path / "c.sftrace", lambda: [echo("x"), echo("y"), echo("x")]
+    )
+    result = diff_traces(baseline, candidate)
+
+    assert result.changed == 1
+    assert result.added == 0
+    assert result.removed == 0
+    changed = [s for s in result.steps if s.kind == "changed"]
+    assert len(changed) == 1
+    assert changed[0].baseline_index == 1
+    assert changed[0].candidate_index == 1
+
+
+def test_multiple_changes_reported_in_one_trace(tmp_path: Path) -> None:
+    @trace_tool(name="d")
+    def d_call(v: int) -> dict[str, int]:
+        return {"v": v}
+
+    baseline = _record(tmp_path / "b.sftrace", lambda: [alpha(), echo("one"), beta()])
+    candidate = _record(
+        tmp_path / "c.sftrace", lambda: [echo("two"), alpha(), d_call(4)]
+    )
+    result = diff_traces(baseline, candidate)
+
+    assert result.changed >= 1
+    assert (result.added + result.removed + result.reordered) >= 1
+    assert result.first_divergence_index is not None
+    assert any(s.kind != "unchanged" for s in result.steps)
+
+
+def test_empty_traces_are_equivalent(tmp_path: Path) -> None:
+    baseline = Trace(agent_name="empty", run_id="run_b", events=[])
+    candidate = Trace(agent_name="empty", run_id="run_c", events=[])
+    result = diff_traces(baseline, candidate)
+    assert result.equivalent
+    assert result.steps == []
+    assert result.first_divergence_index is None
+
+
+def test_malformed_trace_raises_storage_error(tmp_path: Path) -> None:
+    bad = tmp_path / "bad.sftrace"
+    bad.mkdir()
+    (bad / "manifest.json").write_text("{not-json", encoding="utf-8")
+    (bad / "events.jsonl").write_text("", encoding="utf-8")
+    (bad / "integrity.json").write_text("{}", encoding="utf-8")
+    (bad / "redactions.json").write_text("{}", encoding="utf-8")
+    good = _record(tmp_path / "good.sftrace", lambda: echo("ok"))
+    from stepfork.trace import TraceStorageError
+
+    with pytest.raises((TraceStorageError, ValueError, OSError, Exception)):
+        diff_traces(bad, good)

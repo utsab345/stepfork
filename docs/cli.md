@@ -75,7 +75,7 @@ stepfork baseline compare NAME CANDIDATE \
 ```
 
 Compares behavior steps using the existing behavioral diff. By default, any
-changed, added, or removed step fails with exit code `1`; `--max-changes N`
+changed, added, removed, or reordered step fails with exit code `1`; `--max-changes N`
 sets a non-negative step-count threshold. Exit code `0` means the threshold
 was met, and `2` means an input is missing, corrupt, incompatible, or
 unreadable. Comparison does not execute the agent or call an LLM.
