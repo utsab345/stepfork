@@ -14,7 +14,12 @@ from stepfork.trace.hashing import (
 from stepfork.trace.integrity import IntegrityStatus, verify_bundle_integrity
 from stepfork.trace.manifest import RunStatus
 from stepfork.trace.models import EventType, Trace
-from stepfork.trace.storage import REQUIRED_FILES, TraceStorageError, load_trace
+from stepfork.trace.storage import (
+    EVIDENCE_FILE,
+    REQUIRED_FILES,
+    TraceStorageError,
+    load_trace,
+)
 
 
 class ValidationIssue(BaseModel):
@@ -235,8 +240,24 @@ def validate_bundle(
         strict=strict,
         verify_payload_hashes=verify_integrity,
     )
+    issues = list(result.issues)
+    evidence_path = bundle_path / EVIDENCE_FILE
+    if evidence_path.exists():
+        from stepfork.trace.evidence import read_and_validate_evidence_manifest
+
+        try:
+            read_and_validate_evidence_manifest(bundle_path, trace)
+        except TraceStorageError as exc:
+            issues.append(
+                ValidationIssue(
+                    code="invalid_evidence",
+                    message=str(exc),
+                    location=EVIDENCE_FILE,
+                )
+            )
+
     if not verify_integrity:
-        return result
+        return ValidationResult(issues=issues)
 
     integrity_result = verify_bundle_integrity(bundle_path)
     integrity_issues = [
@@ -248,8 +269,8 @@ def validate_bundle(
         for issue in integrity_result.issues
     ]
     if integrity_result.status is IntegrityStatus.VERIFIED:
-        return result
-    return ValidationResult(issues=[*result.issues, *integrity_issues])
+        return ValidationResult(issues=issues)
+    return ValidationResult(issues=[*issues, *integrity_issues])
 
 
 def _missing_files(path: Path) -> list[Path]:
