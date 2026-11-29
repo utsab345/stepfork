@@ -33,6 +33,7 @@ nav:
       - fork.md
       - openai.md
       - langgraph.md
+      - rag.md
       - trace-format.md
       - cli.md
   - Troubleshooting: troubleshooting.md

@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import shutil
 from pathlib import Path
+from typing import TYPE_CHECKING
 from uuid import uuid4
 
 from pydantic import TypeAdapter, ValidationError
@@ -19,6 +20,9 @@ from stepfork.trace.manifest import (
 )
 from stepfork.trace.models import Event, EventType, Trace
 from stepfork.trace.redaction import RedactionManifest, prepare_trace_for_persistence
+
+if TYPE_CHECKING:
+    from stepfork.trace.evidence import EvidenceManifest
 
 SCHEMA_VERSION = "0.1"
 MANIFEST_FILE = "manifest.json"
@@ -67,6 +71,7 @@ def save_trace(
     failure: FailureInfo | None = None,
     environment: EnvironmentInfo | None = None,
     overwrite: bool = False,
+    evidence: EvidenceManifest | None = None,
 ) -> Path:
     """Persist a trace as a `.sftrace` directory and return its path."""
     path = path.expanduser()
@@ -97,6 +102,19 @@ def save_trace(
         _write_manifest(temporary / MANIFEST_FILE, prepared.manifest)
         _write_events(temporary / EVENTS_FILE, persisted_events)
         _write_redactions(temporary / REDACTIONS_FILE, prepared.redactions)
+        if evidence is not None:
+            from stepfork.trace.evidence import (
+                EvidenceValidationError,
+                validate_evidence_manifest,
+                write_evidence_manifest,
+            )
+
+            issues = validate_evidence_manifest(
+                evidence, prepared.trace, verify_digests=True
+            )
+            if issues:
+                raise EvidenceValidationError("; ".join(issues))
+            write_evidence_manifest(temporary, evidence)
         from stepfork.trace.integrity import write_bundle_integrity
 
         write_bundle_integrity(temporary)

@@ -12,8 +12,10 @@ pip install "stepfork[langgraph]"
 The adapter translates the two external boundaries of a LangGraph agent into
 Stepfork's provider-independent recording and replay primitives:
 
-- the **chat model** boundary (`BaseChatModel._generate` or `_agenerate`), and
-- the **tool** boundary (a plain function or an existing `BaseTool`).
+- the **chat model** boundary (`BaseChatModel._generate` or `_agenerate`),
+- the **tool** boundary (a plain function or an existing `BaseTool`), and
+- optional **node and retrieval evidence** (`traced_node`, `capture_retrieval`,
+  and `record_assembled_context`).
 
 Everything else — graph compilation, checkpointers, routing, and node logic —
 runs unchanged.
@@ -224,6 +226,59 @@ Because the full message list is part of the input hash, any change to the
 prompt, the tool schema exposed to the model, or the graph's message history
 surfaces as a replay divergence instead of a silent pass.
 
+## Node and retrieval evidence
+
+Evidence capture is explicit and opt-in. `traced_node` wraps a plain node
+function (sync or async) and records a `context` evidence record with separate
+input, assembled-context, and output digests. It generates a unique
+`node_execution_id` for each invocation, links nested calls through
+`parent_node_execution_id`, and finalizes the record on success, exception, or
+cancellation. A scope token keeps parallel tasks isolated; no event is attributed
+unless it was recorded inside that scope. Scopes use context variables, so they
+follow nested calls and async tasks but do not propagate into newly created OS
+threads.
+
+```python
+from stepfork import record
+from stepfork.trace import EvidenceCaptureMode
+from stepfork.integrations.langgraph import (
+    capture_retrieval,
+    record_assembled_context,
+    traced_node,
+)
+
+def retrieve(state):
+    evidence = capture_retrieval(
+        query={"q": state["question"]},
+        items=[{"source_id": "kb", "chunk_id": "c1", "content": "policy text"}],
+        retriever="fake-retriever",
+        capture_mode=EvidenceCaptureMode.REDACTED,
+    )
+    if evidence is not None:
+        record_assembled_context(
+            {"messages": [{"q": state["question"]}]},
+            capture_mode=EvidenceCaptureMode.DIGESTS,
+        )
+    return {"context": ["policy text"]}
+
+node = traced_node(
+    retrieve,
+    name="retrieve",
+    capture_mode=EvidenceCaptureMode.REDACTED,
+    state_selector=lambda state: {"question": state["question"]},
+)
+
+with record("rag-agent", output="rag.sftrace") as session:
+    node({"question": "What is the refund policy?"})
+```
+
+`capture_mode=None` leaves the node untouched. `metadata` and `digests` persist
+no raw values; `redacted` persists values after key-aware secret redaction;
+`full` is discouraged and still redacts credential-shaped strings. Item identity
+excludes rank and score, while `results_digest` covers the observed order. See
+[RAG evidence](rag.md) for a full offline example and the boundary against
+expectation anchoring.
+
 ## Offline example
 
 The repository ships a complete, fully offline LangGraph example:
@@ -243,6 +298,8 @@ Captured:
 
 - synchronous and asynchronous chat-model generation (`invoke` / `ainvoke`),
 - tool execution for tools created with `traced_tool`,
+- explicit node input/context/output observations via `traced_node`,
+- explicit retrieval observations via `capture_retrieval`,
 - the agent's final output,
 - exceptions raised inside traced boundaries.
 
@@ -250,7 +307,7 @@ Not captured:
 
 - streaming responses,
 - retrieval/vector-store calls, checkpointers, or any other dependency you did
-  not wrap,
+  not wrap (evidence capture never calls a retriever for you),
 - non-JSON tool return values, unless you pass an explicit `serializer=`.
 
 Frozen replay returns exactly what was recorded. If your agent composes

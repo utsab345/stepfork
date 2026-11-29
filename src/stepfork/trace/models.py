@@ -28,6 +28,8 @@ else:
         JsonPrimitive | list["JsonValue"] | dict[str, "JsonValue"],
     )
 E = TypeVar("E", bound="EventBase")
+if TYPE_CHECKING:
+    from stepfork.trace.evidence import EvidenceManifest
 
 
 def _new_event_id() -> str:
@@ -250,6 +252,7 @@ class Trace(BaseModel):
         failure: FailureInfo | None = None,
         environment: EnvironmentInfo | None = None,
         overwrite: bool = False,
+        evidence: EvidenceManifest | None = None,
     ) -> Path:
         """Persist this trace as a `.sftrace` directory bundle."""
         from stepfork.trace.storage import save_trace
@@ -261,6 +264,7 @@ class Trace(BaseModel):
             failure=failure,
             environment=environment,
             overwrite=overwrite,
+            evidence=evidence,
         )
 
     @classmethod

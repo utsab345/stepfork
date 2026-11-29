@@ -91,6 +91,8 @@ def inspect_command(
 
     _print_summary(inspection)
     _print_timeline(inspection, show_details=events)
+    if inspection.evidence or inspection.evidence_error:
+        _print_evidence(inspection)
     raise typer.Exit(0)
 
 
@@ -114,6 +116,8 @@ def _print_summary(inspection: TraceInspection) -> None:
     table.add_row("Integrity:", inspection.integrity.upper())
     if inspection.failure:
         table.add_row("Failure:", _compact(inspection.failure))
+    if inspection.evidence or inspection.evidence_error:
+        table.add_row("Evidence:", inspection.evidence_status.upper())
     console.print(table)
     console.print()
 
@@ -141,6 +145,35 @@ def _print_timeline(inspection: TraceInspection, *, show_details: bool) -> None:
         table.add_row(*row)
 
     console.print(table)
+
+
+def _print_evidence(inspection: TraceInspection) -> None:
+    console.print("[bold]Evidence (historical bundle observations)[/bold]")
+    console.print()
+    table = Table(show_lines=False)
+    table.add_column("Kind")
+    table.add_column("Evidence ID")
+    table.add_column("Node execution")
+    table.add_column("Status")
+    table.add_column("Captured")
+    table.add_column("Digests")
+    for item in inspection.evidence:
+        table.add_row(
+            item.kind,
+            item.evidence_id,
+            item.node_execution_id or "-",
+            item.status,
+            item.capture_mode,
+            _compact(item.digests or {}),
+        )
+    console.print(table)
+    if inspection.evidence_error:
+        console.print(f"[yellow]Evidence error: {inspection.evidence_error}[/yellow]")
+    console.print(
+        "[dim]Evidence describes recorded boundaries only, not current "
+        "external source state.[/dim]"
+    )
+    console.print()
 
 
 def _compact(value: Any) -> str:

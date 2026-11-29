@@ -17,6 +17,7 @@ from stepfork.fork.models import (
 from stepfork.fork.overrides import OverrideRegistry
 from stepfork.fork.provenance import ForkProvenance, write_fork_provenance
 from stepfork.fork.staleness import classify_stale_outputs
+from stepfork.trace.evidence import copy_evidence_for_fork, read_evidence_manifest
 from stepfork.trace.hashing import hash_json
 from stepfork.trace.integrity import write_bundle_integrity
 from stepfork.trace.models import Event, EventType, Trace
@@ -200,6 +201,7 @@ def fork_trace(
     overrides: list[OverrideSpec] | None = None,
     output_path: Path | None = None,
     overwrite: bool = False,
+    parent_bundle: str | Path | None = None,
 ) -> ForkResult:
     """Fork a trace at a specific step.
 
@@ -209,6 +211,8 @@ def fork_trace(
         overrides: Optional overrides to apply
         output_path: Optional path to save forked trace
         overwrite: Whether to overwrite existing output
+        parent_bundle: Optional parent bundle for evidence copy (needed for
+            in-memory traces)
 
     Returns:
         ForkResult with operation details
@@ -246,7 +250,24 @@ def fork_trace(
         # Save if output path provided
         saved_path: str | None = None
         if output_path is not None:
-            saved_path = str(forked_trace.save(output_path, overwrite=overwrite))
+            evidence_source = parent_bundle or parent_trace_path
+            parent_evidence = (
+                read_evidence_manifest(Path(evidence_source))
+                if evidence_source is not None
+                else None
+            )
+            copied_evidence = copy_evidence_for_fork(
+                parent_evidence,
+                forked_trace=forked_trace,
+                retained_event_ids={event.id for event in forked_trace.events},
+            )
+            saved_path = str(
+                forked_trace.save(
+                    output_path,
+                    overwrite=overwrite,
+                    evidence=copied_evidence,
+                )
+            )
             registry = OverrideRegistry(overrides)
             write_fork_provenance(
                 saved_path,

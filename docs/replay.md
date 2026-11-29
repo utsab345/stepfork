@@ -125,6 +125,21 @@ provenance.
 
 If fresh execution is unavailable or disabled, frozen replay may still complete, but potentially stale or unavailable substitutions are reported as unverified. This is an upper-bound classification based on fork provenance, not dependency-aware invalidation.
 
+## Historical evidence
+
+When `evidence.json` is present, replay also reports retrieval and node-context
+records from the bundle. Their status is `historical` for retained boundaries,
+`historical_overridden` when `fork.json` shows the joined event was overridden,
+and `unavailable` when the sidecar is malformed, invalid, or not covered by a
+trusted integrity record. The roll-up `evidence_status` is `recorded`,
+`overridden`, `unavailable`, or `not_applicable`.
+
+Evidence is a record of what the bundle observed. Frozen replay still returns
+recorded dependency outputs without querying a vector store, index, model
+provider, or any other current source. A matching historical digest is not proof
+that the external source still contains the same document, ranking, or prompt
+context. Evidence is never treated as a current-source assertion.
+
 Use `--json` for a machine-readable replay report:
 
 ```bash
@@ -132,7 +147,10 @@ stepfork replay fork.sftrace --entrypoint mypkg.agent:run --json
 ```
 
 The JSON report includes replay status/behavior, per-call evidence, digests when
-available, and fork provenance summary. Human CLI output remains the default.
+available, fork provenance summary, and `evidence`, `evidence_status`, and
+`evidence_error` for the historical sidecar. Human CLI output remains the default
+and prints one historical-evidence line without claiming current-source
+verification.
 
 In `frozen` and `live`, a call whose name, provider, model, inputs, or
 fingerprints do not match the recording raises `ReplayMismatchError` before

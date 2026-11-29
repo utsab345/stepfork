@@ -24,13 +24,38 @@ from __future__ import annotations
 
 import asyncio
 import inspect
-from collections.abc import AsyncIterator, Callable, Iterator
-from typing import TYPE_CHECKING, Any, TypeAlias, TypeVar, overload
+from collections.abc import AsyncIterator, Callable, Iterator, Mapping, Sequence
+from contextvars import Token
+from datetime import UTC, datetime
+from functools import wraps
+from typing import TYPE_CHECKING, Any, Literal, TypeAlias, TypeVar, cast, overload
+from uuid import uuid4
 
 from stepfork.recorder import allm_request, llm_request, trace_tool
-from stepfork.recorder.session import active_recorder
+from stepfork.recorder.session import RecordingSession, active_recorder
 from stepfork.replay.session import active_replay
-from stepfork.trace import JsonValue, ReplayPolicy
+from stepfork.trace import (
+    ContextEvidenceRecord,
+    ContextSource,
+    EvidenceCaptureMode,
+    EvidenceValidationError,
+    JsonValue,
+    ReplayPolicy,
+    RetrievalEvidenceRecord,
+    RetrievalItem,
+    RetrievalObservedItem,
+    RetrievalQuery,
+    RetrievalResults,
+    assembled_context_digest,
+    capture_evidence_value,
+    content_digest,
+    digest_json,
+    node_state_digest,
+    query_digest,
+    retrieval_item_identity_digest,
+    retrieval_results_digest,
+    sanitize_evidence_value,
+)
 from stepfork.trace.jsonable import Serializer, TraceSerializationError, to_json_value
 
 try:  # pragma: no cover - import guard exercised via subprocess in tests
@@ -308,6 +333,483 @@ def traced_tool(
     )
 
 
+def _evidence_session() -> RecordingSession | None:
+    session = active_recorder()
+    return session if session is not None and session.capturing else None
+
+
+def _to_evidence_json(
+    value: Any,
+    *,
+    serializer: Serializer | None = None,
+) -> JsonValue:
+    return to_json_value(value, serializer=serializer)
+
+
+def _capture_value(
+    value: Any,
+    *,
+    serializer: Serializer | None = None,
+) -> tuple[JsonValue | None, bool, str | None]:
+    try:
+        json_value = _to_evidence_json(value, serializer=serializer)
+        captured, truncated = capture_evidence_value(json_value)
+        return captured, truncated, None
+    except (TraceSerializationError, EvidenceValidationError, ValueError) as exc:
+        return None, True, f"{type(exc).__name__}: {exc}"
+
+
+def _evidence_event_id(explicit: str | None) -> str | None:
+    return explicit
+
+
+def _optional_str(value: Mapping[str, JsonValue], key: str) -> str | None:
+    item = value.get(key)
+    return item if isinstance(item, str) else None
+
+
+def _evidence_str(value: JsonValue | None) -> str | None:
+    return value if isinstance(value, str) else None
+
+
+def capture_retrieval(
+    *,
+    query: JsonValue | None = None,
+    items: Sequence[Mapping[str, JsonValue]] = (),
+    event_id: str | None = None,
+    node_execution_id: str | None = None,
+    retriever: str | None = None,
+    index_id: str | None = None,
+    collection: str | None = None,
+    namespace: str | None = None,
+    embedding_model: str | None = None,
+    top_k: int | None = None,
+    capture_mode: EvidenceCaptureMode = EvidenceCaptureMode.DIGESTS,
+    evidence_id: str | None = None,
+) -> RetrievalEvidenceRecord | None:
+    """Capture one retrieval observation into the active recording session.
+
+    Explicit instrumentation only: no vector store or retriever is called and
+    no global hooks are installed. Item identity excludes rank and score; the
+    ordered results digest is order-sensitive. Raw query/content is persisted
+    only for ``redacted``/``full`` capture modes.
+    """
+    session = _evidence_session()
+    if session is None:
+        return None
+    scopes = session.active_node_scope()
+    resolved_node = node_execution_id or (scopes[-1] if scopes else None)
+    resolved_event = _evidence_event_id(event_id)
+    if resolved_node is None and resolved_event is None:
+        raise LangGraphIntegrationError(
+            "retrieval evidence requires an active node scope or an event_id"
+        )
+
+    persist_raw = capture_mode in (
+        EvidenceCaptureMode.REDACTED,
+        EvidenceCaptureMode.FULL,
+    )
+    truncated = False
+    query_evidence: RetrievalQuery | None = None
+    if query is not None:
+        captured_query, was_truncated = capture_evidence_value(query)
+        truncated = truncated or was_truncated
+        query_evidence = RetrievalQuery(
+            query=captured_query if persist_raw else None,
+            query_digest=query_digest(captured_query, pre_redacted=True),
+        )
+
+    item_records: list[RetrievalItem] = []
+    observed: list[dict[str, JsonValue]] = []
+    for position, raw_item in enumerate(items, start=1):
+        identity: dict[str, JsonValue] = {}
+        content = raw_item.get("content")
+        if content is not None:
+            captured_content, was_truncated = capture_evidence_value(content)
+            truncated = truncated or was_truncated
+            identity["content_digest"] = content_digest(
+                captured_content, pre_redacted=True
+            )
+        metadata = raw_item.get("metadata")
+        if metadata is not None:
+            captured_metadata, was_truncated = capture_evidence_value(metadata)
+            truncated = truncated or was_truncated
+            identity["metadata_digest"] = digest_json(captured_metadata)
+        for field in ("chunk_id", "document_id", "source_id", "uri", "version"):
+            value = raw_item.get(field)
+            if isinstance(value, str):
+                identity[field] = value
+        uri = _optional_str(identity, "uri")
+        if uri is not None:
+            identity["uri_digest"] = digest_json(uri)
+        item_digest = retrieval_item_identity_digest(identity, pre_redacted=True)
+        rank_value = raw_item.get("rank", position)
+        rank = (
+            rank_value
+            if isinstance(rank_value, int) and not isinstance(rank_value, bool)
+            else position
+        )
+        score_value = raw_item.get("score")
+        score = (
+            float(score_value)
+            if isinstance(score_value, int | float)
+            and not isinstance(score_value, bool)
+            else None
+        )
+        observed_item: dict[str, JsonValue] = {"item_digest": item_digest, "rank": rank}
+        if score is not None:
+            observed_item["score"] = score
+        observed.append(observed_item)
+        item_records.append(
+            RetrievalItem(
+                item_digest=item_digest,
+                source_id=_optional_str(identity, "source_id"),
+                document_id=_optional_str(identity, "document_id"),
+                chunk_id=_optional_str(identity, "chunk_id"),
+                version=_optional_str(identity, "version"),
+                uri=_optional_str(identity, "uri"),
+                content=captured_content
+                if persist_raw and content is not None
+                else None,
+                content_digest=_optional_str(identity, "content_digest"),
+                metadata=captured_metadata
+                if persist_raw and metadata is not None
+                else None,
+                metadata_digest=_optional_str(identity, "metadata_digest"),
+                uri_digest=_optional_str(identity, "uri_digest"),
+            )
+        )
+
+    results: RetrievalResults | None = None
+    if observed:
+        results = RetrievalResults(
+            results_digest=retrieval_results_digest(observed, pre_redacted=True),
+            items=[
+                RetrievalObservedItem(
+                    item_digest=cast(str, item["item_digest"]),
+                    rank=cast(int, item["rank"]),
+                    score=cast(float | None, item.get("score")),
+                )
+                for item in observed
+            ],
+        )
+
+    record = RetrievalEvidenceRecord(
+        evidence_id=evidence_id or f"evd_{uuid4().hex}",
+        run_id=session.run_id,
+        event_id=resolved_event,
+        node_execution_id=resolved_node,
+        capture_mode=capture_mode,
+        truncated=truncated,
+        retriever=retriever,
+        index_id=index_id,
+        collection=collection,
+        namespace=namespace,
+        embedding_model=embedding_model,
+        top_k=top_k,
+        result_count=len(item_records),
+        query=query_evidence,
+        results=results,
+        items=item_records,
+    )
+    session.add_evidence(record)
+    session.associate_retrieval(record.evidence_id)
+    return record
+
+
+def record_assembled_context(
+    context: Any,
+    *,
+    event_id: str | None = None,
+    capture_mode: EvidenceCaptureMode | None = None,
+    serializer: Serializer | None = None,
+) -> ContextEvidenceRecord | None:
+    """Associate assembled context with the active node execution."""
+    session = _evidence_session()
+    if session is None:
+        return None
+    scopes = session.active_node_scope()
+    if not scopes:
+        raise LangGraphIntegrationError(
+            "record_assembled_context requires an active traced_node scope"
+        )
+    record = session.node_record(scopes[-1])
+    if record is None:
+        return None
+    effective_mode = capture_mode or record.capture_mode
+    persist_raw = effective_mode in (
+        EvidenceCaptureMode.REDACTED,
+        EvidenceCaptureMode.FULL,
+    )
+    captured, truncated, error = _capture_value(context, serializer=serializer)
+    digest = (
+        assembled_context_digest(captured, pre_redacted=True)
+        if captured is not None
+        else None
+    )
+    if digest is not None:
+        record.assembled_context_digest = digest
+        record.assembled_context = captured if persist_raw else None
+    record.truncated = record.truncated or truncated or error is not None
+    if error is not None:
+        record.status = "unavailable"
+        record.error_type = "ContextCaptureUnavailable"
+        record.error_message = _evidence_str(sanitize_evidence_value(error))
+    if event_id is not None:
+        record.assembled_context_source = ContextSource(
+            kind="llm_request", event_id=event_id
+        )
+    else:
+        record.assembled_context_source = ContextSource(kind="unavailable")
+    return record
+
+
+def _node_changes(before: JsonValue | None, after: JsonValue | None) -> list[str]:
+    if not isinstance(before, dict) or not isinstance(after, dict):
+        return []
+    return sorted(
+        key
+        for key in set(before) & set(after)
+        if digest_json(before[key]) != digest_json(after[key])
+    )
+
+
+def _prepare_node(
+    session: RecordingSession,
+    *,
+    name: str,
+    capture_mode: EvidenceCaptureMode,
+    state_selector: Callable[[Any], Any] | None,
+    assembled_context_selector: Callable[[Any], Any] | None,
+    serializer: Serializer | None,
+    state: Any,
+) -> tuple[ContextEvidenceRecord, Token[tuple[str, ...]] | None, JsonValue | None]:
+    parent = session.active_node_scope()
+    parent_record = session.node_record(parent[-1]) if parent else None
+    parent_path = parent_record.node_path if parent_record is not None else None
+    persist_raw = capture_mode in (
+        EvidenceCaptureMode.REDACTED,
+        EvidenceCaptureMode.FULL,
+    )
+    selected_state = state_selector(state) if state_selector is not None else None
+    input_captured: JsonValue | None = None
+    input_digest: str | None = None
+    input_truncated = False
+    input_error: str | None = None
+    if selected_state is not None:
+        input_captured, input_truncated, input_error = _capture_value(
+            selected_state, serializer=serializer
+        )
+        if input_captured is not None:
+            input_digest = node_state_digest(
+                input_captured, stage="input", pre_redacted=True
+            )
+    input_value = input_captured if persist_raw else None
+    context_value: JsonValue | None = None
+    context_digest: str | None = None
+    context_truncated = False
+    if assembled_context_selector is not None:
+        assembled = assembled_context_selector(state)
+        context_captured, context_truncated, _ = _capture_value(
+            assembled, serializer=serializer
+        )
+        if context_captured is not None:
+            context_digest = assembled_context_digest(
+                context_captured, pre_redacted=True
+            )
+            context_value = context_captured if persist_raw else None
+    try:
+        state_keys = sorted(state.keys()) if isinstance(state, Mapping) else []
+    except Exception:
+        state_keys = []
+    record = ContextEvidenceRecord(
+        evidence_id=f"evd_{uuid4().hex}",
+        run_id=session.run_id,
+        node_execution_id=f"nex_{uuid4().hex}",
+        parent_node_execution_id=parent[-1] if parent else None,
+        node_path=[*(parent_path or []), name],
+        capture_mode=capture_mode,
+        started_at=datetime.now(UTC).isoformat(),
+        status="unavailable" if input_error is not None else "ok",
+        error_type="InputCaptureUnavailable" if input_error is not None else None,
+        error_message=_evidence_str(sanitize_evidence_value(input_error))
+        if input_error
+        else None,
+        input_state_digest=input_digest,
+        input_state=input_value,
+        assembled_context_digest=context_digest,
+        assembled_context=context_value,
+        selected_keys=state_keys,
+        truncated=input_truncated or context_truncated,
+    )
+    session.register_node_record(record)
+    return (
+        record,
+        session.open_node_scope(record.node_execution_id or ""),
+        input_captured,
+    )
+
+
+def _finalize_node(
+    session: RecordingSession,
+    record: ContextEvidenceRecord,
+    token: Token[tuple[str, ...]] | None,
+    *,
+    status: Literal["ok", "error", "unavailable"],
+    output: Any = None,
+    serializer: Serializer | None = None,
+    error: BaseException | None = None,
+    input_value: JsonValue | None = None,
+) -> None:
+    try:
+        record.status = status
+        if error is not None:
+            record.error_type = type(error).__name__
+            record.error_message = _evidence_str(
+                sanitize_evidence_value(str(error) or type(error).__name__)
+            )
+        if status == "ok":
+            persist_raw = record.capture_mode in (
+                EvidenceCaptureMode.REDACTED,
+                EvidenceCaptureMode.FULL,
+            )
+            output_captured, truncated, capture_error = _capture_value(
+                output, serializer=serializer
+            )
+            output_digest = (
+                node_state_digest(output_captured, stage="output", pre_redacted=True)
+                if output_captured is not None
+                else None
+            )
+            output_value = output_captured if persist_raw else None
+            record.output_state = output_value
+            record.output_state_digest = output_digest
+            record.truncated = (
+                record.truncated or truncated or capture_error is not None
+            )
+            if capture_error is not None:
+                record.status = "unavailable"
+                record.error_type = "OutputCaptureUnavailable"
+                record.error_message = _evidence_str(
+                    sanitize_evidence_value(capture_error)
+                )
+            else:
+                record.changed_keys = _node_changes(input_value, output_captured)
+        if record.source_event_ids:
+            record.event_id = record.source_event_ids[0]
+        session.add_evidence(record)
+    finally:
+        session.close_node_scope(token)
+
+
+def traced_node(
+    node: F,
+    /,
+    *,
+    name: str | None = None,
+    capture_mode: EvidenceCaptureMode | None = None,
+    state_selector: Callable[[Any], Any] | None = None,
+    assembled_context_selector: Callable[[Any], Any] | None = None,
+    serializer: Serializer | None = None,
+) -> F:
+    """Wrap a LangGraph node with explicit node-context evidence capture.
+
+    Capture is opt-in: ``capture_mode=None`` calls the node unchanged. Input,
+    assembled context, and output are separate observations with separate
+    digests. Nested and parallel nodes receive distinct execution IDs and
+    execution-local parent linkage. Exceptions and cancellation finalize the
+    scope deterministically.
+    """
+    if capture_mode is None:
+        return node
+    resolved_mode = capture_mode
+    resolved_name = name or getattr(node, "__name__", None) or "node"
+
+    if inspect.iscoroutinefunction(node):
+
+        @wraps(node)
+        async def async_wrapper(*args: Any, **kwargs: Any) -> Any:
+            session = _evidence_session()
+            if session is None:
+                return await node(*args, **kwargs)
+            state = args[0] if args else kwargs.get("state")
+            record, token, input_value = _prepare_node(
+                session,
+                name=resolved_name,
+                capture_mode=resolved_mode,
+                state_selector=state_selector,
+                assembled_context_selector=assembled_context_selector,
+                serializer=serializer,
+                state=state,
+            )
+            try:
+                result = await node(*args, **kwargs)
+            except BaseException as exc:
+                _finalize_node(
+                    session,
+                    record,
+                    token,
+                    status="error",
+                    serializer=serializer,
+                    error=exc,
+                    input_value=input_value,
+                )
+                raise
+            _finalize_node(
+                session,
+                record,
+                token,
+                status="ok",
+                output=result,
+                serializer=serializer,
+                input_value=input_value,
+            )
+            return result
+
+        return async_wrapper  # type: ignore[return-value]
+
+    @wraps(node)
+    def wrapper(*args: Any, **kwargs: Any) -> Any:
+        session = _evidence_session()
+        if session is None:
+            return node(*args, **kwargs)
+        state = args[0] if args else kwargs.get("state")
+        record, token, input_value = _prepare_node(
+            session,
+            name=resolved_name,
+            capture_mode=resolved_mode,
+            state_selector=state_selector,
+            assembled_context_selector=assembled_context_selector,
+            serializer=serializer,
+            state=state,
+        )
+        try:
+            result = node(*args, **kwargs)
+        except BaseException as exc:
+            _finalize_node(
+                session,
+                record,
+                token,
+                status="error",
+                serializer=serializer,
+                error=exc,
+                input_value=input_value,
+            )
+            raise
+        _finalize_node(
+            session,
+            record,
+            token,
+            status="ok",
+            output=result,
+            serializer=serializer,
+            input_value=input_value,
+        )
+        return result
+
+    return wrapper  # type: ignore[return-value]
+
+
 def _model_identifier(model: BaseChatModel) -> str:
     for attribute in ("model_name", "model"):
         value = getattr(model, attribute, None)
@@ -439,6 +941,9 @@ def _optional_object(value: JsonValue | None) -> dict[str, Any] | None:
 
 __all__ = [
     "LangGraphIntegrationError",
+    "capture_retrieval",
+    "record_assembled_context",
     "traced_chat_model",
+    "traced_node",
     "traced_tool",
 ]

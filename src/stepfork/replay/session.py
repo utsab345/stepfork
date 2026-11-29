@@ -26,6 +26,7 @@ from stepfork.replay.exceptions import (
 from stepfork.replay.plan import RecordedCall, extract_recorded_calls
 from stepfork.trace.canonical import canonical_json_bytes
 from stepfork.trace.hashing import hash_json
+from stepfork.trace.integrity import IntegrityStatus, verify_bundle_integrity
 from stepfork.trace.models import EventStatus, EventType, JsonValue, Trace
 from stepfork.trace.redaction import redact_json
 from stepfork.trace.replay_policy import ReplayPolicy
@@ -92,6 +93,23 @@ class ReplayDecision:
 
 
 @dataclass(frozen=True)
+class EvidenceObservation:
+    """Historical evidence read from the replayed bundle sidecar."""
+
+    evidence_id: str
+    kind: str
+    status: Literal["historical", "historical_overridden"]
+    capture_mode: str
+    event_id: str | None = None
+    node_execution_id: str | None = None
+    parent_node_execution_id: str | None = None
+    truncated: bool = False
+    digests: dict[str, str] | None = None
+    source_event_ids: tuple[str, ...] = ()
+    retrieval_evidence_ids: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
 class ReplayProvenanceSummary:
     """Machine-readable fork provenance summary for replay reporting."""
 
@@ -121,6 +139,11 @@ class ReplaySummary:
     freshly_executed_calls: tuple[MatchedCall, ...] = ()
     unavailable_evidence_calls: tuple[MatchedCall, ...] = ()
     provenance: ReplayProvenanceSummary | None = None
+    evidence: tuple[EvidenceObservation, ...] = ()
+    evidence_status: Literal[
+        "recorded", "overridden", "unavailable", "not_applicable"
+    ] = "unavailable"
+    evidence_error: str | None = None
 
 
 class ReplaySession:
@@ -164,11 +187,17 @@ class ReplaySession:
         self.calls: list[RecordedCall] = extract_recorded_calls(trace)
         self._provenance_error: str | None = None
         self._parent_bundle_verification: dict[str, object] | None = None
+        self._override_event_ids: set[str] = set()
         (
             self._provenance_summary,
             self._stale_output_call_ids,
             self._override_by_call_id,
         ) = self._load_fork_replay_context()
+        (
+            self._evidence_observations,
+            self._evidence_status,
+            self._evidence_error,
+        ) = self._load_evidence_context()
         unknown_tools = self.allow_live_tools - {
             call.label for call in self.calls if call.kind == "tool"
         }
@@ -257,6 +286,9 @@ class ReplaySession:
                 call for call in matched if call.evidence == "unavailable"
             ),
             provenance=self._provenance_summary,
+            evidence=self._evidence_observations,
+            evidence_status=self._evidence_status,
+            evidence_error=self._evidence_error,
         )
 
     def __enter__(self) -> Self:
@@ -610,6 +642,82 @@ class ReplaySession:
             index=position,
         )
 
+    def _load_evidence_context(
+        self,
+    ) -> tuple[
+        tuple[EvidenceObservation, ...],
+        Literal["recorded", "overridden", "unavailable", "not_applicable"],
+        str | None,
+    ]:
+        """Read historical evidence from the bundle without consulting sources."""
+        if self.source_path is None:
+            return (), "not_applicable", None
+        from stepfork.trace.evidence import (
+            ContextEvidenceRecord,
+            read_and_validate_evidence_manifest,
+        )
+
+        integrity = verify_bundle_integrity(self.source_path)
+        if integrity.status is not IntegrityStatus.VERIFIED:
+            return (
+                (),
+                "unavailable",
+                f"bundle integrity {integrity.status.value}; evidence not trusted",
+            )
+        try:
+            manifest = read_and_validate_evidence_manifest(self.source_path, self.trace)
+        except TraceStorageError as exc:
+            return (), "unavailable", str(exc)
+        if manifest is None:
+            return (), "unavailable", None
+
+        observations: list[EvidenceObservation] = []
+        overridden = False
+        for record in manifest.records:
+            is_overridden = (
+                record.event_id is not None
+                and record.event_id in self._override_event_ids
+            )
+            overridden = overridden or is_overridden
+            digests: dict[str, str] = {}
+            for name in (
+                "query_digest",
+                "results_digest",
+                "content_digest",
+                "item_digest",
+                "input_state_digest",
+                "assembled_context_digest",
+                "output_state_digest",
+            ):
+                value = getattr(record, name, None)
+                if isinstance(value, str):
+                    digests[name] = value
+            source_event_ids: tuple[str, ...] = ()
+            retrieval_evidence_ids: tuple[str, ...] = ()
+            if isinstance(record, ContextEvidenceRecord):
+                source_event_ids = tuple(record.source_event_ids)
+                retrieval_evidence_ids = tuple(record.retrieval_evidence_ids)
+            observations.append(
+                EvidenceObservation(
+                    evidence_id=record.evidence_id,
+                    kind=record.kind.value,
+                    status=("historical_overridden" if is_overridden else "historical"),
+                    capture_mode=record.capture_mode.value,
+                    event_id=record.event_id,
+                    node_execution_id=record.node_execution_id,
+                    parent_node_execution_id=record.parent_node_execution_id,
+                    truncated=record.truncated,
+                    digests=digests or None,
+                    source_event_ids=source_event_ids,
+                    retrieval_evidence_ids=retrieval_evidence_ids,
+                )
+            )
+        return (
+            tuple(observations),
+            "overridden" if overridden else "recorded",
+            None,
+        )
+
     def _load_fork_replay_context(
         self,
     ) -> tuple[
@@ -652,6 +760,7 @@ class ReplaySession:
             }
             return None, set(), {}
 
+        self._override_event_ids = set(provenance.overridden_event_ids)
         override_by_call_id: dict[str, dict[str, str | None]] = {}
         for record in provenance.override_records:
             call_event_id = self._call_event_id_for_output(record.event_id)

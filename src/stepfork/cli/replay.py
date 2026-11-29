@@ -6,6 +6,7 @@ import asyncio
 import inspect
 import json
 import re
+from dataclasses import asdict
 from pathlib import Path
 from typing import Annotated, Any
 
@@ -244,6 +245,7 @@ def replay_command(
             behavior=behavior,
             verbose=verbose,
             dependency_diverged=dependency_diverged,
+            summary=summary,
         )
 
     raise typer.Exit(1 if divergence is not None else 0)
@@ -264,6 +266,7 @@ def _print_report(
     behavior: str,
     verbose: bool,
     dependency_diverged: bool,
+    summary: Any | None = None,
 ) -> None:
     console.print("[bold]Stepfork Replay[/bold]")
     console.print()
@@ -315,6 +318,18 @@ def _print_report(
     console.print(
         f"Dependency matching: {'DIVERGED' if dependency_diverged else 'COMPLETE'}"
     )
+    if summary is not None:
+        count = len(summary.evidence)
+        console.print(
+            "Evidence: [cyan]HISTORICAL[/cyan] "
+            f"{summary.evidence_status} ({count} record(s) from the bundle; "
+            "not a check of current external sources)"
+        )
+        if summary.evidence_error:
+            console.print(
+                "  [yellow]evidence unavailable: "
+                f"{_diagnostic(summary.evidence_error, verbose=verbose)}[/yellow]"
+            )
     console.print()
 
     if agent_exc:
@@ -478,6 +493,9 @@ def _summary_to_json(summary: Any | None) -> dict[str, Any] | None:
             _matched_call_to_json(call) for call in summary.unavailable_evidence_calls
         ],
         "provenance": summary.provenance.__dict__ if summary.provenance else None,
+        "evidence": [asdict(observation) for observation in summary.evidence],
+        "evidence_status": summary.evidence_status,
+        "evidence_error": summary.evidence_error,
     }
 
 

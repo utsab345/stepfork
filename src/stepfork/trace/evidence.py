@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
+from collections.abc import Mapping, Sequence
 from enum import StrEnum
 from pathlib import Path
 from typing import Annotated, Literal
@@ -12,7 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_valida
 
 from stepfork.trace.canonical import canonical_json_bytes
 from stepfork.trace.models import JsonValue, Trace
-from stepfork.trace.redaction import redact_json
+from stepfork.trace.redaction import REDACTION_REPLACEMENT, redact_json
 from stepfork.trace.storage import EVIDENCE_FILE, TraceStorageError
 
 EVIDENCE_SCHEMA_VERSION = "0.1"
@@ -27,6 +29,54 @@ MAX_EVIDENCE_SOURCE_EVENT_IDS = 10_000
 MAX_EVIDENCE_BYTES = 5_000_000
 MAX_EVIDENCE_STRING_BYTES = 65_536
 MAX_EVIDENCE_NODE_PATH_SEGMENTS = 128
+
+TRUNCATION_MARKER = "[TRUNCATED]"
+UNAVAILABLE_MARKER = "[UNAVAILABLE]"
+
+# In addition to the core redaction vocabulary, evidence capture treats these
+# common names as sensitive. Redaction is best-effort and never a claim of
+# anonymity; see docs/rag.md.
+EVIDENCE_SENSITIVE_KEYS = frozenset(
+    {
+        "token",
+        "tokenvalue",
+        "accesstoken",
+        "refreshtoken",
+        "idtoken",
+        "accesskey",
+        "secretaccesskey",
+        "secretkey",
+        "credential",
+        "credentials",
+        "cookie",
+        "sessionid",
+        "passphrase",
+        "authorizationheader",
+        "xapikey",
+    }
+)
+
+# Volatile observation fields are excluded before capture digests are computed.
+VOLATILE_EVIDENCE_KEYS = frozenset(
+    {
+        "timestamp",
+        "createdat",
+        "durationms",
+        "pid",
+        "processid",
+        "absolutepath",
+        "objectid",
+    }
+)
+
+
+class EvidenceForwardCompatibilityPolicy(StrEnum):
+    """Explicit policy for evidence kinds and fields this reader does not know."""
+
+    REJECT = "reject"
+
+
+EVIDENCE_FORWARD_COMPATIBILITY = EvidenceForwardCompatibilityPolicy.REJECT
 
 
 class EvidenceCaptureMode(StrEnum):
@@ -83,9 +133,118 @@ def _ensure_string_size(label: str, value: str | None) -> None:
         )
 
 
+def _normalize_evidence_key(key: str) -> str:
+    camel_split = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "_", key)
+    return re.sub(r"[^a-z0-9]", "", camel_split.lower())
+
+
+def _redact_extra_sensitive_keys(value: JsonValue) -> JsonValue:
+    if isinstance(value, dict):
+        return {
+            key: (
+                REDACTION_REPLACEMENT
+                if _normalize_evidence_key(key) in EVIDENCE_SENSITIVE_KEYS
+                else _redact_extra_sensitive_keys(item)
+            )
+            for key, item in value.items()
+        }
+    if isinstance(value, list):
+        return [_redact_extra_sensitive_keys(item) for item in value]
+    return value
+
+
 def sanitize_evidence_value(value: JsonValue) -> JsonValue:
-    """Redact sensitive evidence values before digesting or persisting."""
-    return redact_json(value).value
+    """Redact sensitive evidence values before digesting or persisting.
+
+    Redaction is key-aware and recursive, so credentials nested inside query,
+    document, or context payloads never reach a digest preimage or the sidecar.
+    """
+    return redact_json(_redact_extra_sensitive_keys(value)).value
+
+
+def _payload_bytes(value: JsonValue) -> int:
+    return len(canonical_json_bytes(value))
+
+
+def strip_volatile_evidence_keys(value: JsonValue) -> JsonValue:
+    """Remove volatile observation fields that must not affect digests."""
+    if isinstance(value, dict):
+        return {
+            key: strip_volatile_evidence_keys(item)
+            for key, item in value.items()
+            if _normalize_evidence_key(key) not in VOLATILE_EVIDENCE_KEYS
+        }
+    if isinstance(value, list):
+        return [strip_volatile_evidence_keys(item) for item in value]
+    return value
+
+
+def truncate_evidence_value(
+    value: JsonValue,
+    *,
+    max_bytes: int = MAX_EVIDENCE_BYTES,
+) -> tuple[JsonValue, bool]:
+    """Return a deterministic, explicitly truncated redacted value.
+
+    Truncation is never silent: the returned value is wrapped with a marker and
+    callers must copy the boolean into record ``truncated`` metadata.
+    """
+    if max_bytes <= 0:
+        raise EvidenceValidationError("max_bytes must be positive")
+    sanitized = sanitize_evidence_value(value)
+    if _payload_bytes(sanitized) <= max_bytes:
+        return sanitized, False
+    if isinstance(sanitized, str):
+        budget = max_bytes - len(TRUNCATION_MARKER) - 3
+        if budget < 0:
+            return TRUNCATION_MARKER[:max_bytes], True
+        prefix = sanitized.encode("utf-8")[:budget].decode("utf-8", errors="ignore")
+        return f"{prefix}...{TRUNCATION_MARKER}", True
+    if isinstance(sanitized, list):
+        kept: list[JsonValue] = []
+        for item in sanitized:
+            candidate_items = [*kept, item]
+            if (
+                _payload_bytes({"truncated": True, "value": candidate_items})
+                > max_bytes
+            ):
+                break
+            kept.append(item)
+        return {"truncated": True, "value": kept}, True
+    if isinstance(sanitized, dict):
+        kept_dict: dict[str, JsonValue] = {}
+        for key in sorted(sanitized):
+            candidate_mapping = {**kept_dict, key: sanitized[key]}
+            if (
+                _payload_bytes({"truncated": True, "value": candidate_mapping})
+                > max_bytes
+            ):
+                break
+            kept_dict[key] = sanitized[key]
+        return {"truncated": True, "value": kept_dict}, True
+    return TRUNCATION_MARKER, True
+
+
+def capture_evidence_value(
+    value: JsonValue,
+    *,
+    keys: Sequence[str] | None = None,
+    strip_volatile: bool = True,
+    max_bytes: int = MAX_EVIDENCE_BYTES,
+) -> tuple[JsonValue | None, bool]:
+    """Select, sanitize, and deterministically truncate captured state."""
+    selected: JsonValue = value
+    if keys is not None and isinstance(value, dict):
+        selected = {key: value[key] for key in sorted(keys) if key in value}
+    if strip_volatile:
+        selected = strip_volatile_evidence_keys(selected)
+    return truncate_evidence_value(selected, max_bytes=max_bytes)
+
+
+def _require_sanitized(value: JsonValue, label: str) -> None:
+    """Reject values that claim to be pre-redacted but still contain secrets."""
+    if sanitize_evidence_value(value) != value:
+        raise EvidenceValidationError(f"{label} contains unredacted sensitive content")
 
 
 def query_digest(query: JsonValue, *, pre_redacted: bool = False) -> str:
@@ -93,6 +252,8 @@ def query_digest(query: JsonValue, *, pre_redacted: bool = False) -> str:
 
     Redaction is applied before digesting unless ``pre_redacted`` is True.
     """
+    if pre_redacted:
+        _require_sanitized(query, "query")
     sanitized = query if pre_redacted else sanitize_evidence_value(query)
     return digest_json({"v": 1, "kind": "query", "query": sanitized})
 
@@ -102,15 +263,26 @@ def content_digest(content: JsonValue, *, pre_redacted: bool = False) -> str:
 
     Redaction is applied before digesting unless ``pre_redacted`` is True.
     """
+    if pre_redacted:
+        _require_sanitized(content, "content")
     sanitized = content if pre_redacted else sanitize_evidence_value(content)
     return digest_json({"v": 1, "kind": "retrieval_content", "content": sanitized})
 
 
 def retrieval_item_identity_digest(
-    identity: dict[str, JsonValue], *, pre_redacted: bool = False
+    identity: Mapping[str, JsonValue], *, pre_redacted: bool = False
 ) -> str:
     """Deterministic digest for retrieval item identity (excludes rank/score)."""
-    sanitized = identity if pre_redacted else sanitize_evidence_value(identity)
+    for forbidden in ("rank", "score", "content", "metadata"):
+        if forbidden in identity:
+            raise EvidenceValidationError(
+                f"item identity must not contain {forbidden!r}; use ordering fields "
+                "or content_digest/metadata_digest instead"
+            )
+    candidate = dict(identity)
+    if pre_redacted:
+        _require_sanitized(candidate, "item identity")
+    sanitized = candidate if pre_redacted else sanitize_evidence_value(candidate)
     return digest_json({"v": 1, "kind": "retrieval_item", "item": sanitized})
 
 
@@ -118,8 +290,23 @@ def retrieval_results_digest(
     items: list[dict[str, JsonValue]], *, pre_redacted: bool = False
 ) -> str:
     """Deterministic digest for ordered observed retrieval results."""
+    if pre_redacted:
+        _require_sanitized(items, "results")
     sanitized = items if pre_redacted else sanitize_evidence_value(items)
     return digest_json({"v": 1, "kind": "retrieval_results", "items": sanitized})
+
+
+def node_state_digest(
+    value: JsonValue,
+    *,
+    stage: Literal["input", "output"],
+    pre_redacted: bool = False,
+) -> str:
+    """Deterministic digest for node input or output state."""
+    if pre_redacted:
+        _require_sanitized(value, f"node {stage} state")
+    sanitized = value if pre_redacted else sanitize_evidence_value(value)
+    return digest_json({"v": 1, "kind": f"node_{stage}", "context": sanitized})
 
 
 def assembled_context_digest(context: JsonValue, *, pre_redacted: bool = False) -> str:
@@ -127,6 +314,8 @@ def assembled_context_digest(context: JsonValue, *, pre_redacted: bool = False) 
 
     Redaction is applied before digesting unless ``pre_redacted`` is True.
     """
+    if pre_redacted:
+        _require_sanitized(context, "context")
     sanitized = context if pre_redacted else sanitize_evidence_value(context)
     return digest_json({"v": 1, "kind": "assembled_context", "context": sanitized})
 
@@ -144,6 +333,10 @@ class EvidenceBase(BaseModel):
     node_path: list[str] | None = None
     step: int | None = Field(default=None, ge=0)
     capture_mode: EvidenceCaptureMode = EvidenceCaptureMode.DIGESTS
+    started_at: str | None = Field(default=None, min_length=1)
+    status: Literal["ok", "error", "unavailable"] = "ok"
+    error_type: str | None = Field(default=None, min_length=1)
+    error_message: str | None = Field(default=None, min_length=1)
     redactions: list[str] = Field(default_factory=list)
     truncated: bool = False
 
@@ -163,6 +356,9 @@ class EvidenceBase(BaseModel):
         _ensure_string_size("event_id", self.event_id)
         _ensure_string_size("node_execution_id", self.node_execution_id)
         _ensure_string_size("parent_node_execution_id", self.parent_node_execution_id)
+        _ensure_string_size("started_at", self.started_at)
+        _ensure_string_size("error_type", self.error_type)
+        _ensure_string_size("error_message", self.error_message)
         return self
 
 
@@ -229,6 +425,8 @@ class RetrievalItem(BaseModel):
     content: JsonValue | None = None
     content_digest: str | None = Field(default=None, min_length=1)
     metadata: JsonValue | None = None
+    metadata_digest: str | None = Field(default=None, min_length=1)
+    uri_digest: str | None = Field(default=None, min_length=1)
 
     @model_validator(mode="after")
     def _validate_item(self) -> RetrievalItem:
@@ -240,6 +438,8 @@ class RetrievalItem(BaseModel):
             ("version", self.version),
             ("uri", self.uri),
             ("content_digest", self.content_digest),
+            ("metadata_digest", self.metadata_digest),
+            ("uri_digest", self.uri_digest),
         ):
             _ensure_string_size(label, value)
         if self.content is not None:
@@ -276,6 +476,16 @@ class RetrievalEvidenceRecord(EvidenceBase):
             _ensure_string_size(label, value if isinstance(value, str) else None)
         if len(self.items) > MAX_EVIDENCE_ITEMS_PER_RECORD:
             raise ValueError("retrieval items exceed maximum item count")
+        if self.capture_mode is EvidenceCaptureMode.METADATA:
+            if self.query is not None and self.query.query is not None:
+                raise ValueError("metadata capture cannot persist raw query")
+            if any(
+                item.content is not None or item.metadata is not None
+                for item in self.items
+            ):
+                raise ValueError(
+                    "metadata capture cannot persist raw retrieval content"
+                )
         return self
 
 
@@ -303,7 +513,6 @@ class ContextEvidenceRecord(EvidenceBase):
     """Evidence for node input/assembled/output context observation."""
 
     kind: Literal[EvidenceKind.CONTEXT] = EvidenceKind.CONTEXT
-    status: Literal["ok", "error"] = "ok"
     input_state_digest: str | None = Field(default=None, min_length=1)
     assembled_context_digest: str | None = Field(default=None, min_length=1)
     output_state_digest: str | None = Field(default=None, min_length=1)
@@ -349,6 +558,15 @@ class ContextEvidenceRecord(EvidenceBase):
                 if not isinstance(item, str) or not item:
                     raise ValueError(f"{label} must contain non-empty strings")
                 _ensure_string_size(label, item)
+        if self.capture_mode is EvidenceCaptureMode.METADATA and any(
+            state is not None
+            for state in (
+                self.input_state,
+                self.assembled_context,
+                self.output_state,
+            )
+        ):
+            raise ValueError("metadata capture cannot persist raw context state")
         return self
 
 
@@ -382,15 +600,168 @@ class EvidenceManifest(BaseModel):
         return self
 
 
-def _sanitize_evidence_payload(payload: object) -> object:
-    """Redact sensitive values in evidence payload before persistence."""
-    if isinstance(payload, dict):
-        return {k: _sanitize_evidence_payload(v) for k, v in payload.items()}
-    if isinstance(payload, list):
-        return [_sanitize_evidence_payload(v) for v in payload]
-    if isinstance(payload, str):
-        return sanitize_evidence_value(payload)
-    return payload
+def _sanitize_evidence_payload(payload: JsonValue) -> JsonValue:
+    """Redact the whole evidence payload with key context intact."""
+    return sanitize_evidence_value(payload)
+
+
+def verify_record_digests(record: EvidenceRecord) -> list[str]:
+    """Recompute persisted digests from their redacted captured representation."""
+    issues: list[str] = []
+    if isinstance(record, RetrievalEvidenceRecord):
+        query = record.query
+        if query is not None and query.query is not None and query.query_digest:
+            expected = query_digest(query.query, pre_redacted=True)
+            if expected != query.query_digest:
+                issues.append(f"{record.evidence_id}: query_digest mismatch")
+        for item in record.items:
+            if item.content is not None and item.content_digest:
+                expected = content_digest(item.content, pre_redacted=True)
+                if expected != item.content_digest:
+                    issues.append(f"{record.evidence_id}: content_digest mismatch")
+            identity: dict[str, JsonValue] = {}
+            for key in (
+                "chunk_id",
+                "document_id",
+                "metadata_digest",
+                "source_id",
+                "uri",
+                "uri_digest",
+                "version",
+                "content_digest",
+            ):
+                value = getattr(item, key)
+                if value is not None:
+                    identity[key] = value
+            try:
+                expected_item = retrieval_item_identity_digest(
+                    identity, pre_redacted=True
+                )
+            except EvidenceValidationError as exc:
+                issues.append(f"{record.evidence_id}: {exc}")
+            else:
+                if expected_item != item.item_digest:
+                    issues.append(f"{record.evidence_id}: item_digest mismatch")
+        results = record.results
+        if results is not None and results.items and results.results_digest:
+            observed: list[dict[str, JsonValue]] = [
+                {
+                    "item_digest": item.item_digest,
+                    "rank": item.rank,
+                    **({"score": item.score} if item.score is not None else {}),
+                }
+                for item in results.items
+            ]
+            without_scores: list[dict[str, JsonValue]] = [
+                {"item_digest": item.item_digest, "rank": item.rank}
+                for item in results.items
+            ]
+            candidates = {
+                retrieval_results_digest(observed, pre_redacted=True),
+                retrieval_results_digest(without_scores, pre_redacted=True),
+            }
+            if results.results_digest not in candidates:
+                issues.append(f"{record.evidence_id}: results_digest mismatch")
+    elif isinstance(record, ContextEvidenceRecord):
+        for label, value, digest in (
+            ("input_state_digest", record.input_state, record.input_state_digest),
+            (
+                "assembled_context_digest",
+                record.assembled_context,
+                record.assembled_context_digest,
+            ),
+            ("output_state_digest", record.output_state, record.output_state_digest),
+        ):
+            if value is None or digest is None:
+                continue
+            if label == "assembled_context_digest":
+                expected = assembled_context_digest(value, pre_redacted=True)
+            else:
+                expected = node_state_digest(
+                    value,
+                    stage="input" if label == "input_state_digest" else "output",
+                    pre_redacted=True,
+                )
+            if expected != digest:
+                issues.append(f"{record.evidence_id}: {label} mismatch")
+    return issues
+
+
+def copy_evidence_for_fork(
+    manifest: EvidenceManifest | None,
+    *,
+    forked_trace: Trace,
+    retained_event_ids: set[str],
+) -> EvidenceManifest | None:
+    """Filter evidence to retained references and normalize the fork run ID."""
+    if manifest is None:
+        return None
+
+    def retained_ids(records: list[EvidenceRecord]) -> set[str]:
+        return {
+            record.evidence_id
+            for record in records
+            if isinstance(record, RetrievalEvidenceRecord)
+        }
+
+    records: list[EvidenceRecord] = [
+        record
+        for record in manifest.records
+        if not isinstance(record, RetrievalEvidenceRecord)
+        or record.event_id is None
+        or record.event_id in retained_event_ids
+    ]
+    while True:
+        evidence_ids = retained_ids(records)
+        kept: list[EvidenceRecord] = []
+        for record in records:
+            if isinstance(record, RetrievalEvidenceRecord):
+                if record.event_id is None or record.event_id in retained_event_ids:
+                    kept.append(record)
+                continue
+            if (
+                record.event_id is not None
+                and record.event_id not in retained_event_ids
+            ):
+                continue
+            if any(
+                event_id not in retained_event_ids
+                for event_id in record.source_event_ids
+            ):
+                continue
+            if any(
+                evidence_id not in evidence_ids
+                for evidence_id in record.retrieval_evidence_ids
+            ):
+                continue
+            source = record.assembled_context_source
+            if (
+                source is not None
+                and source.kind == "llm_request"
+                and source.event_id not in retained_event_ids
+            ):
+                continue
+            if (
+                source is not None
+                and source.kind == "snapshot"
+                and source.evidence_id not in evidence_ids
+            ):
+                continue
+            kept.append(record)
+        if retained_ids(kept) == evidence_ids and len(kept) == len(records):
+            records = kept
+            break
+        records = kept
+
+    copied = [
+        record.model_copy(update={"run_id": forked_trace.run_id}, deep=True)
+        for record in records
+    ]
+    result = EvidenceManifest(records=copied)
+    issues = validate_evidence_manifest(result, forked_trace)
+    if issues:
+        raise EvidenceValidationError("; ".join(issues))
+    return result
 
 
 def write_evidence_manifest(
@@ -442,12 +813,19 @@ def read_evidence_manifest(bundle_path: str | Path) -> EvidenceManifest | None:
         ) from exc
 
 
-def validate_evidence_manifest(manifest: EvidenceManifest, trace: Trace) -> list[str]:
+def validate_evidence_manifest(
+    manifest: EvidenceManifest,
+    trace: Trace,
+    *,
+    verify_digests: bool = False,
+) -> list[str]:
     """Return validation issues for evidence references against a trace."""
     issues: list[str] = []
     event_ids = {event.id for event in trace.events}
     evidence_ids = {record.evidence_id for record in manifest.records}
     for record in manifest.records:
+        if verify_digests:
+            issues.extend(verify_record_digests(record))
         if record.run_id != trace.run_id:
             issues.append(
                 f"{record.evidence_id}: run_id {record.run_id!r} does not match "
@@ -492,13 +870,16 @@ def validate_evidence_manifest(manifest: EvidenceManifest, trace: Trace) -> list
 
 
 def read_and_validate_evidence_manifest(
-    bundle_path: str | Path, trace: Trace
+    bundle_path: str | Path,
+    trace: Trace,
+    *,
+    verify_digests: bool = True,
 ) -> EvidenceManifest | None:
-    """Read evidence manifest and validate references against trace."""
+    """Read evidence manifest and validate references and digests."""
     manifest = read_evidence_manifest(bundle_path)
     if manifest is None:
         return None
-    issues = validate_evidence_manifest(manifest, trace)
+    issues = validate_evidence_manifest(manifest, trace, verify_digests=verify_digests)
     if issues:
         raise TraceStorageError(
             f"{EVIDENCE_FILE} has invalid references: " + "; ".join(issues)
