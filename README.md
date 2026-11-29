@@ -1,97 +1,77 @@
-# Stepfork
+<p align="center">
+  <img src="https://raw.githubusercontent.com/utsab345/stepfork/main/assets/stepfork-logo.png" alt="Stepfork logo" width="220" style="max-width: 100%; height: auto">
+</p>
 
-**Open-source behavioral regression testing for AI agents.**
+<h1 align="center">Stepfork</h1>
 
-Record failed AI agent executions locally, replay instrumented dependencies, compare behavior, and export reproducible pytest regression tests.
+<p align="center">Record and replay AI agent behavior to catch regressions with reproducible tests.</p>
 
-[PyPI](https://pypi.org/project/stepfork/) ·
-[Documentation](https://utsab345.github.io/stepfork/) ·
-[CI](https://github.com/utsab345/stepfork/actions/workflows/ci.yml) ·
-[Issues](https://github.com/utsab345/stepfork/issues)
+<p align="center">
+  <a href="https://pypi.org/project/stepfork/"><img src="https://img.shields.io/pypi/v/stepfork" alt="PyPI version"></a>
+  <a href="https://pypi.org/project/stepfork/"><img src="https://img.shields.io/pypi/pyversions/stepfork" alt="Python versions"></a>
+  <a href="https://github.com/utsab345/stepfork/actions/workflows/ci.yml"><img src="https://github.com/utsab345/stepfork/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/utsab345/stepfork/blob/main/LICENSE"><img src="https://img.shields.io/github/license/utsab345/stepfork" alt="License"></a>
+  <a href="https://utsab345.github.io/stepfork/"><img src="https://img.shields.io/badge/docs-MkDocs-blue" alt="Documentation"></a>
+</p>
 
-## The problem
+Stepfork is local-first behavioral regression testing for AI agents. Record
+instrumented tool and LLM calls, replay their saved responses, compare runs,
+and turn failures into pytest regression tests.
 
-Unit tests often miss regressions in multi-step agent behavior. A recorded run
-can show what the agent called and returned, but replaying against live tools or
-models makes a regression test slow, costly, and nondeterministic.
+## What is Stepfork?
 
-Stepfork captures instrumented dependency calls in a local trace and replays
-their recorded responses. You can compare runs and export a pytest test with an
-explicit expectation for the corrected behavior.
+Agent tests that call live tools or models can be slow, costly, and
+nondeterministic. Stepfork stores observed dependency calls in local `.sftrace`
+bundles, then lets you replay and compare those runs without calling the
+instrumented dependencies again.
 
-## How it works
+## Key Features
 
-Wrap the tool and LLM boundaries you want captured. Frozen replay strictly
-matches those boundaries and substitutes recorded responses, so the wrapped
-bodies are not run again. Calls outside instrumented boundaries are not
-intercepted.
+- **Record and replay:** Save completed or failed runs, inspect and validate
+  traces, check bundle integrity, and replay instrumented tool and LLM calls
+  with recorded responses.
+- **Compare and evaluate:** Compare behavior-level trace differences, report
+  coverage of observed instrumented calls, save named local baselines, and gate
+  changes in CI. Coverage includes only observed instrumented calls.
+- **Regression tests:** Export pytest tests with output and trajectory
+  expectations, minimize failing traces, and fork a trace at a selected step.
+- **Integrations:** Optional OpenAI Python SDK and LangGraph adapters for
+  non-streaming calls. LangGraph can capture retrieval evidence and per-node
+  context with `traced_node`, `capture_retrieval`, and
+  `record_assembled_context`; see the [RAG evidence guide](docs/rag.md).
+- **Redaction:** Best-effort removal of common credential patterns while
+  recording.
 
-1. **Record** a failed or completed run into a local `.sftrace` bundle.
-2. **Inspect** the events, integrity metadata, and failure details.
-3. **Replay** the entrypoint with instrumented dependencies frozen.
-4. **Diff** the recorded behavior against a corrected run.
-5. **Export** a pytest regression test with an explicit expectation.
-6. **Test** the buggy entrypoint and the fixed entrypoint with pytest.
+Streaming model calls are not supported by the adapters. Calls outside
+instrumented boundaries are not measured or intercepted.
 
-![Stepfork workflow](assets/stepfork-workflow.png)
+## Getting Started
 
-## Features
+### Requirements and installation
 
-### In v0.3.0
-
-- Record completed and failed runs as local `.sftrace` bundles.
-- Inspect and validate traces; check bundle integrity.
-- Replay instrumented tool and LLM calls with recorded responses.
-- Compare traces and inspect behavior-level differences.
-- Report coverage of observed instrumented calls. Calls outside instrumented
-  boundaries are not measured.
-- Save named local baselines and gate trace changes in CI
-  ([guide](docs/baselines.md), [runnable example](docs/baseline-example.md)).
-- Export pytest regression tests with output and trajectory expectations.
-- Minimize failing traces and fork traces at a selected step.
-- Use optional OpenAI Python SDK and LangGraph adapters for supported
-  non-streaming boundaries.
-- Capture optional retrieval evidence and per-node context through LangGraph
-  `traced_node`, `capture_retrieval`, and `record_assembled_context`; see
-  [RAG evidence](docs/rag.md).
-- Best-effort redaction of common credential patterns when recording.
-
-Streaming model calls are not supported by the adapters.
-
-Stepfork is experimental. Redaction is not a guarantee against sensitive-data
-leaks, integrity hashes are not signatures, and replay is not a sandbox. See
-[security notes](docs/security.md).
-
-## Installation
-
-Requires Python 3.11, 3.12, or 3.13.
-
-Install the v0.3.0 release from PyPI:
+Stepfork supports Python 3.11, 3.12, and 3.13. Install it from PyPI:
 
 ```bash
-pip install "stepfork==0.3.0"
+pip install stepfork
 ```
 
-For a contributor checkout or the latest development changes, install from
-source:
+Verify the installation and import path:
 
 ```bash
-pip install "git+https://github.com/utsab345/stepfork.git@main"
+python -c "import stepfork; print('Stepfork installed successfully')"
 ```
 
-See the [development instructions](docs/development.md) for contributor setup.
-
-Install an adapter only if needed:
+The OpenAI and LangGraph adapters are optional extras:
 
 ```bash
 pip install "stepfork[openai]"
 pip install "stepfork[langgraph]"
 ```
 
-## Quick start
+### Quick example
 
-Save this as `quickstart.py`. The example records a shipped order that the
-buggy agent fails to notify about.
+Save this as `quickstart.py`. The offline example records a tool call and
+captures the run output in `failure.sftrace`:
 
 ```python
 from stepfork import record, trace_tool
@@ -114,9 +94,8 @@ if __name__ == "__main__":
     print(result)
 ```
 
-Run the CLI commands from the directory containing `quickstart.py`. The CLI
-resolves `--entrypoint` from the current working directory; use `PYTHONPATH` if
-the module lives elsewhere.
+Run it from the directory containing `quickstart.py`, inspect and replay the
+trace, then export a regression test for the expected behavior:
 
 ```bash
 python -m pip install pytest
@@ -132,32 +111,95 @@ stepfork export failure.sftrace \
 
 Change the condition in `run_agent` to check for `"shipped"`, then run
 `python -m pytest -q test_order_regression.py`. See the
-[five-minute quickstart](docs/getting-started.md) for inspect, validate, diff,
-and red-green pytest commands.
-
+[five-minute getting started guide](docs/getting-started.md),
+[recording guide](docs/recording.md), and
+[pytest export guide](docs/pytest-export.md) for the complete workflow.
 See the [terminal demo](scripts/terminal-demo/stepfork-demo.gif).
 
-## Integrations
+## How It Works
 
-The core API is framework-independent. Optional adapters currently support:
+**Instrument → record → frozen replay → compare → export a pytest regression**
 
-- **OpenAI Python SDK:** sync and async, non-streaming
-  `chat.completions.create`.
-- **LangGraph / LangChain:** sync and async non-streaming chat-model generation
-  and wrapped function tools. v0.3.0 also adds optional node and retrieval
-  evidence. Streaming is not supported.
+Wrap the tool and LLM boundaries you want captured. Frozen replay strictly
+matches those calls and substitutes recorded responses, so the wrapped bodies
+are not run again.
 
-Offline GitHub Actions examples cover frozen replay and named baseline
-comparisons without provider credentials. Stepfork does not currently provide
-a reusable GitHub Action or an MCP adapter. See the
-[integration details](docs/integrations.md).
+<p align="center">
+  <img src="assets/stepfork-workflow.png" alt="Stepfork workflow: instrument dependencies, record a run, replay, compare, and export a pytest regression" width="760" style="max-width: 100%; height: auto">
+</p>
+
+## Documentation
+
+- [Documentation site](https://utsab345.github.io/stepfork/)
+- [CLI reference](docs/cli.md)
+- [Integrations](docs/integrations.md) · [LangGraph](docs/langgraph.md) · [OpenAI](docs/openai.md)
+- [Behavioral baselines](docs/baselines.md) and the [runnable baseline example](docs/baseline-example.md)
+- [RAG evidence](docs/rag.md)
+- [Security notes](docs/security.md)
+
+## CI and Testing
+
+Run the repository checks locally with `uv`:
+
+```bash
+uv sync --locked
+uv run ruff check .
+uv run ruff format --check .
+uv run mypy
+uv run pytest --cov=stepfork --cov-report=term-missing
+uv build
+```
+
+The [CI workflow](.github/workflows/ci.yml) runs lint, formatting, MyPy,
+pytest, and a package build on Python 3.11, 3.12, and 3.13. It also runs CLI
+and trace smoke tests on macOS and Windows with Python 3.11 and 3.13. Separate
+workflows replay recorded LangGraph regressions and gate an offline quickstart
+against a named baseline.
+
+The [baseline example](docs/baseline-example.md) shows the end-to-end workflow.
+The [baseline regression workflow](.github/workflows/baseline-regression.yml)
+loads a reviewed trace, records a deterministic candidate, and fails if its
+behavior differs. Use the same commands above to reproduce CI failures locally.
+
+## PyPI Releases
+
+The package version is defined in
+[`src/stepfork/version.py`](src/stepfork/version.py) and read dynamically by
+the build configuration. Releases use Git tags in the `v<version>` form; the
+tag must match the package version. Build and validate distributions locally:
+
+```bash
+uv build
+uvx twine check dist/*
+```
+
+The [`Publish` workflow](.github/workflows/publish.yml) runs when a GitHub
+Release is published. It builds the source distribution and wheel, validates
+them, checks that the tag matches the package version, then publishes to PyPI
+using trusted publishing (OIDC), without a stored API token. See the
+[PyPI publishing checklist](docs/pypi-publishing.md) for release prerequisites
+and steps.
+
+## Security and Limitations
+
+Stepfork is experimental. Redaction is not a guarantee against sensitive-data
+leaks, integrity hashes are not signatures, and replay is not a sandbox. Review
+traces before sharing them. Adapter streaming calls are not supported, and
+coverage includes only observed instrumented calls. See the detailed
+[security notes](docs/security.md).
+
+## See It in Action
+
+The [real LLM case study](docs/real-llm-case-study.md) walks through recording,
+frozen replay, behavioral comparison, and regression tests. For a fully offline
+example, see the [quickstart example](examples/quickstart/README.md).
 
 ## Contributing
 
 Contributions are welcome. Read the [contribution guide](CONTRIBUTING.md) and
 [development instructions](docs/development.md), then open an issue or pull
-request. Please do not include credentials or unreviewed trace data in issues,
-tests, or commits.
+request. Do not include credentials or unreviewed trace data in issues, tests,
+or commits.
 
 ## Support Stepfork
 
