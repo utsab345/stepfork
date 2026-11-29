@@ -1,43 +1,40 @@
 # Getting Started
 
-This guide installs Stepfork and walks through the full workflow with a
-60-second example. A complete, runnable version of the example ships in
-`examples/quickstart`.
+Stepfork turns a failed agent run into a reproducible pytest regression test.
+This page has two parts: a five-minute offline path you can run in a clean
+directory, and links to the extended workflow.
 
-## Install
+## Five-minute offline path
 
-Install the current release from PyPI:
+### 1. Create a clean environment
 
-```bash
-pip install stepfork
-```
-
-To install from the tagged GitHub repository instead:
+Requires Python 3.11, 3.12, or 3.13. Run these commands in a POSIX shell:
 
 ```bash
-pip install "git+https://github.com/utsab345/stepfork.git@v0.2.1"
+mkdir stepfork-quickstart
+cd stepfork-quickstart
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install "stepfork==0.2.1" pytest
 ```
 
-Requires Python 3.11, 3.12, or 3.13. This installs the `stepfork` CLI and the
-Python package.
+On Windows, activate with `.venv\Scripts\activate` instead.
 
-Prefer `uv`? The same flags and URLs work with `uv pip install`. For
-contributors working from a checkout, use `uv sync` in the repository root
-instead.
+### 2. Create the sample agent
 
-## 60-second example
-
-The agent below looks up an order status with an instrumented tool and decides
-whether to notify the customer. The buggy version only notifies when an order
-is *delivered*, so a shipped order is skipped. Save this as `quickstart.py`:
+Save this as `quickstart.py`:
 
 ```python
+from __future__ import annotations
+
+import sys
+
 from stepfork import record, trace_tool
 
 
 @trace_tool(name="order_status")
 def order_status(order_id: str) -> dict:
-    # Stand-in for your real dependency. Offline and deterministic.
+    # Stand-in for a real dependency. Offline and deterministic.
     return {"order_id": order_id, "status": "shipped", "carrier": "FedEx"}
 
 
@@ -62,24 +59,39 @@ def run_agent_fixed(order_id: str = "ORD-1001") -> dict:
 
 
 if __name__ == "__main__":
-    with record("notify-agent", output="failure.sftrace") as session:
-        result = run_agent()
+    fixed = "--fixed" in sys.argv
+    output = "fixed.sftrace" if fixed else "failure.sftrace"
+    entrypoint = "quickstart:run_agent_fixed" if fixed else "quickstart:run_agent"
+
+    with record("notify-agent", output=output) as session:
+        result = run_agent_fixed() if fixed else run_agent()
         session.set_output(result)
-    print(result)
+
+    print(f"recorded {output} with {entrypoint}: {result}")
 ```
 
-Record the failure:
+### 3. Record, inspect, validate, replay, and diff
+
+Run every command from this directory. The CLI imports `--entrypoint` from the
+current working directory, so `quickstart.py` must be here. If the module lives
+elsewhere, add its directory to `PYTHONPATH`.
 
 ```bash
 python quickstart.py
+python quickstart.py --fixed
+
+stepfork inspect failure.sftrace --json
+stepfork validate failure.sftrace --verify-integrity
+stepfork replay failure.sftrace --entrypoint quickstart:run_agent --mode frozen
+stepfork diff failure.sftrace fixed.sftrace
 ```
 
-```text
-{'order_id': 'ORD-1001', 'should_notify': False, 'carrier': 'FedEx'}
-```
+The buggy output has `should_notify: false`. Frozen replay calls the recorded
+`order_status` response instead of executing the tool body. The diff shows the
+`should_notify` change and exits `1` because behavior changed; that is expected
+here, so run these lines separately instead of joining them with `&&`.
 
-Define the corrected behavior and export a regression test for both
-entrypoints:
+### 4. Export and run red-green regression tests
 
 ```bash
 printf '{"order_id": "ORD-1001", "should_notify": true, "carrier": "FedEx"}' > expected.json
@@ -93,50 +105,31 @@ stepfork export failure.sftrace --pytest \
   --entrypoint quickstart:run_agent_fixed \
   --expect-output expected.json \
   --output test_notify_fixed.py --overwrite
+
+python -m pytest -q test_notify_buggy.py; echo "buggy exit code: $?"
+python -m pytest -q test_notify_fixed.py; echo "fixed exit code: $?"
 ```
 
-`expected.json` holds the behavior you want after the fix. The generated test
-fails on the buggy entrypoint and passes on the fixed one. pytest is not a
-runtime dependency, so install it first if needed:
+Expect the buggy test to exit `1` with a behavior mismatch and the fixed test to
+exit `0`. The first command is expected to fail, so keep the commands separate
+instead of joining them with `&&`.
 
-```bash
-pip install pytest   # only needed to run the exported regression tests
-python -m pytest -q test_notify_buggy.py   # 1 failed (behavior mismatch)
-python -m pytest -q test_notify_fixed.py   # 1 passed
-```
+`expected.json` describes the corrected behavior you want to assert. The
+exported tests replay instrumented boundaries. Calls outside instrumented
+boundaries are ordinary Python and are not intercepted by frozen replay.
 
-## The core workflow
+## Extended workflow
 
-```text
-failed agent run
-      ↓
-record        capture tools, LLM calls, output, and failure
-      ↓
-inspect       review events, integrity, and error details
-      ↓
-frozen replay rerun the entrypoint without touching dependencies
-      ↓
-behavioral diff
-      ↓
-pytest regression test
-```
+Once the five-minute path works:
 
-1. [Record](recording.md) the failing run. Wrap the agent call in
-   `stepfork.record` and mark each external dependency with `@trace_tool`
-   (and, for LLM calls, `stepfork.llm_request`). The run is saved as a
-   `.sftrace` bundle, including when the block raises.
-2. [Replay](replay.md) the failure with frozen dependencies. Stepfork returns
-   the recorded responses for instrumented tool and LLM calls instead of
-   calling those dependencies again, so a replayed run does not re-execute
-   those real services.
-3. Fix the agent, then [diff](diff.md) the recorded failure against a corrected
-   run to see exactly which behaviors changed.
-4. [Export](pytest-export.md) a pytest regression test from the recorded
-   failure. Supply the corrected output with `--expect-output`; the generated
-   test fails on the buggy code and passes on the fix.
+- Read [Concepts](concepts.md) for the vocabulary.
+- Follow [Recording](recording.md), [Replay](replay.md), [Diff](diff.md), and
+  [pytest export](pytest-export.md) for the full core loop.
+- Try the [standalone baseline example](baseline-example.md), then gate a trace
+  in CI with the [baseline workflow](https://github.com/utsab345/stepfork/blob/main/.github/workflows/baseline-regression.yml).
+- Run the six offline demos in [Examples](examples.md).
+- Capture retrieval and node context with the [RAG evidence walkthrough](rag.md).
+- Check [Troubleshooting](troubleshooting.md) if a command behaves unexpectedly.
 
-## Next steps
-
-- Learn the vocabulary in [Concepts](concepts.md).
-- Run the four example agents in [Examples](examples.md).
-- Read [Troubleshooting](troubleshooting.md) for common errors.
+Stepfork is experimental. Redaction is best-effort, integrity hashes are not
+signatures, and replay is not a sandbox.

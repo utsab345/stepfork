@@ -12,8 +12,10 @@ the rest of the run as ordinary function execution.
 ## Dependency call
 
 A moment where the agent touches the outside world: an external API, a
-database, or a model provider. Stepfork records the input and output of every
-dependency call so it can later be replayed without the real dependency.
+database, or a model provider. Stepfork records the input and output of
+dependency calls made through instrumented boundaries, such as `@trace_tool`,
+`llm_request`, and optional adapter wrappers. Calls outside those boundaries
+are ordinary Python and are neither recorded nor frozen.
 
 ## Tool
 
@@ -56,13 +58,18 @@ bundle is written when the block exits, including when the block raises.
 ## Replay
 
 Rerunning the agent entrypoint with the trace as its source of truth. In
-`frozen` mode every dependency call is answered from the recording, so nothing
-external executes. See [Replay](replay.md).
+`frozen` mode every instrumented dependency call is answered from the
+recording, so recorded tool and LLM bodies do not execute again. Uninstrumented
+code still runs normally, and operations outside instrumented boundaries are
+not intercepted. See [Replay](replay.md).
 
 ## Replay mode
 
-Replays accept a matching mode. `frozen` requires exact recorded matches.
-Approximate matching is planned work; replay rejects unmatched calls loudly.
+`frozen` requires exact recorded matches and is the deterministic regression
+mode. `hybrid` is Python API only. It may execute selected live LLM calls for
+diagnosis, while tools remain frozen. Hybrid replay is not deterministic: live
+calls can have different output, cost, latency, and side effects. See
+[Hybrid replay](hybrid.md).
 
 ## Behavioral diff
 

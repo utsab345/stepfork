@@ -65,6 +65,10 @@ runs an integration test, records the deterministic quickstart agent, and
 fails the job if the candidate differs. The fake tool needs no provider
 credentials and makes no network request.
 
+For a copy-paste walkthrough that saves a baseline, compares a matching
+candidate, and detects a regression, see the
+[standalone baseline example](baseline-example.md).
+
 To adapt the workflow, commit a reviewed known-good trace, replace the
 quickstart recording command with your deterministic candidate recording
 command, and keep `baseline compare` as the CI gate. The candidate must be a
