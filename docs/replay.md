@@ -107,11 +107,50 @@ replay rejects the bundle and recommends `stepfork validate --verify-integrity`.
 
 When replay loads a forked `.sftrace` bundle with persisted fork provenance, it classifies substituted dependency outputs:
 
-- `recorded`: substituted from a recording with no upstream fork override affecting that output.
+- `recorded`: substituted from a recording with no upstream fork override affecting that output and no provenance trust failure.
 - `potentially_stale`: substituted from a recording, but an upstream override changed earlier state; this is not verified evidence for the modified path.
 - `freshly_executed`: produced during replay (live tool or hybrid live LLM).
+- `unavailable`: fork provenance could not be read or parsed, or its parent bundle digest check failed, so substituted outputs cannot be classified from provenance.
 
-If fresh execution is unavailable or disabled, frozen replay may still complete, but potentially stale substitutions are reported as unverified. This is an upper-bound classification based on fork provenance, not dependency-aware invalidation.
+Parent bundle digest verification outcomes are reported separately in provenance
+summary as `verified`, `mismatch`, `unavailable`, `legacy`, or
+`not_applicable`. A mismatch means the locally available parent bundle digest
+differs from the recorded `parent_bundle_digest`; replay marks affected
+substituted evidence as `unavailable` with reason
+`parent_bundle_digest_mismatch`. A mismatch invalidates trust in the parent
+reference, but it does not prove child events are corrupted and is not a
+cryptographic authenticity claim. A missing/unavailable parent bundle is not a
+mismatch and does not by itself invalidate legacy or otherwise readable
+provenance.
+
+If fresh execution is unavailable or disabled, frozen replay may still complete, but potentially stale or unavailable substitutions are reported as unverified. This is an upper-bound classification based on fork provenance, not dependency-aware invalidation.
+
+## Historical evidence
+
+When `evidence.json` is present, replay also reports retrieval and node-context
+records from the bundle. Their status is `historical` for retained boundaries,
+`historical_overridden` when `fork.json` shows the joined event was overridden,
+and `unavailable` when the sidecar is malformed, invalid, or not covered by a
+trusted integrity record. The roll-up `evidence_status` is `recorded`,
+`overridden`, `unavailable`, or `not_applicable`.
+
+Evidence is a record of what the bundle observed. Frozen replay still returns
+recorded dependency outputs without querying a vector store, index, model
+provider, or any other current source. A matching historical digest is not proof
+that the external source still contains the same document, ranking, or prompt
+context. Evidence is never treated as a current-source assertion.
+
+Use `--json` for a machine-readable replay report:
+
+```bash
+stepfork replay fork.sftrace --entrypoint mypkg.agent:run --json
+```
+
+The JSON report includes replay status/behavior, per-call evidence, digests when
+available, fork provenance summary, and `evidence`, `evidence_status`, and
+`evidence_error` for the historical sidecar. Human CLI output remains the default
+and prints one historical-evidence line without claiming current-source
+verification.
 
 In `frozen` and `live`, a call whose name, provider, model, inputs, or
 fingerprints do not match the recording raises `ReplayMismatchError` before

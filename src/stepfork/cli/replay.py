@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import asyncio
 import inspect
+import json
 import re
+from dataclasses import asdict
 from pathlib import Path
 from typing import Annotated, Any
 
@@ -66,6 +68,10 @@ def replay_command(
     verbose: Annotated[
         bool,
         typer.Option("--verbose", help="Show full replay fingerprints."),
+    ] = False,
+    json_output: Annotated[
+        bool,
+        typer.Option("--json", help="Emit a machine-readable replay report."),
     ] = False,
 ) -> None:
     """Execute a trusted entrypoint with dependencies replayed from a trace.
@@ -129,9 +135,26 @@ def replay_command(
                     divergence = _sanitize_text(str(exc))
             matched = replay.matched
             remaining = replay.pending
+            summary = replay.summary
     except (ReplayError, ValueError) as exc:
-        console.print("[red]Replay failed before execution.[/red]")
-        console.print(_diagnostic(str(exc), verbose=verbose))
+        if json_output:
+            _print_json_report(
+                trace=trace,
+                path=path,
+                entrypoint=entrypoint,
+                mode=mode,
+                summary=None,
+                status="failed",
+                behavior="NOT RECORDED",
+                divergence=_sanitize_text(str(exc)),
+                result_value=None,
+                agent_exc=None,
+                dependency_diverged=True,
+                verbose=verbose,
+            )
+        else:
+            console.print("[red]Replay failed before execution.[/red]")
+            console.print(_diagnostic(str(exc), verbose=verbose))
         raise typer.Exit(1) from exc
 
     dependency_diverged = divergence is not None
@@ -192,21 +215,38 @@ def replay_command(
                         "changed local logic."
                     )
 
-    _print_report(
-        trace=trace,
-        path=path,
-        entrypoint=entrypoint,
-        mode=mode,
-        matched=matched,
-        remaining=remaining,
-        status=status,
-        divergence=divergence,
-        result_value=result_value,
-        agent_exc=agent_exc,
-        behavior=behavior,
-        verbose=verbose,
-        dependency_diverged=dependency_diverged,
-    )
+    if json_output:
+        _print_json_report(
+            trace=trace,
+            path=path,
+            entrypoint=entrypoint,
+            mode=mode,
+            summary=summary,
+            status=status,
+            behavior=behavior,
+            divergence=divergence,
+            result_value=result_value,
+            agent_exc=agent_exc,
+            dependency_diverged=dependency_diverged,
+            verbose=verbose,
+        )
+    else:
+        _print_report(
+            trace=trace,
+            path=path,
+            entrypoint=entrypoint,
+            mode=mode,
+            matched=matched,
+            remaining=remaining,
+            status=status,
+            divergence=divergence,
+            result_value=result_value,
+            agent_exc=agent_exc,
+            behavior=behavior,
+            verbose=verbose,
+            dependency_diverged=dependency_diverged,
+            summary=summary,
+        )
 
     raise typer.Exit(1 if divergence is not None else 0)
 
@@ -226,6 +266,7 @@ def _print_report(
     behavior: str,
     verbose: bool,
     dependency_diverged: bool,
+    summary: Any | None = None,
 ) -> None:
     console.print("[bold]Stepfork Replay[/bold]")
     console.print()
@@ -242,6 +283,7 @@ def _print_report(
 
     console.print("[bold]Dependency Calls[/bold]")
     stale_count = 0
+    unavailable_count = 0
     if not matched:
         console.print("  (no dependency calls matched)")
     else:
@@ -253,6 +295,9 @@ def _print_report(
                 label = f"{item.action}, potentially stale"
             elif evidence == "freshly_executed":
                 label = f"{item.action}, freshly executed"
+            elif evidence == "unavailable":
+                unavailable_count += 1
+                label = f"{item.action}, unavailable"
             console.print(
                 f"  {item.index + 1}. {item.kind} {item.label} [green]({label})[/green]"
             )
@@ -262,11 +307,29 @@ def _print_report(
             "because an upstream fork override changed earlier recorded state."
             "[/yellow]"
         )
+    if unavailable_count:
+        console.print(
+            f"  [yellow]{unavailable_count} call(s) marked unavailable because "
+            "fork provenance or parent-bundle verification could not be trusted."
+            "[/yellow]"
+        )
     if remaining:
         console.print(f"  [yellow]{remaining} recorded call(s) unmatched[/yellow]")
     console.print(
         f"Dependency matching: {'DIVERGED' if dependency_diverged else 'COMPLETE'}"
     )
+    if summary is not None:
+        count = len(summary.evidence)
+        console.print(
+            "Evidence: [cyan]HISTORICAL[/cyan] "
+            f"{summary.evidence_status} ({count} record(s) from the bundle; "
+            "not a check of current external sources)"
+        )
+        if summary.evidence_error:
+            console.print(
+                "  [yellow]evidence unavailable: "
+                f"{_diagnostic(summary.evidence_error, verbose=verbose)}[/yellow]"
+            )
     console.print()
 
     if agent_exc:
@@ -281,11 +344,19 @@ def _print_report(
         for item in matched
         if getattr(item, "evidence", "recorded") == "potentially_stale"
     )
+    unavailable_count = sum(
+        1 for item in matched if getattr(item, "evidence", "recorded") == "unavailable"
+    )
     console.print(f"Recorded behavior: {behavior}")
     if stale_count:
         console.print(
             "Evidence: [yellow]POTENTIALLY STALE[/yellow] "
             f"({stale_count} substituted call(s) after an upstream fork override)"
+        )
+    if unavailable_count:
+        console.print(
+            "Evidence: [yellow]UNAVAILABLE[/yellow] "
+            f"({unavailable_count} call(s) with untrusted provenance)"
         )
 
     if divergence is not None:
@@ -297,6 +368,12 @@ def _print_report(
     if status == "reproduced_failure" and agent_exc is not None:
         console.print(
             f"Status: [yellow]REPRODUCED FAILURE[/yellow] ({type(agent_exc).__name__})"
+        )
+    elif unavailable_count:
+        console.print("Status: [yellow]COMPLETED WITH UNAVAILABLE EVIDENCE[/yellow]")
+        console.print(
+            "  Fork provenance or parent-bundle verification could not be trusted; "
+            "substituted outputs are not verified evidence."
         )
     elif stale_count:
         console.print(
@@ -341,3 +418,113 @@ def _diagnostic(value: str, *, verbose: bool) -> str:
     if verbose:
         return sanitized
     return FINGERPRINT_RE.sub(lambda match: f"{match.group()[:12]}…", sanitized)
+
+
+def _print_json_report(
+    *,
+    trace: Trace,
+    path: Path,
+    entrypoint: str,
+    mode: str,
+    summary: Any | None,
+    status: str,
+    behavior: str,
+    divergence: str | None,
+    result_value: Any,
+    agent_exc: BaseException | None,
+    dependency_diverged: bool,
+    verbose: bool,
+) -> None:
+    payload = {
+        "trace": str(path),
+        "agent": trace.agent_name,
+        "entrypoint": entrypoint,
+        "mode": mode,
+        "status": status,
+        "behavior": behavior,
+        "dependency_diverged": dependency_diverged,
+        "divergence": _diagnostic(divergence, verbose=verbose) if divergence else None,
+        "result": _json_safe_result(result_value),
+        "error": (
+            {
+                "type": type(agent_exc).__name__,
+                "message": _sanitize_text(str(agent_exc)),
+            }
+            if agent_exc is not None
+            else None
+        ),
+        "summary": _summary_to_json(summary),
+    }
+    typer.echo(json.dumps(payload, sort_keys=True))
+
+
+def _json_safe_result(value: Any) -> Any:
+    if value is None:
+        return None
+    try:
+        return to_json_value(value)
+    except TraceSerializationError:
+        return {"__unserializable__": type(value).__name__}
+
+
+def _summary_to_json(summary: Any | None) -> dict[str, Any] | None:
+    if summary is None:
+        return None
+    return {
+        "mode": summary.mode,
+        "total": summary.total,
+        "diverged_at": summary.diverged_at,
+        "hybrid": summary.hybrid,
+        "matched": [_matched_call_to_json(call) for call in summary.matched],
+        "remaining": list(summary.remaining),
+        "replayed_calls": [
+            _matched_call_to_json(call) for call in summary.replayed_calls
+        ],
+        "executed_calls": [
+            _executed_call_to_json(call) for call in summary.executed_calls
+        ],
+        "potentially_stale_calls": [
+            _matched_call_to_json(call) for call in summary.potentially_stale_calls
+        ],
+        "freshly_executed_calls": [
+            _matched_call_to_json(call) for call in summary.freshly_executed_calls
+        ],
+        "unavailable_evidence_calls": [
+            _matched_call_to_json(call) for call in summary.unavailable_evidence_calls
+        ],
+        "provenance": summary.provenance.__dict__ if summary.provenance else None,
+        "evidence": [asdict(observation) for observation in summary.evidence],
+        "evidence_status": summary.evidence_status,
+        "evidence_error": summary.evidence_error,
+    }
+
+
+def _matched_call_to_json(call: Any) -> dict[str, Any]:
+    return {
+        "index": call.index,
+        "kind": call.kind,
+        "label": call.label,
+        "action": call.action,
+        "evidence": call.evidence,
+        "stale_reason": call.stale_reason,
+        "call_event_id": call.call_event_id,
+        "input_digest": call.input_digest,
+        "recorded_output_digest": call.recorded_output_digest,
+        "replacement_output_digest": call.replacement_output_digest,
+    }
+
+
+def _executed_call_to_json(call: Any) -> dict[str, Any]:
+    return {
+        "index": call.index,
+        "kind": call.kind,
+        "label": call.label,
+        "status": call.status.value if call.status is not None else None,
+        "action": call.action,
+        "evidence": call.evidence,
+        "stale_reason": call.stale_reason,
+        "call_event_id": call.call_event_id,
+        "input_digest": call.input_digest,
+        "recorded_output_digest": call.recorded_output_digest,
+        "replacement_output_digest": call.replacement_output_digest,
+    }

@@ -84,9 +84,17 @@ See
 [the LangGraph guide](https://github.com/utsab345/stepfork/blob/main/docs/langgraph.md)
 and the example README for details.
 
+## RAG evidence walkthrough
+
+[The RAG evidence guide](https://github.com/utsab345/stepfork/blob/main/docs/rag.md)
+contains a complete offline RAG node with `traced_node`, `capture_retrieval`, and
+`record_assembled_context`. It shows redacted sidecar persistence, historical
+replay reporting, fork behavior, and the boundary against expectation anchoring.
+It is a walkthrough, not one of the six runnable demos on this page.
+
 ## What every demo proves
 
-The original five demos end with the same assertions:
+The six runnable demos end with the same assertions:
 
 - the buggy implementation FAILS the generated regression test,
 - the corrected implementation PASSES the same test,
@@ -108,6 +116,13 @@ uv run python examples/model_decision/demo.py
 This tests the replay and assertion mechanism. The fake provider is not
 evidence that a real model would improve with the same prompt change. See
 [the example README](https://github.com/utsab345/stepfork/blob/main/examples/model_decision/README.md).
+
+## Baseline and CI examples
+
+For a separate workflow example that saves a reviewed trace, compares a matching
+candidate, and detects a regression, see the
+[standalone baseline example](baseline-example.md). It links to the repository's
+offline GitHub Actions gates.
 
 The demos print real results from real subprocesses; they never fabricate
 output.

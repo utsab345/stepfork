@@ -10,6 +10,10 @@ class ReplayError(Exception):
 class ReplayMismatchError(ReplayError):
     """The live execution diverged from the recorded dependency sequence."""
 
+    def __init__(self, message: str = "", *, index: int | None = None):
+        self.index = index
+        super().__init__(message)
+
 
 class ReplayExhaustedError(ReplayMismatchError):
     """A dependency call was made after every recorded call was consumed."""

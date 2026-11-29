@@ -174,29 +174,67 @@ print(f"Forked: {tool_result.output}")  # {"value": 999}
 
 ## Provenance Tracking
 
-Every forked trace maintains complete provenance metadata:
+Every forked trace maintains provenance metadata in `fork.json` as a
+sidecar. Stepfork keeps trace schema `0.1` unchanged and uses fork provenance
+schema version `2`.
 
 ```python
-from stepfork.fork import ForkEngine, ForkPoint
+from stepfork.fork import read_fork_provenance
 
-engine = ForkEngine(
-    original_trace,
-    ForkPoint(event_id=None, step=5),
-    parent_trace_path="original.sftrace",
-)
-
-forked_trace, fork_info = engine.fork()
-
-# Fork info contains:
-print(f"Parent run ID: {fork_info.parent_run_id}")
-print(f"Parent trace: {fork_info.parent_trace_path}")
-print(f"Fork point step: {fork_info.fork_point_step}")
-print(f"Fork point event: {fork_info.fork_point_event_id}")
-print(f"Fork timestamp: {fork_info.fork_timestamp}")
-print(f"Overrides applied: {fork_info.overrides_applied}")
+provenance = read_fork_provenance("forked.sftrace")
+if provenance is not None:
+    print(provenance.schema_version)
+    print(provenance.fork_info.parent_bundle_digest)
+    for record in provenance.override_records:
+        print(record.event_id, record.original_output_digest)
 ```
 
-Provenance ensures you can always trace a forked trace back to its origin.
+Provenance includes:
+
+- `schema_version`: fork provenance schema version (`2` for new writers).
+- `fork_info`: parent trace path/run id, optional parent bundle digest, fork
+  point, timestamp, and override count.
+- `override_records`: per-override event id, step, kind, label, and digests.
+
+Override digests are SHA-256 hex digests of canonicalized JSON values:
+
+- `original_input_digest`: digest of the original request input, when available.
+- `original_output_digest`: digest of the original output being replaced.
+- `replacement_output_digest`: digest of the override output.
+
+Digests are computed from sanitized/canonicalized payloads and do not include
+host paths, memory addresses, or timestamps.
+
+### Parent bundle digest verification
+
+`parent_bundle_digest` is the canonical bundle digest of the parent `.sftrace`
+bundle at fork time. During provenance loading, Stepfork verifies it only when
+a local parent bundle is safely available through a supported local bundle path
+hint. It does not treat `parent_trace_path` as portable, mandatory, or safe to
+resolve arbitrarily.
+
+Verification outcomes:
+
+- `verified`: local parent bundle is available and its digest matches.
+- `mismatch`: local parent bundle is available but its digest differs.
+- `unavailable`: no parent digest exists, or the parent bundle cannot be safely
+  accessed/verified locally.
+- `legacy`: legacy provenance has no parent digest field to verify.
+- `not_applicable`: the trace has no fork provenance.
+
+`mismatch` and `unavailable` are different. A missing parent bundle is not a
+mismatch. A mismatch means the referenced local parent bundle does not match the
+recorded parent digest, so replay cannot trust substituted outputs as recorded
+evidence for that parent reference. Replay marks affected evidence as
+`unavailable` with reason `parent_bundle_digest_mismatch` and includes expected
+and actual digests in diagnostics/reporting. This does not prove child events
+are corrupted, and it is not a cryptographic authenticity proof.
+
+Legacy `fork.json` sidecars with `{fork_info, overridden_event_ids}` remain
+readable; Stepfork normalizes them in memory and marks missing detailed digests
+and parent-digest verification as legacy/unavailable as appropriate. Unsupported
+or malformed provenance fails explicitly and is not silently treated as recorded
+evidence.
 
 ## Trace Integrity
 

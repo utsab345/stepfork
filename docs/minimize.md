@@ -254,7 +254,7 @@ Minimization fits into the standard Stepfork workflow:
 3. **Inspect** the minimal trace → `stepfork inspect minimal.sftrace`
 4. **Replay** to verify → `stepfork replay minimal.sftrace --entrypoint agent:run`
 5. **Diff** against a fix → `stepfork diff minimal.sftrace fixed.sftrace`
-6. **Export** as a regression test → `stepfork export minimal.sftrace --pytest`
+6. **Export** as a regression test → `stepfork export minimal.sftrace --pytest --entrypoint agent:run`
 
 Using a minimized trace for regression tests makes the test suite faster and easier to understand.
 

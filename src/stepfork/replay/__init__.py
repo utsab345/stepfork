@@ -9,6 +9,7 @@ from stepfork.replay.exceptions import (
 )
 from stepfork.replay.plan import RecordedCall, extract_recorded_calls
 from stepfork.replay.session import (
+    EvidenceObservation,
     ExecutedCall,
     MatchedCall,
     ReplayDecision,
@@ -18,6 +19,7 @@ from stepfork.replay.session import (
 )
 
 __all__ = [
+    "EvidenceObservation",
     "ExecutedCall",
     "MatchedCall",
     "RecordedCall",

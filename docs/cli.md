@@ -75,7 +75,7 @@ stepfork baseline compare NAME CANDIDATE \
 ```
 
 Compares behavior steps using the existing behavioral diff. By default, any
-changed, added, or removed step fails with exit code `1`; `--max-changes N`
+changed, added, removed, or reordered step fails with exit code `1`; `--max-changes N`
 sets a non-negative step-count threshold. Exit code `0` means the threshold
 was met, and `2` means an input is missing, corrupt, incompatible, or
 unreadable. Comparison does not execute the agent or call an LLM.
@@ -141,7 +141,7 @@ name is invisible to it too.
 A digest from outside the bundle closes that gap. `stepfork run --receipt`
 records one -- SHA-256 over every file in the bundle, taken in sorted
 relative-path order -- so a bundle and its receipt can be checked against each
-other after the fact:
+other after the fact. The example below requires `jq` to be installed:
 
 ```bash
 stepfork run tests/test_regression.py --receipt receipts/notify.json

@@ -32,25 +32,24 @@ instrumented dependencies again.
   with recorded responses.
 - **Compare and evaluate:** Compare behavior-level trace differences, report
   coverage of observed instrumented calls, save named local baselines, and gate
-  changes in CI. Coverage does not include calls outside instrumented
-  boundaries.
+  changes in CI. Coverage includes only observed instrumented calls.
 - **Regression tests:** Export pytest tests with output and trajectory
   expectations, minimize failing traces, and fork a trace at a selected step.
-- **Integrations:** Optional OpenAI Python SDK and LangGraph adapters. The
-  adapters support synchronous and asynchronous non-streaming calls. For
-  current RAG recording limits and instrumentation considerations, see the
-  [RAG replay reproducibility analysis](docs/rag-replay-reproducibility-gap-analysis.md).
+- **Integrations:** Optional OpenAI Python SDK and LangGraph adapters for
+  non-streaming calls. LangGraph can capture retrieval evidence and per-node
+  context with `traced_node`, `capture_retrieval`, and
+  `record_assembled_context`; see the [RAG evidence guide](docs/rag.md).
 - **Redaction:** Best-effort removal of common credential patterns while
   recording.
 
-Adapter streaming calls are not supported. Coverage measures only observed
-instrumented calls.
+Streaming model calls are not supported by the adapters. Calls outside
+instrumented boundaries are not measured or intercepted.
 
 ## Getting Started
 
 ### Requirements and installation
 
-Stepfork requires Python 3.11–3.13. Install the package from PyPI:
+Stepfork supports Python 3.11, 3.12, and 3.13. Install it from PyPI:
 
 ```bash
 pip install stepfork
@@ -71,8 +70,8 @@ pip install "stepfork[langgraph]"
 
 ### Quick example
 
-Save this as `quickstart.py`. This offline example records a tool call and
-captures the run's output in `failure.sftrace`:
+Save this as `quickstart.py`. The offline example records a tool call and
+captures the run output in `failure.sftrace`:
 
 ```python
 from stepfork import record, trace_tool
@@ -95,18 +94,26 @@ if __name__ == "__main__":
     print(result)
 ```
 
-Run it from the directory containing `quickstart.py`, inspect the trace, then
-follow the complete guide to export and run a pytest regression:
+Run it from the directory containing `quickstart.py`, inspect and replay the
+trace, then export a regression test for the expected behavior:
 
 ```bash
+python -m pip install pytest
 python quickstart.py
 stepfork inspect failure.sftrace
+stepfork replay failure.sftrace --entrypoint quickstart:run_agent --mode frozen
+printf '{"notify": true}\n' > expected.json
+stepfork export failure.sftrace \
+  --entrypoint quickstart:run_agent \
+  --expect-output expected.json \
+  --output test_order_regression.py
 ```
 
-See the [complete getting started guide](docs/getting-started.md),
-[recording guide](docs/recording.md), and [pytest export guide](docs/pytest-export.md).
-The [terminal demo](scripts/terminal-demo/stepfork-demo.gif) shows the complete
-workflow.
+Change the condition in `run_agent` to check for `"shipped"`, then run
+`python -m pytest -q test_order_regression.py`. See the
+[five-minute getting started guide](docs/getting-started.md),
+[recording guide](docs/recording.md), and
+[pytest export guide](docs/pytest-export.md) for the complete workflow.
 
 ## How It Works
 
@@ -114,7 +121,7 @@ workflow.
 
 Wrap the tool and LLM boundaries you want captured. Frozen replay strictly
 matches those calls and substitutes recorded responses, so the wrapped bodies
-are not run again. Calls outside instrumented boundaries are not intercepted.
+are not run again.
 
 <p align="center">
   <img src="assets/stepfork-workflow.png" alt="Stepfork workflow: instrument dependencies, record a run, replay, compare, and export a pytest regression" width="760" style="max-width: 100%; height: auto">
@@ -125,7 +132,8 @@ are not run again. Calls outside instrumented boundaries are not intercepted.
 - [Documentation site](https://utsab345.github.io/stepfork/)
 - [CLI reference](docs/cli.md)
 - [Integrations](docs/integrations.md) · [LangGraph](docs/langgraph.md) · [OpenAI](docs/openai.md)
-- [Behavioral baselines](docs/baselines.md)
+- [Behavioral baselines](docs/baselines.md) and the [runnable baseline example](docs/baseline-example.md)
+- [RAG evidence](docs/rag.md)
 - [Security notes](docs/security.md)
 
 ## CI and Testing
@@ -141,31 +149,23 @@ uv run pytest --cov=stepfork --cov-report=term-missing
 uv build
 ```
 
-The [CI workflow](.github/workflows/ci.yml) runs lint, formatting, mypy, the
-pytest suite, and a package build on Python 3.11, 3.12, and 3.13. It also runs
-CLI and trace smoke tests on macOS and Windows with Python 3.11 and 3.13.
-Additional workflows replay recorded LangGraph regressions and gate an offline
-quickstart against a named baseline. The baseline example is documented in
-[Behavioral baselines](docs/baselines.md) and implemented in
-[`.github/workflows/baseline-regression.yml`](.github/workflows/baseline-regression.yml).
+The [CI workflow](.github/workflows/ci.yml) runs lint, formatting, MyPy,
+pytest, and a package build on Python 3.11, 3.12, and 3.13. It also runs CLI
+and trace smoke tests on macOS and Windows with Python 3.11 and 3.13. Separate
+workflows replay recorded LangGraph regressions and gate an offline quickstart
+against a named baseline.
 
-To reproduce a CI failure, use the same local checks above. For a specific
-baseline failure, run:
-
-```bash
-uv run stepfork baseline save quickstart-order examples/quickstart/baseline.sftrace
-uv run pytest -q tests/integration/test_baseline_workflow.py
-uv run python -m examples.quickstart.record_candidate --output baseline-candidate.sftrace
-uv run stepfork baseline compare quickstart-order baseline-candidate.sftrace
-```
+The [baseline example](docs/baseline-example.md) shows the end-to-end workflow.
+The [baseline regression workflow](.github/workflows/baseline-regression.yml)
+loads a reviewed trace, records a deterministic candidate, and fails if its
+behavior differs. Use the same commands above to reproduce CI failures locally.
 
 ## PyPI Releases
 
-The package name is `stepfork`; its version is managed in
+The package version is defined in
 [`src/stepfork/version.py`](src/stepfork/version.py) and read dynamically by
-the build configuration. The release tag uses the `v<version>` form and must
-match that file exactly. Build and validate distributions locally with the
-same tools used in the publishing workflow:
+the build configuration. Releases use Git tags in the `v<version>` form; the
+tag must match the package version. Build and validate distributions locally:
 
 ```bash
 uv build
@@ -173,31 +173,25 @@ uvx twine check dist/*
 ```
 
 The [`Publish` workflow](.github/workflows/publish.yml) runs when a GitHub
-Release is published. It builds the sdist and wheel, validates them, checks the
-tag against the package version, then publishes using PyPI trusted publishing
-(OIDC), without a stored API token. See the
+Release is published. It builds the source distribution and wheel, validates
+them, checks that the tag matches the package version, then publishes to PyPI
+using trusted publishing (OIDC), without a stored API token. See the
 [PyPI publishing checklist](docs/pypi-publishing.md) for release prerequisites
-and steps. No release is created by these commands.
+and steps.
 
 ## Security and Limitations
 
 Stepfork is experimental. Redaction is not a guarantee against sensitive-data
 leaks, integrity hashes are not signatures, and replay is not a sandbox. Review
-traces before sharing them. Adapters do not support streaming calls, and
+traces before sharing them. Adapter streaming calls are not supported, and
 coverage includes only observed instrumented calls. See the detailed
 [security notes](docs/security.md).
 
 ## See It in Action
 
-The [customer support refund case study](examples/customer_support_refund/README.md)
-runs an offline workflow through recording, frozen replay, behavioral diff,
-pytest export, fix verification, and trace minimization. It includes three
-injected bugs and generated tests for buggy and fixed implementations.
-
-```bash
-uv run python examples/customer_support_refund/demo.py
-uv run python examples/customer_support_refund/benchmark/harness.py
-```
+The [real LLM case study](docs/real-llm-case-study.md) walks through recording,
+frozen replay, behavioral comparison, and regression tests. For a fully offline
+example, see the [quickstart example](examples/quickstart/README.md).
 
 ## Contributing
 

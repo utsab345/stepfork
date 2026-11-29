@@ -6,12 +6,15 @@ the core small, fast, and offline.
 
 Two adapters are implemented today:
 
-- [LangGraph](langgraph.md): synchronous `BaseChatModel` generation and
-  function-based tools, through explicit instance-scoped wrappers.
-- [OpenAI Python SDK](openai.md): synchronous, non-streaming
+- [LangGraph](langgraph.md): synchronous and asynchronous non-streaming
+  `BaseChatModel` generation and function-based tools through explicit
+  instance-scoped wrappers. v0.3.0 also adds optional node and retrieval
+  evidence through a function wrapper and module-level helpers.
+- [OpenAI Python SDK](openai.md): synchronous and asynchronous, non-streaming
   `chat.completions.create` through an explicit wrapper.
 
-The remaining adapters below are proposals.
+Other items below are explicitly marked as design-only proposals or repository
+examples.
 
 ## Design Principle
 
@@ -23,9 +26,9 @@ This mirrors an adapter pattern with three layers:
 
 - **Core (implemented):** `Trace`, `ToolCall`, replay, diff, export. No
   framework imports.
-- **Adapters (proposed):** thin, framework-specific translation modules. Each
-  depends only on the public core API and may bring its own optional
-  dependencies.
+- **Adapters (mixed status):** implemented adapters are listed above; others
+  are explicitly marked design-only or repository examples. Each depends only
+  on the public core API and may bring its own optional dependencies.
 - **Entry points:** a way to activate the right adapter for a given run.
 
 ## Adapters
@@ -42,6 +45,9 @@ This mirrors an adapter pattern with three layers:
   responses are returned from the `Trace`.
 - Captures the model boundary and wrapped tools only. Streaming and unwrapped
   dependencies are surfaced rather than masked.
+- Available in v0.3.0: `traced_node` wraps a node function, while
+  `capture_retrieval` and `record_assembled_context` are module-level helpers
+  used with it. They are not instance-scoped wrappers.
 - Install with `stepfork[langgraph]`.
 - See [LangGraph](langgraph.md).
 
@@ -99,7 +105,7 @@ This mirrors an adapter pattern with three layers:
 ## What This Means for the Core
 
 - The public API already is the integration surface: `record`,
-  `trace_tool`, `Trace.from_recording`, and the CLI entrypoints.
+  `trace_tool`, `Trace.load`, and the CLI entrypoints.
 - A future integration must not add behavior to the models or the exporter;
   it only translates runtime events into core events.
 - Automated tooling around `gh` releases, `tox`, or CI matrices are

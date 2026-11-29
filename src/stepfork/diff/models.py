@@ -8,7 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from stepfork.trace.models import JsonValue
 
-ChangeKind = Literal["added", "removed", "changed", "unchanged"]
+ChangeKind = Literal["added", "removed", "changed", "unchanged", "reordered"]
 LeafChangeKind = Literal["added", "removed", "changed"]
 
 
@@ -32,8 +32,11 @@ class StepDiff(BaseModel):
     kind: ChangeKind
     step_type: str
     label: str
+    baseline_index: int | None = None
+    candidate_index: int | None = None
     fields: list[str] = Field(default_factory=list)
     changes: list[FieldChange] = Field(default_factory=list)
+    explanation: str | None = None
 
 
 class TraceSummary(BaseModel):
@@ -60,4 +63,6 @@ class DiffResult(BaseModel):
     added: int = 0
     removed: int = 0
     changed: int = 0
+    reordered: int = 0
     unchanged: int = 0
+    first_divergence_index: int | None = None

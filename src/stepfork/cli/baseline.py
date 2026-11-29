@@ -143,7 +143,7 @@ def compare_command(
         result.baseline.path = _safe_text(result.baseline.path)
     if result.candidate.path is not None:
         result.candidate.path = _safe_text(result.candidate.path)
-    change_count = result.changed + result.added + result.removed
+    change_count = result.changed + result.added + result.removed + result.reordered
     regression = change_count > max_changes
     if json_output:
         _write_json(

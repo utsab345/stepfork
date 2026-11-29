@@ -61,18 +61,10 @@ jobs:
   # per requires-python). The middle version stays covered by the Linux matrix;
   # that is a deliberate cost choice, not a claim of identical coverage.
   #
-  # Known platform limitation, deliberately not covered here: the committed
-  # `.sftrace` bundles under `examples/` and `tests/golden/` record SHA-256
-  # digests over file bytes (`trace/integrity.py::_hash_file`,
-  # `export/receipt.py::bundle_digest`), while the writers in
-  # `trace/storage.py` open files in text mode without `newline=""`. A bundle
-  # written on Windows therefore carries CRLF and cannot reproduce a digest
-  # recorded on Linux, and a Windows checkout (git's default `core.autocrlf=true`)
-  # rewrites those committed files before any test runs. Making the on-disk
-  # format byte-identical across platforms is a separate change
-  # (`newline=""` and/or `.gitattributes`). Until that lands, this job runs the
-  # save/load and CLI tests, which round-trip within a single platform and never
-  # read a committed bundle.
+  # Bundle files are written with `newline=""` in `trace/storage.py`, and
+  # `.gitattributes` pins committed `.sftrace` files to LF, so recorded digests
+  # stay byte-identical across platforms. This smoke job therefore checks the
+  # console script plus a save/load round-trip on macOS and Windows.
   smoke:
     name: Smoke ${{ matrix.os }} / Python ${{ matrix.python-version }}
     runs-on: ${{ matrix.os }}

@@ -138,3 +138,52 @@ def test_invalid_provenance_is_rejected(tmp_path: Path) -> None:
 
     with pytest.raises(TraceStorageError):
         read_fork_provenance(forked)
+
+
+def test_fork_provenance_schema_v2_records_digests(tmp_path: Path) -> None:
+    parent = save_trace(tmp_path)
+    forked = Path(fork_with_override(parent, tmp_path / "forked.sftrace"))
+
+    provenance = read_fork_provenance(forked)
+    assert provenance is not None
+    assert provenance.schema_version == 2
+    assert provenance.fork_info.parent_bundle_digest
+    assert len(provenance.override_records) == 1
+    record = provenance.override_records[0]
+    assert record.event_id == Trace.load(parent).events[2].id
+    assert record.original_output_digest
+    assert record.replacement_output_digest
+    assert record.original_output_digest != record.replacement_output_digest
+
+
+def test_legacy_fork_provenance_is_readable(tmp_path: Path) -> None:
+    parent = save_trace(tmp_path)
+    forked = Path(fork_with_override(parent, tmp_path / "forked.sftrace"))
+    legacy = {
+        "fork_info": {
+            "parent_trace_path": str(parent),
+            "parent_run_id": Trace.load(parent).run_id,
+            "fork_point_event_id": "evt",
+            "fork_point_step": 3,
+            "fork_timestamp": "2025-01-01T00:00:00Z",
+            "overrides_applied": 1,
+        },
+        "overridden_event_ids": [Trace.load(parent).events[2].id],
+    }
+    (forked / FORK_FILE).write_text(json.dumps(legacy), encoding="utf-8", newline="")
+
+    provenance = read_fork_provenance(forked)
+    assert provenance is not None
+    assert provenance.schema_version == 2
+    assert provenance.overridden_event_ids == [Trace.load(parent).events[2].id]
+    assert provenance.override_records[0].original_output_digest is None
+
+
+def test_unsupported_fork_provenance_schema_is_rejected(tmp_path: Path) -> None:
+    forked = Path(fork_with_override(save_trace(tmp_path), tmp_path / "forked.sftrace"))
+    payload = json.loads((forked / FORK_FILE).read_text(encoding="utf-8"))
+    payload["schema_version"] = 999
+    (forked / FORK_FILE).write_text(json.dumps(payload), encoding="utf-8", newline="")
+
+    with pytest.raises(TraceStorageError):
+        read_fork_provenance(forked)
