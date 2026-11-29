@@ -1,8 +1,8 @@
 # Early Adopter Guide
 
 Thank you for trying Stepfork before v1.0. This guide explains how to use it
-with your own agent, what to expect from the alpha, and how to send feedback
-that is easy to act on.
+with your own agent, what to expect from the experimental release, and how to
+send feedback that is easy to act on.
 
 Stepfork is experimental. The API, CLI, and `.sftrace` format may change before
 v1.0, and some capabilities you might expect are intentionally not implemented
@@ -19,15 +19,16 @@ It is **not**:
 
 - an observability platform or hosted service,
 - a sandbox (replay runs your own code with your own privileges),
-- an automatic minimizer (the exported test uses the full recorded run; see the
-  [roadmap](https://github.com/utsab345/stepfork/blob/main/README.md#roadmap)),
+- a replacement for instrumentation: `stepfork minimize` reduces a failing
+  trace, but only instrumented boundaries are recorded and frozen
+  ([minimization guide](../minimize.md)),
 - a framework integration layer (the OpenAI Python SDK and LangGraph adapters
   are optional add-ons; OpenAI Agents and MCP support are planned. See
   [Integrations](../integrations.md)).
 
-## Install the alpha
+## Install the current release
 
-Stepfork is on PyPI. Install the current alpha:
+Stepfork is on PyPI. Install the current release:
 
 ```bash
 python -m venv .venv
@@ -77,21 +78,34 @@ recorded nor frozen. Wrap every dependency you want covered.
 
 ## Try the full loop on a real failure
 
-```bash
-# 1. Reproduce a real buggy run and record it (failure.sftrace).
-python my_agent.py
+The two recording scripts are your own code. Use
+`record(..., output="failure.sftrace")` for the buggy run and
+`record(..., output="fixed.sftrace")` for the corrected run. The CLI commands
+below use the current flags.
 
-# 2. Inspect and verify the bundle.
+```bash
+# 1. Reproduce the buggy run and record it.
+python record_failure.py
+
+# 2. Record the corrected run for comparison.
+python record_fixed.py
+
+# 3. Inspect and verify both bundles.
 stepfork inspect failure.sftrace
 stepfork validate failure.sftrace --verify-integrity
+stepfork inspect fixed.sftrace
+stepfork validate fixed.sftrace --verify-integrity
 
-# 3. Freeze-replay it: instrumented dependencies are not called again.
+# 4. Freeze-replay both entrypoints: instrumented dependencies are not called again.
 stepfork replay failure.sftrace --entrypoint my_agent:run_agent --mode frozen
+stepfork replay fixed.sftrace --entrypoint my_agent:run_agent_fixed --mode frozen
 
-# 4. Fix the agent, then diff the corrected behavior.
+# 5. Diff the corrected behavior against the recording.
 stepfork diff failure.sftrace fixed.sftrace
 
-# 5. Turn the failure into a regression test.
+# 6. Write the corrected expectation, then export and run the test.
+# Replace this JSON with your agent's corrected output shape.
+printf '{"customer_notified": true}\n' > expected.json
 stepfork export failure.sftrace --pytest \
   --entrypoint my_agent:run_agent \
   --expect-output expected.json \
@@ -99,6 +113,7 @@ stepfork export failure.sftrace --pytest \
 python -m pytest -q test_my_agent_regression.py
 ```
 
+The entrypoint module must be importable from the current working directory.
 Adjust the entrypoint to the module and function that triggers the run. See
 the [CLI reference](../cli.md) for every command and its exit codes.
 
@@ -141,7 +156,7 @@ If you cannot share a trace, describe the event sequence (`stepfork inspect
   mismatch.
 - Cases where redaction missed something it should have caught.
 - Anything the documentation claims that does not match what you observed.
-  Accuracy matters more than optimism in the alpha.
+  Accuracy matters more than optimism in the experimental release.
 
 We especially want to know about framework usage. The OpenAI Python SDK and
 LangGraph adapters are available now, and your instrumentation patterns will

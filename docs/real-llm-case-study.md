@@ -4,6 +4,11 @@ A real-model case study in which a correct model answer was silently corrupted
 by ordinary application code - and Stepfork turned that regression into a
 deterministic pytest test that replays offline.
 
+!!! note "Historical example"
+    This case study is pinned to `stepfork[openai]==0.1.0a6` and includes one
+    recorded live Gemini request. It documents that release. Use the offline
+    [examples](examples.md) for current onboarding.
+
 Full example:
 [`examples/real-llm-case-study`](https://github.com/utsab345/stepfork/tree/main/examples/real-llm-case-study).
 Full write-up:

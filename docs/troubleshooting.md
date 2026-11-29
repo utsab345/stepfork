@@ -123,9 +123,11 @@ The generated pytest test produces standard `AssertionError` lines:
   optional 'langgraph' extra` - install it with
   `pip install "stepfork[langgraph]"`. The core package does not depend on
   LangGraph.
-- `LangGraphIntegrationError: ... supports synchronous invocation only` - the
-  agent called `ainvoke` inside a `record(...)` or replay context. Use the
-  synchronous graph API, or keep the async path out of the recorded entrypoint.
+- Async LangGraph invocation (`ainvoke`) is supported for non-streaming chat-model
+  generation in the current adapter. Streaming is not recorded by the adapter;
+  use a non-streaming model call, or keep the streaming path out of the recorded
+  entrypoint. If you see an older "synchronous invocation only" error, upgrade
+  Stepfork before changing the agent.
 - `ReplayMismatchError: ... input diverged from the recording` on a model call
   usually means the prompt, the message history, or the tool schemas exposed to
   the model changed. The message `id` field is stripped before hashing, so

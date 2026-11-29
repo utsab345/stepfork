@@ -141,7 +141,7 @@ name is invisible to it too.
 A digest from outside the bundle closes that gap. `stepfork run --receipt`
 records one -- SHA-256 over every file in the bundle, taken in sorted
 relative-path order -- so a bundle and its receipt can be checked against each
-other after the fact:
+other after the fact. The example below requires `jq` to be installed:
 
 ```bash
 stepfork run tests/test_regression.py --receipt receipts/notify.json
