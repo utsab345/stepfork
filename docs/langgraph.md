@@ -247,6 +247,7 @@ from stepfork.integrations.langgraph import (
     traced_node,
 )
 
+
 def retrieve(state):
     evidence = capture_retrieval(
         query={"q": state["question"]},
@@ -260,6 +261,7 @@ def retrieve(state):
             capture_mode=EvidenceCaptureMode.DIGESTS,
         )
     return {"context": ["policy text"]}
+
 
 node = traced_node(
     retrieve,
