@@ -199,27 +199,6 @@ uv run python examples/customer_support_refund/demo.py
 uv run python examples/customer_support_refund/benchmark/harness.py
 ```
 
-## How This Compares
-
-Stepfork focuses on local record and replay of agent dependency boundaries,
-behavioral diffs, and executable pytest regression tests generated from traces.
-Related tools cover overlapping areas: [LangSmith](https://docs.langchain.com/langsmith/observability)
-provides tracing, observability, datasets, and evaluation; [promptfoo](https://promptfoo.dev/docs/intro/)
-is a CLI and library for evaluating and red-teaming LLM apps. Stepfork uses
-recorded boundaries as replayable regression fixtures for code changes.
-
-[Chronicle](https://arxiv.org/abs/2609.20625) studies cut-point replay, where
-selected boundaries use recorded responses while others execute live; Stepfork
-uses frozen replay with strict sequence matching. [AgentAssay](https://arxiv.org/abs/2603.02601)
-studies stochastic regression testing, verdicts, coverage, mutation operators,
-and behavioral fingerprints; Stepfork emphasizes deterministic replay and
-local behavior assertions. See [OpenAI](docs/openai.md),
-[LangGraph](docs/langgraph.md), and the general
-[integration guide](docs/integrations.md) for adapter details. Offline CI
-examples cover frozen replay and baseline comparison without provider
-credentials; Stepfork does not currently provide a reusable GitHub Action or
-an MCP adapter.
-
 ## Contributing
 
 Contributions are welcome. Read the [contribution guide](CONTRIBUTING.md) and
