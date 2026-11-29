@@ -15,7 +15,7 @@ mkdir stepfork-quickstart
 cd stepfork-quickstart
 python -m venv .venv
 source .venv/bin/activate
-python -m pip install "stepfork==0.2.1" pytest
+python -m pip install "stepfork==0.3.0" pytest
 ```
 
 On Windows, activate with `.venv\Scripts\activate` instead.

@@ -8,6 +8,7 @@ import pytest
 from stepfork import ToolCall, Trace
 from stepfork.trace import (
     EvidenceManifest,
+    LLMRequest,
     RetrievalEvidenceRecord,
     RetrievalItem,
     RetrievalObservedItem,
@@ -36,6 +37,7 @@ from stepfork.trace.storage import EVIDENCE_FILE, TraceStorageError
 def _trace(tmp_path: Path) -> tuple[Trace, Path]:
     trace = Trace(agent_name="demo-agent")
     trace.add(ToolCall(name="search", input={"q": "docs"}))
+    trace.add(LLMRequest(model="fake", input={"q": "docs"}))
     path = trace.save(tmp_path / "demo.sftrace")
     return trace, path
 
@@ -207,9 +209,9 @@ def test_context_evidence_references_validated(tmp_path: Path) -> None:
         node_execution_id="nex_ctx",
         assembled_context_digest=assembled_context_digest({"msg": "hi"}),
         assembled_context_source=ContextSource(
-            kind="llm_request", event_id=trace.events[0].id
+            kind="llm_request", event_id=trace.events[1].id
         ),
-        source_event_ids=[trace.events[0].id],
+        source_event_ids=[trace.events[1].id],
         retrieval_evidence_ids=[retrieval.evidence_id],
     )
     manifest = EvidenceManifest(records=[retrieval, ctx])
@@ -221,3 +223,56 @@ def test_context_evidence_references_validated(tmp_path: Path) -> None:
     write_evidence_manifest(path, EvidenceManifest(records=[retrieval, bad_ctx]))
     with pytest.raises(TraceStorageError, match="unknown retrieval_evidence_id"):
         read_and_validate_evidence_manifest(path, trace)
+
+    bad_source = ctx.model_copy(
+        update={
+            "assembled_context_source": ContextSource(
+                kind="llm_request", event_id="evt_missing"
+            )
+        }
+    )
+    write_evidence_manifest(path, EvidenceManifest(records=[retrieval, bad_source]))
+    with pytest.raises(
+        TraceStorageError, match=r"unknown assembled_context_source\.event_id"
+    ):
+        read_and_validate_evidence_manifest(path, trace)
+
+
+def test_context_source_schema_rejects_unsupported_kind() -> None:
+    with pytest.raises(ValueError, match="kind"):
+        ContextSource.model_validate({"kind": "tool_call", "event_id": "evt_tool_call"})
+    with pytest.raises(ValueError, match="kind"):
+        ContextSource.model_validate({"kind": "llm_response", "event_id": "evt_llm"})
+
+
+def test_context_source_round_trip_preserves_llm_request(tmp_path: Path) -> None:
+    trace, path = _trace(tmp_path)
+    retrieval = _retrieval_record(trace)
+    ctx = ContextEvidenceRecord(
+        evidence_id="evd_ctx",
+        run_id=trace.run_id,
+        event_id=trace.events[1].id,
+        node_execution_id="nex_ctx",
+        assembled_context_digest=assembled_context_digest({"msg": "hi"}),
+        assembled_context_source=ContextSource(
+            kind="llm_request", event_id=trace.events[1].id
+        ),
+        source_event_ids=[trace.events[1].id],
+        retrieval_evidence_ids=[retrieval.evidence_id],
+    )
+    written = write_evidence_manifest(path, EvidenceManifest(records=[retrieval, ctx]))
+    payload = json.loads(written.read_text(encoding="utf-8"))
+    source = next(
+        item["assembled_context_source"]
+        for item in payload["records"]
+        if item.get("kind") == "context"
+    )
+    assert source == {"kind": "llm_request", "event_id": trace.events[1].id}
+
+    loaded = read_evidence_manifest(path)
+    assert loaded is not None
+    loaded_ctx = next(
+        item for item in loaded.records if isinstance(item, ContextEvidenceRecord)
+    )
+    assert loaded_ctx.assembled_context_source == ctx.assembled_context_source
+    assert loaded_ctx.source_event_ids == [trace.events[1].id]

@@ -8,9 +8,8 @@ Two adapters are implemented today:
 
 - [LangGraph](langgraph.md): synchronous and asynchronous non-streaming
   `BaseChatModel` generation and function-based tools through explicit
-  instance-scoped wrappers. Current `main` also adds optional node and retrieval
-  evidence through a function wrapper and module-level helpers; these APIs are
-  not in published v0.2.1.
+  instance-scoped wrappers. v0.3.0 also adds optional node and retrieval
+  evidence through a function wrapper and module-level helpers.
 - [OpenAI Python SDK](openai.md): synchronous and asynchronous, non-streaming
   `chat.completions.create` through an explicit wrapper.
 
@@ -46,10 +45,9 @@ This mirrors an adapter pattern with three layers:
   responses are returned from the `Trace`.
 - Captures the model boundary and wrapped tools only. Streaming and unwrapped
   dependencies are surfaced rather than masked.
-- Current `main` only: `traced_node` wraps a node function, while
+- Available in v0.3.0: `traced_node` wraps a node function, while
   `capture_retrieval` and `record_assembled_context` are module-level helpers
-  used with it. They are not instance-scoped wrappers and are not available in
-  published v0.2.1.
+  used with it. They are not instance-scoped wrappers.
 - Install with `stepfork[langgraph]`.
 - See [LangGraph](langgraph.md).
 

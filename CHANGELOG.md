@@ -4,6 +4,62 @@ All notable changes to Stepfork are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/), and this project adheres to
 [Semantic Versioning](https://semver.org/).
 
+## [0.3.0] - 2026-11-29
+
+First published release with the LangGraph retrieval and node-context evidence
+APIs from issue #31. The `.sftrace` v0.1 format is unchanged.
+
+### Added
+
+- LangGraph `traced_node` records per-node digest, access, and status evidence
+  for instrumented nodes, including context digests and optional captured
+  values.
+- LangGraph `capture_retrieval` records query, item, and results evidence with
+  configurable capture modes and best-effort redaction.
+- LangGraph `record_assembled_context` associates context evidence with the
+  active node and can reference a recorded LLM request.
+- Optional `evidence.json` sidecar persists retrieval and node-context records.
+  When read, evidence references and digests are validated against the trace.
+  Integrity-manifest verification is separate and runs only when
+  `verify_integrity` is enabled.
+
+### Fixed
+
+- `record_assembled_context(event_id=...)` now checks the referenced event in
+  the active recording. It no longer mislabels tool calls or other event types
+  as `llm_request` evidence; unsupported event references and explicitly
+  supplied invalid IDs are rejected clearly. Omitting `event_id` is allowed and
+  produces `kind="unavailable"`.
+- Documentation now describes the actual fork-provenance classification:
+  `unavailable` is reserved for unreadable provenance and parent-bundle digest
+  mismatches, not merely missing or legacy provenance.
+
+### Changed
+
+- Package `Development Status` classifier moves from `2 - Pre-Alpha` to
+  `3 - Alpha`. The API and trace format remain experimental, but the recorder,
+  replay engine, CLI, and test export are now bounded enough for alpha use.
+- Release-facing docs describe v0.3.0 as the current release instead of
+  separating published and current-`main` features.
+
+### Documentation
+
+- Add a v0.3.0 release page and update the landing pages, quickstart,
+  early-adopter guide, trace-format bundle layout, and developer counts.
+- Update the release checklist to use the committed trusted-publishing workflow
+  rather than recommending manual `uv publish`.
+- Clarify that evidence and integrity metadata are historical observations and
+  not current-source or cryptographic authenticity claims.
+
+### Limitations
+
+- LLM request attribution for assembled context remains limited to recorded
+  `llm_request` events; tool-call references remain in
+  `source_event_ids` rather than `assembled_context_source`.
+- Streaming model calls are not supported by the adapters.
+- Redaction is best-effort, integrity hashes are not signatures, and replay is
+  not a sandbox.
+
 ## [0.2.1] - 2026-10-20
 
 Minimization correctness fixes, tri-state regression verdicts, and expectation

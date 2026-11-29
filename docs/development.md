@@ -17,7 +17,7 @@ uv run pytest --cov=stepfork --cov-branch --cov-report=term-missing
 uv build
 ```
 
-The suite currently has 444 tests and 92% combined statement/branch coverage, including
+The suite currently has 829 tests and 90% combined statement/branch coverage, including
 Hypothesis property tests under `tests/property/`.
 
 Format changed files:
@@ -41,7 +41,7 @@ uv run stepfork export --help
 
 ## End-to-End Demos
 
-Five examples exercise the whole pipeline with real subprocesses and real exit
+Six examples exercise the whole pipeline with real subprocesses and real exit
 codes:
 
 ```bash
@@ -50,6 +50,7 @@ uv run python examples/booking_agent/demo.py
 uv run python examples/refund_agent/demo.py
 uv run python examples/openai_chat/demo.py
 uv run python examples/langgraph_agent/demo.py
+uv run python examples/model_decision/demo.py
 ```
 
 `quickstart` is a single-tool order-notification agent and the minimal

@@ -110,7 +110,7 @@ When replay loads a forked `.sftrace` bundle with persisted fork provenance, it 
 - `recorded`: substituted from a recording with no upstream fork override affecting that output and no provenance trust failure.
 - `potentially_stale`: substituted from a recording, but an upstream override changed earlier state; this is not verified evidence for the modified path.
 - `freshly_executed`: produced during replay (live tool or hybrid live LLM).
-- `unavailable`: provenance is missing, legacy-incomplete, invalid, or cannot be trusted enough to classify substituted outputs as recorded evidence.
+- `unavailable`: fork provenance could not be read or parsed, or its parent bundle digest check failed, so substituted outputs cannot be classified from provenance.
 
 Parent bundle digest verification outcomes are reported separately in provenance
 summary as `verified`, `mismatch`, `unavailable`, `legacy`, or

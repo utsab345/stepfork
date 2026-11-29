@@ -37,6 +37,7 @@ from stepfork.replay.session import active_replay
 from stepfork.trace import (
     ContextEvidenceRecord,
     ContextSource,
+    EventType,
     EvidenceCaptureMode,
     EvidenceValidationError,
     JsonValue,
@@ -363,6 +364,34 @@ def _evidence_event_id(explicit: str | None) -> str | None:
     return explicit
 
 
+def _resolve_llm_request_event_id(
+    session: RecordingSession, event_id: str | None
+) -> str | None:
+    """Validate that ``event_id`` names a recorded LLM request in ``session``."""
+    if event_id is None:
+        return None
+    if not isinstance(event_id, str) or not event_id.strip():
+        raise LangGraphIntegrationError(
+            "record_assembled_context event_id must be a non-empty string"
+        )
+    event = next(
+        (event for event in session.trace.events if event.id == event_id), None
+    )
+    if event is None:
+        raise LangGraphIntegrationError(
+            f"record_assembled_context event_id {event_id!r} "
+            "is not present in the active recording"
+        )
+    if event.type is not EventType.LLM_REQUEST:
+        raise LangGraphIntegrationError(
+            f"record_assembled_context event_id {event_id!r} refers to a "
+            f"{event.type.value!r} event; assembled_context_source supports "
+            "only 'llm_request' events (omit event_id to leave the source "
+            "unavailable)"
+        )
+    return event_id
+
+
 def _optional_str(value: Mapping[str, JsonValue], key: str) -> str | None:
     item = value.get(key)
     return item if isinstance(item, str) else None
@@ -524,7 +553,12 @@ def record_assembled_context(
     capture_mode: EvidenceCaptureMode | None = None,
     serializer: Serializer | None = None,
 ) -> ContextEvidenceRecord | None:
-    """Associate assembled context with the active node execution."""
+    """Associate assembled context with the active node execution.
+
+    ``event_id`` is optional. When supplied it must identify an ``llm_request``
+    event already recorded in the active session. Other event types are
+    rejected instead of being mislabeled as an LLM source.
+    """
     session = _evidence_session()
     if session is None:
         return None
@@ -536,6 +570,7 @@ def record_assembled_context(
     record = session.node_record(scopes[-1])
     if record is None:
         return None
+    source_event_id = _resolve_llm_request_event_id(session, event_id)
     effective_mode = capture_mode or record.capture_mode
     persist_raw = effective_mode in (
         EvidenceCaptureMode.REDACTED,
@@ -555,9 +590,9 @@ def record_assembled_context(
         record.status = "unavailable"
         record.error_type = "ContextCaptureUnavailable"
         record.error_message = _evidence_str(sanitize_evidence_value(error))
-    if event_id is not None:
+    if source_event_id is not None:
         record.assembled_context_source = ContextSource(
-            kind="llm_request", event_id=event_id
+            kind="llm_request", event_id=source_event_id
         )
     else:
         record.assembled_context_source = ContextSource(kind="unavailable")

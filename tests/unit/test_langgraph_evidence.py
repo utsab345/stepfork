@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import threading
 from pathlib import Path
 from typing import Any
@@ -20,6 +21,7 @@ from stepfork.trace import (
     RetrievalEvidenceRecord,
     read_and_validate_evidence_manifest,
 )
+from stepfork.trace.storage import EVIDENCE_FILE
 
 _SECRET = "sk-langgraph-secret-1234567890"
 
@@ -269,13 +271,16 @@ def test_capture_retrieval_separates_identity_from_order(tmp_path: Path) -> None
         )
 
 
-def test_assembled_context_references_recorded_event(tmp_path: Path) -> None:
-    with record("langgraph-agent", output=tmp_path / "context.sftrace") as session:
+def test_assembled_context_references_llm_request_event(tmp_path: Path) -> None:
+    output = tmp_path / "llm-context.sftrace"
+    request_ids: list[str] = []
+    with record("langgraph-agent", output=output) as session:
 
         def context_body(state: dict[str, Any]) -> dict[str, Any]:
-            call = session.record_tool_call(name="search", input={"q": "docs"})
+            request = session.record_llm_request(model="fake", input={"q": "docs"})
+            request_ids.append(request.id)
             assembled = record_assembled_context(
-                {"messages": ["docs"]}, event_id=call.id
+                {"messages": ["docs"]}, event_id=request.id
             )
             assert assembled is not None
             return {"q": "done"}
@@ -291,8 +296,144 @@ def test_assembled_context_references_recorded_event(tmp_path: Path) -> None:
         )
         assert node.assembled_context_source is not None
         assert node.assembled_context_source.kind == "llm_request"
-        assert node.assembled_context_source.event_id == node.event_id
+        assert node.assembled_context_source.event_id == request_ids[0]
+        assert node.event_id == request_ids[0]
+        assert node.source_event_ids == [request_ids[0]]
+        assert node.assembled_context_digest is not None
 
+    loaded = read_and_validate_evidence_manifest(output, session.trace)
+    assert loaded is not None
+    loaded_node = next(
+        item for item in loaded.records if isinstance(item, ContextEvidenceRecord)
+    )
+    assert loaded_node.assembled_context_source is not None
+    assert loaded_node.assembled_context_source.kind == "llm_request"
+    assert loaded_node.assembled_context_source.event_id == request_ids[0]
+
+    raw_text = (output / EVIDENCE_FILE).read_text(encoding="utf-8")
+    payload = json.loads(raw_text)
+    source = next(
+        item["assembled_context_source"]
+        for item in payload["records"]
+        if item.get("kind") == "context"
+    )
+    assert source == {"kind": "llm_request", "event_id": request_ids[0]}
+    assert '"kind": "tool_call"' not in raw_text
+
+
+def test_assembled_context_rejects_tool_call_event_reference(tmp_path: Path) -> None:
+    call_ids: list[str] = []
+    with record("langgraph-agent", output=tmp_path / "tool-context.sftrace") as session:
+
+        def context_body(state: dict[str, Any]) -> dict[str, Any]:
+            call = session.record_tool_call(name="search", input={"q": "docs"})
+            call_ids.append(call.id)
+            with pytest.raises(LangGraphIntegrationError, match="supports only") as exc:
+                record_assembled_context({"messages": ["docs"]}, event_id=call.id)
+            assert "tool_call" in str(exc.value)
+            active = session.node_record(session.active_node_scope()[-1])
+            assert active is not None
+            assert active.assembled_context_source is None
+            assert active.assembled_context_digest is None
+            assert active.status == "ok"
+            return {"q": "done"}
+
+        context_node = traced_node(
+            context_body, name="context", capture_mode=EvidenceCaptureMode.DIGESTS
+        )
+        context_node({"q": "docs"})
+        node = next(
+            item
+            for item in session.evidence_records
+            if isinstance(item, ContextEvidenceRecord)
+        )
+        assert node.source_event_ids == [call_ids[0]]
+        assert node.assembled_context_source is None
+
+
+@pytest.mark.parametrize(
+    ("event_id", "expected_message"),
+    [
+        ("evt_missing", "is not present in the active recording"),
+        ("", "must be a non-empty string"),
+        ("   ", "must be a non-empty string"),
+    ],
+)
+def test_assembled_context_rejects_invalid_event_id(
+    tmp_path: Path, event_id: str, expected_message: str
+) -> None:
+    with record(
+        "langgraph-agent", output=tmp_path / "invalid-context.sftrace"
+    ) as session:
+
+        def context_body(state: dict[str, Any]) -> dict[str, Any]:
+            with pytest.raises(LangGraphIntegrationError, match=expected_message):
+                record_assembled_context({"messages": ["docs"]}, event_id=event_id)
+            active = session.node_record(session.active_node_scope()[-1])
+            assert active is not None
+            assert active.assembled_context_source is None
+            assert active.assembled_context_digest is None
+            assert active.status == "ok"
+            return {"q": "done"}
+
+        context_node = traced_node(
+            context_body, name="context", capture_mode=EvidenceCaptureMode.DIGESTS
+        )
+        context_node({"q": "docs"})
+
+
+@pytest.mark.parametrize("event_kind", ["tool_result", "llm_response"])
+def test_assembled_context_rejects_unsupported_event_types(
+    tmp_path: Path, event_kind: str
+) -> None:
+    with record(
+        "langgraph-agent", output=tmp_path / f"unsupported-{event_kind}.sftrace"
+    ) as session:
+
+        def context_body(state: dict[str, Any]) -> dict[str, Any]:
+            event: Any
+            if event_kind == "tool_result":
+                call = session.record_tool_call(name="search", input={"q": "docs"})
+                event = session.record_tool_result(call, {"ok": True})
+            else:
+                request = session.record_llm_request(model="fake", input={"q": "docs"})
+                event = session.record_llm_response(request, {"ok": True})
+            with pytest.raises(LangGraphIntegrationError, match="supports only") as exc:
+                record_assembled_context({"messages": ["docs"]}, event_id=event.id)
+            assert f"'{event_kind}'" in str(exc.value)
+            active = session.node_record(session.active_node_scope()[-1])
+            assert active is not None
+            assert active.assembled_context_source is None
+            assert active.assembled_context_digest is None
+            assert active.status == "ok"
+            return {"q": "done"}
+
+        context_node = traced_node(
+            context_body, name="context", capture_mode=EvidenceCaptureMode.DIGESTS
+        )
+        context_node({"q": "docs"})
+
+
+def test_assembled_context_without_event_id_is_unavailable(tmp_path: Path) -> None:
+    with record("langgraph-agent", output=tmp_path / "no-source.sftrace"):
+
+        def context_body(state: dict[str, Any]) -> dict[str, Any]:
+            assembled = record_assembled_context({"messages": ["docs"]})
+            assert assembled is not None
+            assert assembled.assembled_context_source is not None
+            assert assembled.assembled_context_source.kind == "unavailable"
+            assert assembled.assembled_context_source.event_id is None
+            assert assembled.assembled_context_source.evidence_id is None
+            assert assembled.assembled_context_digest is not None
+            return {"q": "done"}
+
+        context_node = traced_node(
+            context_body, name="context", capture_mode=EvidenceCaptureMode.DIGESTS
+        )
+        context_node({"q": "docs"})
+
+
+def test_assembled_context_requires_active_node_scope(tmp_path: Path) -> None:
     with record("langgraph-agent", output=tmp_path / "standalone.sftrace") as session:
         session.record_tool_call(name="search", input={"q": "docs"})
         with pytest.raises(LangGraphIntegrationError, match="active traced_node scope"):

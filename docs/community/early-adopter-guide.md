@@ -39,7 +39,7 @@ stepfork --version
 ```
 
 Alternatively, install the tagged repository build:
-`pip install "git+https://github.com/utsab345/stepfork.git@v0.2.1"`.
+`pip install "git+https://github.com/utsab345/stepfork.git@v0.3.0"`.
 
 Requires Python 3.11, 3.12, or 3.13.
 
