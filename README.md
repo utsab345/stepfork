@@ -126,6 +126,12 @@ Contributions are welcome. Read the [contribution guide](CONTRIBUTING.md) and
 request. Please do not include credentials or unreviewed trace data in issues,
 tests, or commits.
 
+## Support Stepfork
+
+If Stepfork is useful to you or your organization, consider supporting its
+ongoing development through GitHub Sponsors using the Sponsor button on this
+repository.
+
 ## License
 
 Apache-2.0. See [LICENSE](LICENSE).
