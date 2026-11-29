@@ -84,6 +84,14 @@ See
 [the LangGraph guide](https://github.com/utsab345/stepfork/blob/main/docs/langgraph.md)
 and the example README for details.
 
+## RAG evidence walkthrough
+
+[The RAG evidence guide](https://github.com/utsab345/stepfork/blob/main/docs/rag.md)
+contains a complete offline RAG node with `traced_node`, `capture_retrieval`, and
+`record_assembled_context`. It shows redacted sidecar persistence, historical
+replay reporting, fork behavior, and the boundary against expectation anchoring.
+It is a walkthrough, not one of the runnable demos below.
+
 ## What every demo proves
 
 The original five demos end with the same assertions:

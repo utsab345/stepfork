@@ -15,10 +15,13 @@ from typing import Any, Literal, TypeVar
 
 from stepfork.replay.session import active_replay
 from stepfork.trace import (
+    ContextEvidenceRecord,
     ErrorEvent,
     EventBase,
     EventStatus,
     EventType,
+    EvidenceManifest,
+    EvidenceRecord,
     FailureInfo,
     JsonValue,
     LLMRequest,
@@ -99,6 +102,11 @@ class RecordingSession:
         self._inert = False
         self._pending_output: JsonValue | None = None
         self._has_output = False
+        self._evidence: list[EvidenceRecord] = []
+        self._node_records: dict[str, ContextEvidenceRecord] = {}
+        self._node_scope: ContextVar[tuple[str, ...]] = ContextVar(
+            f"stepfork_node_scope_{self.trace.run_id}", default=()
+        )
         self.path: Path | None = None
 
     @property
@@ -160,6 +168,7 @@ class RecordingSession:
                     self.trace,
                     self._output_path,
                     overwrite=self._overwrite,
+                    evidence=self._evidence_manifest(),
                 )
         except Exception as save_error:
             if exc is None:
@@ -190,7 +199,11 @@ class RecordingSession:
                 self._finalize(exc)
                 self._finished = True
                 self.path = await asyncio.to_thread(
-                    save_trace, self.trace, self._output_path, overwrite=self._overwrite
+                    save_trace,
+                    self.trace,
+                    self._output_path,
+                    overwrite=self._overwrite,
+                    evidence=self._evidence_manifest(),
                 )
         except Exception as save_error:
             if exc is None:
@@ -364,6 +377,70 @@ class RecordingSession:
         self._pending_output = self.to_json(value)
         self._has_output = True
 
+    @property
+    def capturing(self) -> bool:
+        """Whether evidence capture is active in this session."""
+        return self._started and not self._inert and not self._finished
+
+    @property
+    def evidence_records(self) -> tuple[EvidenceRecord, ...]:
+        """Evidence records captured in this session, in capture order."""
+        return tuple(self._evidence)
+
+    def add_evidence(self, record: EvidenceRecord) -> None:
+        """Capture an evidence record for the bundle written on session exit."""
+        if self._inert or self._finished:
+            return
+        self._evidence.append(record)
+
+    def register_node_record(self, record: ContextEvidenceRecord) -> None:
+        """Register a node execution record for scope association."""
+        if self._inert or self._finished:
+            return
+        self._node_records[record.node_execution_id or ""] = record
+
+    def node_record(self, node_execution_id: str) -> ContextEvidenceRecord | None:
+        """Return a registered node execution record, if any."""
+        return self._node_records.get(node_execution_id)
+
+    def open_node_scope(self, node_execution_id: str) -> Token[tuple[str, ...]] | None:
+        """Make a node execution the parent for nested evidence association."""
+        if self._inert or self._finished:
+            return None
+        return self._node_scope.set((*self._node_scope.get(), node_execution_id))
+
+    def close_node_scope(self, token: Token[tuple[str, ...]] | None) -> None:
+        """Leave a node execution scope."""
+        if token is not None:
+            self._node_scope.reset(token)
+
+    def active_node_scope(self) -> tuple[str, ...]:
+        """Node execution IDs active in the current context, innermost last."""
+        return self._node_scope.get()
+
+    def associate_event(self, event_id: str) -> None:
+        """Associate a recorded boundary event with every active node scope."""
+        if self._inert:
+            return
+        for node_execution_id in reversed(self._node_scope.get()):
+            record = self._node_records.get(node_execution_id)
+            if record is not None and event_id not in record.source_event_ids:
+                record.source_event_ids.append(event_id)
+
+    def associate_retrieval(self, evidence_id: str) -> None:
+        """Associate retrieval evidence with every active node scope."""
+        if self._inert:
+            return
+        for node_execution_id in reversed(self._node_scope.get()):
+            record = self._node_records.get(node_execution_id)
+            if record is not None and evidence_id not in record.retrieval_evidence_ids:
+                record.retrieval_evidence_ids.append(evidence_id)
+
+    def _evidence_manifest(self) -> EvidenceManifest | None:
+        if not self._evidence:
+            return None
+        return EvidenceManifest(records=self._evidence)
+
     @contextmanager
     def llm_call(
         self,
@@ -410,7 +487,9 @@ class RecordingSession:
         scope = self._scope.get()
         if event.parent_id is None and scope:
             event = event.model_copy(update={"parent_id": scope[-1]})
-        return self.trace.add(event)
+        added = self.trace.add(event)
+        self.associate_event(added.id)
+        return added
 
     def _finalize(self, exc: BaseException | None) -> None:
         output: JsonValue | None = None
