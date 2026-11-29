@@ -114,6 +114,7 @@ Change the condition in `run_agent` to check for `"shipped"`, then run
 [five-minute getting started guide](docs/getting-started.md),
 [recording guide](docs/recording.md), and
 [pytest export guide](docs/pytest-export.md) for the complete workflow.
+See the [terminal demo](scripts/terminal-demo/stepfork-demo.gif).
 
 ## How It Works
 
