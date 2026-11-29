@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import threading
 from pathlib import Path
 from typing import Any
 
@@ -168,6 +169,50 @@ async def _runner(wrapped: Any) -> None:
 
 async def _parallel(run_one: Any) -> None:
     await asyncio.gather(run_one("left"), run_one("right"))
+
+
+def test_node_scope_does_not_propagate_to_new_os_threads(tmp_path: Path) -> None:
+    from_thread: list[RetrievalEvidenceRecord | None] = []
+
+    def thread_body(state: dict[str, Any]) -> dict[str, Any]:
+        def worker() -> None:
+            from_thread.append(
+                capture_retrieval(
+                    query={"q": "thread"},
+                    items=[{"source_id": "kb", "chunk_id": "c1"}],
+                )
+            )
+
+        thread = threading.Thread(target=worker)
+        thread.start()
+        thread.join()
+
+        scoped = capture_retrieval(
+            query={"q": "scoped"},
+            items=[{"source_id": "kb", "chunk_id": "c1"}],
+        )
+        assert scoped is not None
+        return {"q": state["q"].upper()}
+
+    with record("langgraph-agent", output=tmp_path / "threads.sftrace") as session:
+        wrapped = traced_node(
+            thread_body, name="thread", capture_mode=EvidenceCaptureMode.DIGESTS
+        )
+        assert wrapped({"q": "docs"}) == {"q": "DOCS"}
+
+    assert from_thread == [None]
+    retrieval_records = [
+        item
+        for item in session.evidence_records
+        if isinstance(item, RetrievalEvidenceRecord)
+    ]
+    assert len(retrieval_records) == 1
+    node = next(
+        item
+        for item in session.evidence_records
+        if isinstance(item, ContextEvidenceRecord)
+    )
+    assert node.retrieval_evidence_ids == [retrieval_records[0].evidence_id]
 
 
 def test_capture_retrieval_separates_identity_from_order(tmp_path: Path) -> None:

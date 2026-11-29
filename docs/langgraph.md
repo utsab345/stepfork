@@ -234,9 +234,9 @@ input, assembled-context, and output digests. It generates a unique
 `node_execution_id` for each invocation, links nested calls through
 `parent_node_execution_id`, and finalizes the record on success, exception, or
 cancellation. A scope token keeps parallel tasks isolated; no event is attributed
-unless it was recorded inside that scope. Scopes use context variables, so they
-follow nested calls and async tasks but do not propagate into newly created OS
-threads.
+unless it was recorded inside that scope. Scopes and the active recording
+session use context variables, so they follow nested calls and async tasks but
+do not propagate into newly created OS threads.
 
 ```python
 from stepfork import record
