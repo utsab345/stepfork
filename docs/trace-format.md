@@ -9,6 +9,7 @@ example.sftrace/
 ├── events.jsonl
 ├── redactions.json
 ├── fork.json          (only for a bundle produced by `stepfork fork`)
+├── evidence.json      (optional retrieval and node-context evidence)
 └── integrity.json
 ```
 

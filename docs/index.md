@@ -48,7 +48,7 @@ calls outside instrumented boundaries.
 
 ## Key features
 
-### In the published v0.2.1 release
+### In v0.3.0
 
 - Typed `.sftrace` v0.1 trace format with canonical JSON persistence.
 - Best-effort secret redaction and SHA-256 integrity verification.
@@ -58,23 +58,20 @@ calls outside instrumented boundaries.
 - Named local baselines, a [standalone example](baseline-example.md), and CI
   gates.
 - Optional OpenAI Python SDK and LangGraph adapters for non-streaming calls.
-- Python 3.11, 3.12, and 3.13 support.
-
-### On current `main` and not yet in PyPI v0.2.1
-
 - Optional retrieval evidence and per-node context through LangGraph
   `traced_node`, `capture_retrieval`, and `record_assembled_context`; see
   [RAG evidence](rag.md).
+- Python 3.11, 3.12, and 3.13 support.
 
 ## Get started
 
-Install the published v0.2.1 release with `pip install stepfork`. Then run the
+Install v0.3.0 with `pip install "stepfork==0.3.0"`. Then run the
 [five-minute quickstart](getting-started.md) and the six runnable offline demo
 agents in [Examples](examples.md).
 
-The evidence APIs listed as current `main` are not in the PyPI release. Install
-from source with `pip install "git+https://github.com/utsab345/stepfork.git@main"`
-or follow the [development guide](development.md) to use them.
+For the latest development changes, install from source with
+`pip install "git+https://github.com/utsab345/stepfork.git@main"` or follow the
+[development guide](development.md).
 
 ## Explore
 
@@ -83,8 +80,8 @@ or follow the [development guide](development.md) to use them.
   [pytest export](pytest-export.md) for the core workflow.
 - [Behavioral baselines](baselines.md) and the
   [baseline example](baseline-example.md) for regression gates.
-- [RAG evidence](rag.md) for current-main retrieval and node-context capture
-  from issue #31.
+- [RAG evidence](rag.md) for v0.3.0 retrieval and node-context capture from
+  issue #31.
 - [Trace format](trace-format.md) for what a `.sftrace` bundle contains.
 - [Security](security.md) for redaction, integrity checks, and their limits.
 - [Troubleshooting](troubleshooting.md) for common errors and fixes.
@@ -93,5 +90,5 @@ or follow the [development guide](development.md) to use them.
 
 Stepfork is experimental. See the
 [changelog](https://github.com/utsab345/stepfork/blob/main/CHANGELOG.md) and the
-[v0.2.1 release notes](releases/v0.2.1.md) for what shipped in the published
-release. Current-main features are marked as unreleased above.
+[v0.3.0 release notes](releases/v0.3.0.md) for what shipped in the current
+release.

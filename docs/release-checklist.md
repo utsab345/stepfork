@@ -13,8 +13,10 @@ hatchling via `[tool.hatch.version]`.
 - [ ] `uv run pytest` passes.
 - [ ] `uv run pytest --cov=stepfork --cov-branch --cov-report=term-missing`
       is at or above the documented coverage target.
+- [ ] `uv run mkdocs build --strict` passes.
 - [ ] `uv build` produces `dist/stepfork-<version>-py3-none-any.whl` and a
       `.tar.gz` with the expected version.
+- [ ] `uvx twine check dist/*` passes for both artifacts.
 - [ ] Fresh-install smoke: in a clean virtualenv, install the wheel plus
       `pytest` and the optional extras under test, then run all demos and
       check the CLI:
@@ -34,29 +36,35 @@ hatchling via `[tool.hatch.version]`.
 - [ ] All bundled end-to-end examples run to completion (`rc 0`).
 - [ ] `git diff --check` reports no whitespace errors.
 - [ ] The GitHub repo description and topics are current, and the README's
-      Status section matches reality.
+      release-facing feature status matches reality.
 
 ## Publishing
 
-See the [PyPI publishing checklist](pypi-publishing.md) for the trusted
-publishing procedure, TestPyPI dry run, and verification steps.
+Public releases use the committed GitHub Actions trusted-publishing workflow.
+Creating the GitHub Release triggers `publish.yml`, which publishes via OIDC
+without a stored token. Do not use `uv publish` for a public release. See the
+[PyPI publishing checklist](pypi-publishing.md) for the trusted-publishing
+procedure and verification steps.
 
-- [ ] Decide whether to change the `Development Status` classifier and bump
-      `src/stepfork/version.py` accordingly.
-- [ ] Commit the version bump and changelog; tag with `git tag v<version>`.
-- [ ] Publish to the package index (only when a release was explicitly
-      approved). Preferred: create the GitHub Release; the committed
-      `publish.yml` workflow publishes via trusted publishing (OIDC) with no
-      stored token. Manual fallback:
+- [ ] Decide the `Development Status` classifier, bump
+      `src/stepfork/version.py`, and record the rationale in the release notes.
+- [ ] Commit the version bump and changelog; tag with `git tag v<version>`
+      (only when explicitly approved).
+- [ ] Create a GitHub Release with the built artifacts and only the current
+      section of `CHANGELOG.md` (only when explicitly approved):
       ```bash
-      uv publish
-      ```
-- [ ] Create a GitHub Release with the built artifacts and notes from
-      `CHANGELOG.md` (only when explicitly approved):
-      ```bash
+      python3 - <<'PY' > /tmp/stepfork-release-notes.md
+      from pathlib import Path
+
+      text = Path("CHANGELOG.md").read_text(encoding="utf-8")
+      start = text.index("## [0.3.0]")
+      end = text.find("\n## [", start + 1)
+      print(text[start:end if end != -1 else None].strip())
+      PY
       gh release create v<version> dist/stepfork-<version>*.whl dist/stepfork-<version>*.tar.gz \
-        --title "Stepfork v<version>" --notes "$(tail -n +3 CHANGELOG.md)"
+        --title "Stepfork v<version>" --notes-file /tmp/stepfork-release-notes.md
       ```
+- [ ] Confirm the `publish.yml` run succeeds and the artifacts appear on PyPI.
 
 ## After the release
 
