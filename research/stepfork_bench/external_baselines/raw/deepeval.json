@@ -1,0 +1,39 @@
+{
+  "framework": "DeepEval",
+  "version": "4.3.7",
+  "capability": "BaseMetric custom deterministic metric; no model or cloud logging",
+  "runtime_boundary": "per metric.measure call, excluding interpreter startup",
+  "cases": [
+    {
+      "case_id": "baseline",
+      "decision": true,
+      "expected_decision": true,
+      "correct": true,
+      "duration_ns": 28164,
+      "metric_reason": "required fields match"
+    },
+    {
+      "case_id": "changed_numeric_answer",
+      "decision": false,
+      "expected_decision": false,
+      "correct": true,
+      "duration_ns": 16411,
+      "metric_reason": "required field differs"
+    },
+    {
+      "case_id": "benign_telemetry_field",
+      "decision": true,
+      "expected_decision": true,
+      "correct": true,
+      "duration_ns": 11322,
+      "metric_reason": "required fields match"
+    }
+  ],
+  "aggregate": {
+    "cases": 3,
+    "passed": 2,
+    "false_accepts": 0,
+    "false_rejections": 0,
+    "median_runtime_ns": 16411
+  }
+}

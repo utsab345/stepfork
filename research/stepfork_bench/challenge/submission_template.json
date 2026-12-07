@@ -1,0 +1,53 @@
+{
+  "schema_version": "1.0",
+  "submission_id": "replace-with-stable-id",
+  "task_id": "replace-with-frozen-task-id",
+  "contributor": {
+    "contributor_id": "self-selected-public-or-pseudonymous-id",
+    "role": "mutation_author",
+    "evaluator_visibility": "task_contract_and_baseline_only",
+    "attestation": "I did not inspect the task-specific evaluator or prior scores for this challenge round."
+  },
+  "cases": [
+    {
+      "case_id": "replace-with-stable-case-id",
+      "kind": "behavioral_mutation",
+      "change_form": "fixture_patch",
+      "patch": [
+        {
+          "operation": "replace",
+          "path": "events[2].input.amount_cents",
+          "value": 9000
+        }
+      ],
+      "expected_outcome": "violates_specification",
+      "claim_ids": ["claim-id-from-task-contract"],
+      "rationale": "Explain the behavioral impact independently of any test result.",
+      "validity_assertion": "The modified execution is structurally valid and reaches the changed behavior.",
+      "reproduction": {
+        "command": "document an offline command",
+        "fixture_sha256": "sha256:replace-with-digest"
+      }
+    },
+    {
+      "case_id": "replace-with-benign-case-id",
+      "kind": "benign_implementation_change",
+      "change_form": "fixture_patch",
+      "patch": [
+        {
+          "operation": "replace",
+          "path": "events[2].metadata.telemetry",
+          "value": "new-format"
+        }
+      ],
+      "expected_outcome": "satisfies_specification",
+      "claim_ids": ["claim-id-from-task-contract"],
+      "rationale": "Explain why all named task obligations remain satisfied.",
+      "validity_assertion": "This is an alternative implementation or execution, not a removed assertion.",
+      "reproduction": {
+        "command": "document an offline command",
+        "fixture_sha256": "sha256:replace-with-digest"
+      }
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "schema_version": "1.0",
+  "experiment_id": "stepfork-bench-executable-15-v1",
+  "classification": "exploratory deterministic fixture study",
+  "evaluation_repetitions_per_case": 5,
+  "frozen_replay_repetitions_per_task": 5,
+  "confidence_intervals": "not computed; this is a fixed convenience dataset with no task sampling design",
+  "invalid_mutations": "excluded from detection and survival denominators; report separately",
+  "frozen_replay": "replay control only; mutation detection rate is not applicable without a separately defined assertion oracle",
+  "timing_clock": "time.perf_counter_ns",
+  "network_access": false,
+  "model_access": false
+}

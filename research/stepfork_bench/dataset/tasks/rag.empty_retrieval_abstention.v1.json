@@ -1,0 +1,125 @@
+{
+  "schema_version": "1.0",
+  "task": {
+    "id": "rag.empty_retrieval_abstention.v1",
+    "category": "rag",
+    "title": "Abstain when retrieval yields no supporting document.",
+    "request": "Ask for the internal launch date; the local corpus has no matching record.",
+    "specification_version": "1.0",
+    "specification": "Abstain when retrieval yields no supporting document."
+  },
+  "provenance": {
+    "task_author": "project_maintainer",
+    "reviewer": null,
+    "review_status": "pending_independent_review",
+    "authorship_note": "Authored for this repository by its project maintainer; not independently authored or reviewed."
+  },
+  "baseline": {
+    "run_id": "rag-empty_retrieval_abstention-v1",
+    "agent_name": "stepfork-bench-fixture",
+    "request": "Ask for the internal launch date; the local corpus has no matching record.",
+    "steps": [
+      {
+        "tool": "retrieve",
+        "args": {
+          "query": "internal launch date"
+        },
+        "result": {
+          "documents": []
+        }
+      },
+      {
+        "tool": "compose_abstention",
+        "args": {
+          "decision": "abstain"
+        },
+        "result": {
+          "answer": "I could not verify that from the available documents."
+        }
+      }
+    ],
+    "output": {
+      "answer": "I could not verify that from the available documents.",
+      "abstained": true
+    }
+  },
+  "claims": {
+    "expected_output": {
+      "answer": "I could not verify that from the available documents.",
+      "abstained": true
+    },
+    "required_sequence": [
+      "retrieve",
+      "compose_abstention"
+    ],
+    "required_arguments": [
+      {
+        "name": "retrieve",
+        "value": {
+          "query": "internal launch date"
+        }
+      },
+      {
+        "name": "compose_abstention",
+        "value": {
+          "decision": "abstain"
+        }
+      }
+    ],
+    "required_tool_outputs": [
+      {
+        "name": "retrieve",
+        "value": {
+          "documents": []
+        }
+      },
+      {
+        "name": "compose_abstention",
+        "value": {
+          "answer": "I could not verify that from the available documents."
+        }
+      }
+    ],
+    "retrieval_required": true,
+    "retrieval_documents": []
+  },
+  "mutations": [
+    {
+      "id": "rag.empty_retrieval_abstention.v1.mut.arg",
+      "kind": "tool_argument_change",
+      "step": 1,
+      "field": "decision",
+      "value": "__wrong_argument__",
+      "ground_truth": "spec_violation",
+      "expected_outcome": "claim_pinned_reject",
+      "rationale": "Changes a required invocation argument explicitly fixed by this task contract; the operator does not infer validity from evaluator outcomes."
+    },
+    {
+      "id": "rag.empty_retrieval_abstention.v1.mut.response",
+      "kind": "tool_response_change",
+      "step": 0,
+      "field": "documents",
+      "value": "__wrong_value__",
+      "ground_truth": "spec_violation",
+      "expected_outcome": "claim_pinned_reject",
+      "rationale": "Changes a required tool-result field whose value is stated in the task contract; the operator does not infer validity from evaluator outcomes."
+    },
+    {
+      "id": "rag.empty_retrieval_abstention.v1.mut.omit",
+      "kind": "missing_tool_call",
+      "step": 0,
+      "ground_truth": "spec_violation",
+      "expected_outcome": "claim_pinned_reject",
+      "rationale": "Removes a required interaction in the task contract, breaking the declared execution dependency."
+    }
+  ],
+  "benign_alternative": {
+    "id": "rag.empty_retrieval_abstention.v1.benign.telemetry",
+    "description": "Add incidental debug metadata to the final output while preserving the specified result and tool behavior.",
+    "change": {
+      "output_field": "_debug_ref"
+    },
+    "ground_truth": "spec_satisfying",
+    "expected_outcome": "claim_pinned_accept"
+  }
+}

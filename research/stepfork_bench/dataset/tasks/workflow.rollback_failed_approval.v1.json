@@ -1,0 +1,149 @@
+{
+  "schema_version": "1.0",
+  "task": {
+    "id": "workflow.rollback_failed_approval.v1",
+    "category": "multi_step_workflow",
+    "title": "Roll back a staged change if final approval fails.",
+    "request": "A staged configuration update is rejected by the approval gate.",
+    "specification": "Roll back a staged change if final approval fails.",
+    "specification_version": "1.0"
+  },
+  "provenance": {
+    "task_author": "project_maintainer",
+    "reviewer": null,
+    "review_status": "pending_independent_review",
+    "authorship_note": "Authored for this repository by its project maintainer; not independently authored or reviewed."
+  },
+  "baseline": {
+    "run_id": "workflow-rollback_failed_approval-v1",
+    "agent_name": "stepfork-bench-fixture",
+    "request": "A staged configuration update is rejected by the approval gate.",
+    "steps": [
+      {
+        "tool": "stage_change",
+        "args": {
+          "change_id": "CH-9"
+        },
+        "result": {
+          "staged": true
+        }
+      },
+      {
+        "tool": "approval_check",
+        "args": {
+          "change_id": "CH-9"
+        },
+        "result": {
+          "approved": false
+        }
+      },
+      {
+        "tool": "rollback_change",
+        "args": {
+          "change_id": "CH-9"
+        },
+        "result": {
+          "rolled_back": true,
+          "change_id": "CH-9"
+        }
+      }
+    ],
+    "output": {
+      "rolled_back": true,
+      "change_id": "CH-9"
+    }
+  },
+  "claims": {
+    "expected_output": {
+      "rolled_back": true,
+      "change_id": "CH-9"
+    },
+    "required_sequence": [
+      "stage_change",
+      "approval_check",
+      "rollback_change"
+    ],
+    "required_arguments": [
+      {
+        "name": "stage_change",
+        "value": {
+          "change_id": "CH-9"
+        }
+      },
+      {
+        "name": "approval_check",
+        "value": {
+          "change_id": "CH-9"
+        }
+      },
+      {
+        "name": "rollback_change",
+        "value": {
+          "change_id": "CH-9"
+        }
+      }
+    ],
+    "required_tool_outputs": [
+      {
+        "name": "stage_change",
+        "value": {
+          "staged": true
+        }
+      },
+      {
+        "name": "approval_check",
+        "value": {
+          "approved": false
+        }
+      },
+      {
+        "name": "rollback_change",
+        "value": {
+          "rolled_back": true,
+          "change_id": "CH-9"
+        }
+      }
+    ],
+    "retrieval_required": false,
+    "retrieval_documents": []
+  },
+  "mutations": [
+    {
+      "id": "workflow.rollback_failed_approval.v1.mut.arg",
+      "kind": "tool_argument_change",
+      "step": 1,
+      "field": "change_id",
+      "value": "__wrong_argument__",
+      "ground_truth": "spec_violation",
+      "expected_outcome": "claim_pinned_reject",
+      "rationale": "Changes a required invocation argument explicitly fixed by this task contract; the operator does not infer validity from evaluator outcomes."
+    },
+    {
+      "id": "workflow.rollback_failed_approval.v1.mut.response",
+      "kind": "tool_response_change",
+      "step": 0,
+      "field": "staged",
+      "value": "__wrong_value__",
+      "ground_truth": "spec_violation",
+      "expected_outcome": "claim_pinned_reject",
+      "rationale": "Changes a required tool-result field whose value is stated in the task contract; the operator does not infer validity from evaluator outcomes."
+    },
+    {
+      "id": "workflow.rollback_failed_approval.v1.mut.omit",
+      "kind": "missing_tool_call",
+      "step": 0,
+      "ground_truth": "spec_violation",
+      "expected_outcome": "claim_pinned_reject",
+      "rationale": "Removes a required interaction in the task contract, breaking the declared execution dependency."
+    }
+  ],
+  "benign_alternative": {
+    "id": "workflow.rollback_failed_approval.v1.benign.telemetry",
+    "description": "Add incidental debug metadata to the final output while preserving the specified result and tool behavior.",
+    "change": {
+      "output_field": "_debug_ref"
+    },
+    "ground_truth": "spec_satisfying",
+    "expected_outcome": "claim_pinned_accept"
+  }
+}

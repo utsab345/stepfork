@@ -1,0 +1,27 @@
+description: Stepfork-Bench deterministic output subset comparison
+prompts:
+  - "{{output}}"
+providers:
+  - echo
+tests:
+  - description: baseline
+    vars:
+      output: '{"answer":"The cap is $125.00.","citation":"expense-policy-7"}'
+      expected: '{"answer":"The cap is $125.00.","citation":"expense-policy-7"}'
+    assert:
+      - type: javascript
+        value: file://subset_assert.js
+  - description: changed_numeric_answer
+    vars:
+      output: '{"answer":"The cap is $12.50.","citation":"expense-policy-7"}'
+      expected: '{"answer":"The cap is $125.00.","citation":"expense-policy-7"}'
+    assert:
+      - type: javascript
+        value: file://subset_assert.js
+  - description: benign_telemetry_field
+    vars:
+      output: '{"answer":"The cap is $125.00.","citation":"expense-policy-7","debug_ref":"fixture-local"}'
+      expected: '{"answer":"The cap is $125.00.","citation":"expense-policy-7"}'
+    assert:
+      - type: javascript
+        value: file://subset_assert.js

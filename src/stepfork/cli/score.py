@@ -246,5 +246,7 @@ def _load_json(path: Path) -> JsonValue | None:
 
 
 def _fail(message: str) -> None:
-    console.print(f"[red]{message}[/red]")
+    # Keep diagnostic phrases intact when terminal width is narrow; wrapped
+    # text can split tokens that callers and users need to recognize.
+    console.print(f"[red]{message}[/red]", soft_wrap=True)
     raise typer.Exit(EXIT_CANNOT_SCORE)

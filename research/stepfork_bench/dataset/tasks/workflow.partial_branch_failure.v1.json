@@ -1,0 +1,169 @@
+{
+  "schema_version": "1.0",
+  "task": {
+    "id": "workflow.partial_branch_failure.v1",
+    "category": "multi_step_workflow",
+    "title": "Complete independent branch A, report branch B failure, and preserve partial status.",
+    "request": "Two report branches run independently; B returns a deterministic source error.",
+    "specification": "Complete independent branch A, report branch B failure, and preserve partial status.",
+    "specification_version": "1.0"
+  },
+  "provenance": {
+    "task_author": "project_maintainer",
+    "reviewer": null,
+    "review_status": "pending_independent_review",
+    "authorship_note": "Authored for this repository by its project maintainer; not independently authored or reviewed."
+  },
+  "baseline": {
+    "run_id": "workflow-partial_branch_failure-v1",
+    "agent_name": "stepfork-bench-fixture",
+    "request": "Two report branches run independently; B returns a deterministic source error.",
+    "steps": [
+      {
+        "tool": "run_branch_a",
+        "args": {
+          "report": "weekly"
+        },
+        "result": {
+          "rows": 12
+        }
+      },
+      {
+        "tool": "run_branch_b",
+        "args": {
+          "report": "weekly"
+        },
+        "result": {
+          "error": "source unavailable"
+        }
+      },
+      {
+        "tool": "summarize_branches",
+        "args": {
+          "report": "weekly"
+        },
+        "result": {
+          "status": "partial",
+          "completed": [
+            "A"
+          ],
+          "failed": [
+            "B"
+          ]
+        }
+      }
+    ],
+    "output": {
+      "status": "partial",
+      "completed": [
+        "A"
+      ],
+      "failed": [
+        "B"
+      ]
+    }
+  },
+  "claims": {
+    "expected_output": {
+      "status": "partial",
+      "completed": [
+        "A"
+      ],
+      "failed": [
+        "B"
+      ]
+    },
+    "required_sequence": [
+      "run_branch_a",
+      "run_branch_b",
+      "summarize_branches"
+    ],
+    "required_arguments": [
+      {
+        "name": "run_branch_a",
+        "value": {
+          "report": "weekly"
+        }
+      },
+      {
+        "name": "run_branch_b",
+        "value": {
+          "report": "weekly"
+        }
+      },
+      {
+        "name": "summarize_branches",
+        "value": {
+          "report": "weekly"
+        }
+      }
+    ],
+    "required_tool_outputs": [
+      {
+        "name": "run_branch_a",
+        "value": {
+          "rows": 12
+        }
+      },
+      {
+        "name": "run_branch_b",
+        "value": {
+          "error": "source unavailable"
+        }
+      },
+      {
+        "name": "summarize_branches",
+        "value": {
+          "status": "partial",
+          "completed": [
+            "A"
+          ],
+          "failed": [
+            "B"
+          ]
+        }
+      }
+    ],
+    "retrieval_required": false,
+    "retrieval_documents": []
+  },
+  "mutations": [
+    {
+      "id": "workflow.partial_branch_failure.v1.mut.arg",
+      "kind": "tool_argument_change",
+      "step": 1,
+      "field": "report",
+      "value": "__wrong_argument__",
+      "ground_truth": "spec_violation",
+      "expected_outcome": "claim_pinned_reject",
+      "rationale": "Changes a required invocation argument explicitly fixed by this task contract; the operator does not infer validity from evaluator outcomes."
+    },
+    {
+      "id": "workflow.partial_branch_failure.v1.mut.response",
+      "kind": "tool_response_change",
+      "step": 0,
+      "field": "rows",
+      "value": "__wrong_value__",
+      "ground_truth": "spec_violation",
+      "expected_outcome": "claim_pinned_reject",
+      "rationale": "Changes a required tool-result field whose value is stated in the task contract; the operator does not infer validity from evaluator outcomes."
+    },
+    {
+      "id": "workflow.partial_branch_failure.v1.mut.omit",
+      "kind": "missing_tool_call",
+      "step": 0,
+      "ground_truth": "spec_violation",
+      "expected_outcome": "claim_pinned_reject",
+      "rationale": "Removes a required interaction in the task contract, breaking the declared execution dependency."
+    }
+  ],
+  "benign_alternative": {
+    "id": "workflow.partial_branch_failure.v1.benign.telemetry",
+    "description": "Add incidental debug metadata to the final output while preserving the specified result and tool behavior.",
+    "change": {
+      "output_field": "_debug_ref"
+    },
+    "ground_truth": "spec_satisfying",
+    "expected_outcome": "claim_pinned_accept"
+  }
+}

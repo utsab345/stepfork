@@ -22,6 +22,28 @@ body:
       description: Provide the smallest reproduction you can share safely.
     validations:
       required: true
+  - type: dropdown
+    id: reproduction-type
+    attributes:
+      label: Reproduction type
+      options:
+        - Unit or integration test
+        - LangGraph pilot
+        - MCP fixture pilot
+        - RAG fixture pilot
+        - Stepfork-Bench task
+        - CLI or library reproduction
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: commands
+    attributes:
+      label: Exact commands and environment
+      description: Include OS, Python/Node version, and offline vs networked execution.
+      placeholder: "uv run pytest tests/..."
+    validations:
+      required: true
   - type: textarea
     id: expected-behavior
     attributes:

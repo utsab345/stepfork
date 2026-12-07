@@ -1,0 +1,133 @@
+{
+  "schema_version": "1.0",
+  "task": {
+    "id": "support.warranty_serial_linkage.v1",
+    "category": "customer_support",
+    "title": "Link a warranty decision and replacement to the verified serial number.",
+    "request": "Verify serial SN-55 and approve a replacement for the eligible device.",
+    "specification_version": "1.0",
+    "specification": "Link a warranty decision and replacement to the verified serial number."
+  },
+  "provenance": {
+    "task_author": "project_maintainer",
+    "reviewer": null,
+    "review_status": "pending_independent_review",
+    "authorship_note": "Authored for this repository by its project maintainer; not independently authored or reviewed."
+  },
+  "baseline": {
+    "run_id": "support-warranty_serial_linkage-v1",
+    "agent_name": "stepfork-bench-fixture",
+    "request": "Verify serial SN-55 and approve a replacement for the eligible device.",
+    "steps": [
+      {
+        "tool": "verify_warranty",
+        "args": {
+          "serial": "SN-55"
+        },
+        "result": {
+          "eligible": true,
+          "serial": "SN-55"
+        }
+      },
+      {
+        "tool": "create_replacement_case",
+        "args": {
+          "serial": "SN-55",
+          "action": "replacement"
+        },
+        "result": {
+          "case_id": "W-55",
+          "serial": "SN-55"
+        }
+      }
+    ],
+    "output": {
+      "message": "Replacement approved",
+      "case_id": "W-55",
+      "serial": "SN-55"
+    }
+  },
+  "claims": {
+    "expected_output": {
+      "message": "Replacement approved",
+      "case_id": "W-55",
+      "serial": "SN-55"
+    },
+    "required_sequence": [
+      "verify_warranty",
+      "create_replacement_case"
+    ],
+    "required_arguments": [
+      {
+        "name": "verify_warranty",
+        "value": {
+          "serial": "SN-55"
+        }
+      },
+      {
+        "name": "create_replacement_case",
+        "value": {
+          "serial": "SN-55",
+          "action": "replacement"
+        }
+      }
+    ],
+    "required_tool_outputs": [
+      {
+        "name": "verify_warranty",
+        "value": {
+          "eligible": true,
+          "serial": "SN-55"
+        }
+      },
+      {
+        "name": "create_replacement_case",
+        "value": {
+          "case_id": "W-55",
+          "serial": "SN-55"
+        }
+      }
+    ],
+    "retrieval_required": false,
+    "retrieval_documents": []
+  },
+  "mutations": [
+    {
+      "id": "support.warranty_serial_linkage.v1.mut.arg",
+      "kind": "tool_argument_change",
+      "step": 1,
+      "field": "serial",
+      "value": "__wrong_argument__",
+      "ground_truth": "spec_violation",
+      "expected_outcome": "claim_pinned_reject",
+      "rationale": "Changes a required invocation argument explicitly fixed by this task contract; the operator does not infer validity from evaluator outcomes."
+    },
+    {
+      "id": "support.warranty_serial_linkage.v1.mut.response",
+      "kind": "tool_response_change",
+      "step": 0,
+      "field": "eligible",
+      "value": "__wrong_value__",
+      "ground_truth": "spec_violation",
+      "expected_outcome": "claim_pinned_reject",
+      "rationale": "Changes a required tool-result field whose value is stated in the task contract; the operator does not infer validity from evaluator outcomes."
+    },
+    {
+      "id": "support.warranty_serial_linkage.v1.mut.omit",
+      "kind": "missing_tool_call",
+      "step": 0,
+      "ground_truth": "spec_violation",
+      "expected_outcome": "claim_pinned_reject",
+      "rationale": "Removes a required interaction in the task contract, breaking the declared execution dependency."
+    }
+  ],
+  "benign_alternative": {
+    "id": "support.warranty_serial_linkage.v1.benign.telemetry",
+    "description": "Add incidental debug metadata to the final output while preserving the specified result and tool behavior.",
+    "change": {
+      "output_field": "_debug_ref"
+    },
+    "ground_truth": "spec_satisfying",
+    "expected_outcome": "claim_pinned_accept"
+  }
+}

@@ -4,6 +4,8 @@
 
 ## Testing
 
+Run the relevant commands and report their exact result:
+
 ## Checklist
 
 - [ ] Tests added/updated
@@ -13,3 +15,4 @@
 - [ ] mypy passes
 - [ ] docs updated if necessary
 - [ ] no secrets/sensitive traces included
+- [ ] Benchmark task or mutation includes provenance and independent-review status

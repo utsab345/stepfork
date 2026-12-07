@@ -1,0 +1,824 @@
+{
+  "aggregate": {
+    "claim_pinned_assertions": {
+      "false_negative_rate": 0.0,
+      "invalid": 0,
+      "invalid_mutation_rate": 0.0,
+      "killed": 6,
+      "mutation_detection_rate": 1.0,
+      "mutation_survival_rate": 0.0,
+      "scored_mutations": 6,
+      "survived": 0
+    },
+    "frozen_replay": {
+      "false_negative_rate": null,
+      "invalid": 0,
+      "invalid_mutation_rate": null,
+      "killed": 0,
+      "median_replay_control_ns": 3331909,
+      "mutation_detection_rate": null,
+      "mutation_survival_rate": null,
+      "mutations_rejected": 0,
+      "replay_runs": 20,
+      "scored_mutations": 0,
+      "survived": 0
+    },
+    "output_assertions": {
+      "false_negative_rate": 0.833333,
+      "invalid": 0,
+      "invalid_mutation_rate": 0.0,
+      "killed": 1,
+      "mutation_detection_rate": 0.166667,
+      "mutation_survival_rate": 0.833333,
+      "scored_mutations": 6,
+      "survived": 5
+    },
+    "run_pinned_assertions": {
+      "false_negative_rate": 0.166667,
+      "invalid": 0,
+      "invalid_mutation_rate": 0.0,
+      "killed": 5,
+      "mutation_detection_rate": 0.833333,
+      "mutation_survival_rate": 0.166667,
+      "scored_mutations": 6,
+      "survived": 1
+    },
+    "trajectory_assertions": {
+      "false_negative_rate": 0.5,
+      "invalid": 0,
+      "invalid_mutation_rate": 0.0,
+      "killed": 3,
+      "mutation_detection_rate": 0.5,
+      "mutation_survival_rate": 0.5,
+      "scored_mutations": 6,
+      "survived": 3
+    }
+  },
+  "baseline_evaluation_runtime": {
+    "claim_pinned_assertions": {
+      "max_evaluation_ns": 718613,
+      "median_evaluation_ns": 632830,
+      "repetitions": 20
+    },
+    "output_assertions": {
+      "max_evaluation_ns": 300850,
+      "median_evaluation_ns": 216721,
+      "repetitions": 20
+    },
+    "run_pinned_assertions": {
+      "max_evaluation_ns": 668768,
+      "median_evaluation_ns": 627575,
+      "repetitions": 20
+    },
+    "trajectory_assertions": {
+      "max_evaluation_ns": 413123,
+      "median_evaluation_ns": 374335,
+      "repetitions": 20
+    }
+  },
+  "benchmark": "Stepfork-Bench pilot",
+  "benign_alternative": {
+    "description": "remove incidental debug_ref while preserving the task claim",
+    "outcomes": {
+      "claim_pinned_assertions": {
+        "accepted": true,
+        "evaluation_ns": 566324,
+        "false_positive": false,
+        "false_positive_rate": 0
+      },
+      "output_assertions": {
+        "accepted": true,
+        "evaluation_ns": 177727,
+        "false_positive": false,
+        "false_positive_rate": 0
+      },
+      "run_pinned_assertions": {
+        "accepted": false,
+        "evaluation_ns": 601932,
+        "false_positive": true,
+        "false_positive_rate": 1
+      },
+      "trajectory_assertions": {
+        "accepted": true,
+        "evaluation_ns": 291823,
+        "false_positive": false,
+        "false_positive_rate": 0
+      }
+    }
+  },
+  "by_mutation_kind": {
+    "altered_tool_response": {
+      "claim_pinned_assertions": {
+        "false_negative_rate": 0.0,
+        "invalid": 0,
+        "invalid_mutation_rate": 0.0,
+        "killed": 1,
+        "mutation_detection_rate": 1.0,
+        "mutation_survival_rate": 0.0,
+        "scored_mutations": 1,
+        "survived": 0
+      },
+      "output_assertions": {
+        "false_negative_rate": 1.0,
+        "invalid": 0,
+        "invalid_mutation_rate": 0.0,
+        "killed": 0,
+        "mutation_detection_rate": 0.0,
+        "mutation_survival_rate": 1.0,
+        "scored_mutations": 1,
+        "survived": 1
+      },
+      "run_pinned_assertions": {
+        "false_negative_rate": 0.0,
+        "invalid": 0,
+        "invalid_mutation_rate": 0.0,
+        "killed": 1,
+        "mutation_detection_rate": 1.0,
+        "mutation_survival_rate": 0.0,
+        "scored_mutations": 1,
+        "survived": 0
+      },
+      "trajectory_assertions": {
+        "false_negative_rate": 1.0,
+        "invalid": 0,
+        "invalid_mutation_rate": 0.0,
+        "killed": 0,
+        "mutation_detection_rate": 0.0,
+        "mutation_survival_rate": 1.0,
+        "scored_mutations": 1,
+        "survived": 1
+      }
+    },
+    "changed_output": {
+      "claim_pinned_assertions": {
+        "false_negative_rate": 0.0,
+        "invalid": 0,
+        "invalid_mutation_rate": 0.0,
+        "killed": 1,
+        "mutation_detection_rate": 1.0,
+        "mutation_survival_rate": 0.0,
+        "scored_mutations": 1,
+        "survived": 0
+      },
+      "output_assertions": {
+        "false_negative_rate": 0.0,
+        "invalid": 0,
+        "invalid_mutation_rate": 0.0,
+        "killed": 1,
+        "mutation_detection_rate": 1.0,
+        "mutation_survival_rate": 0.0,
+        "scored_mutations": 1,
+        "survived": 0
+      },
+      "run_pinned_assertions": {
+        "false_negative_rate": 0.0,
+        "invalid": 0,
+        "invalid_mutation_rate": 0.0,
+        "killed": 1,
+        "mutation_detection_rate": 1.0,
+        "mutation_survival_rate": 0.0,
+        "scored_mutations": 1,
+        "survived": 0
+      },
+      "trajectory_assertions": {
+        "false_negative_rate": 1.0,
+        "invalid": 0,
+        "invalid_mutation_rate": 0.0,
+        "killed": 0,
+        "mutation_detection_rate": 0.0,
+        "mutation_survival_rate": 1.0,
+        "scored_mutations": 1,
+        "survived": 1
+      }
+    },
+    "missing_retrieval_evidence": {
+      "claim_pinned_assertions": {
+        "false_negative_rate": 0.0,
+        "invalid": 0,
+        "invalid_mutation_rate": 0.0,
+        "killed": 1,
+        "mutation_detection_rate": 1.0,
+        "mutation_survival_rate": 0.0,
+        "scored_mutations": 1,
+        "survived": 0
+      },
+      "output_assertions": {
+        "false_negative_rate": 1.0,
+        "invalid": 0,
+        "invalid_mutation_rate": 0.0,
+        "killed": 0,
+        "mutation_detection_rate": 0.0,
+        "mutation_survival_rate": 1.0,
+        "scored_mutations": 1,
+        "survived": 1
+      },
+      "run_pinned_assertions": {
+        "false_negative_rate": 1.0,
+        "invalid": 0,
+        "invalid_mutation_rate": 0.0,
+        "killed": 0,
+        "mutation_detection_rate": 0.0,
+        "mutation_survival_rate": 1.0,
+        "scored_mutations": 1,
+        "survived": 1
+      },
+      "trajectory_assertions": {
+        "false_negative_rate": 1.0,
+        "invalid": 0,
+        "invalid_mutation_rate": 0.0,
+        "killed": 0,
+        "mutation_detection_rate": 0.0,
+        "mutation_survival_rate": 1.0,
+        "scored_mutations": 1,
+        "survived": 1
+      }
+    },
+    "missing_tool_call": {
+      "claim_pinned_assertions": {
+        "false_negative_rate": 0.0,
+        "invalid": 0,
+        "invalid_mutation_rate": 0.0,
+        "killed": 1,
+        "mutation_detection_rate": 1.0,
+        "mutation_survival_rate": 0.0,
+        "scored_mutations": 1,
+        "survived": 0
+      },
+      "output_assertions": {
+        "false_negative_rate": 1.0,
+        "invalid": 0,
+        "invalid_mutation_rate": 0.0,
+        "killed": 0,
+        "mutation_detection_rate": 0.0,
+        "mutation_survival_rate": 1.0,
+        "scored_mutations": 1,
+        "survived": 1
+      },
+      "run_pinned_assertions": {
+        "false_negative_rate": 0.0,
+        "invalid": 0,
+        "invalid_mutation_rate": 0.0,
+        "killed": 1,
+        "mutation_detection_rate": 1.0,
+        "mutation_survival_rate": 0.0,
+        "scored_mutations": 1,
+        "survived": 0
+      },
+      "trajectory_assertions": {
+        "false_negative_rate": 0.0,
+        "invalid": 0,
+        "invalid_mutation_rate": 0.0,
+        "killed": 1,
+        "mutation_detection_rate": 1.0,
+        "mutation_survival_rate": 0.0,
+        "scored_mutations": 1,
+        "survived": 0
+      }
+    },
+    "reordered_calls": {
+      "claim_pinned_assertions": {
+        "false_negative_rate": 0.0,
+        "invalid": 0,
+        "invalid_mutation_rate": 0.0,
+        "killed": 1,
+        "mutation_detection_rate": 1.0,
+        "mutation_survival_rate": 0.0,
+        "scored_mutations": 1,
+        "survived": 0
+      },
+      "output_assertions": {
+        "false_negative_rate": 1.0,
+        "invalid": 0,
+        "invalid_mutation_rate": 0.0,
+        "killed": 0,
+        "mutation_detection_rate": 0.0,
+        "mutation_survival_rate": 1.0,
+        "scored_mutations": 1,
+        "survived": 1
+      },
+      "run_pinned_assertions": {
+        "false_negative_rate": 0.0,
+        "invalid": 0,
+        "invalid_mutation_rate": 0.0,
+        "killed": 1,
+        "mutation_detection_rate": 1.0,
+        "mutation_survival_rate": 0.0,
+        "scored_mutations": 1,
+        "survived": 0
+      },
+      "trajectory_assertions": {
+        "false_negative_rate": 0.0,
+        "invalid": 0,
+        "invalid_mutation_rate": 0.0,
+        "killed": 1,
+        "mutation_detection_rate": 1.0,
+        "mutation_survival_rate": 0.0,
+        "scored_mutations": 1,
+        "survived": 0
+      }
+    },
+    "tool_arguments": {
+      "claim_pinned_assertions": {
+        "false_negative_rate": 0.0,
+        "invalid": 0,
+        "invalid_mutation_rate": 0.0,
+        "killed": 1,
+        "mutation_detection_rate": 1.0,
+        "mutation_survival_rate": 0.0,
+        "scored_mutations": 1,
+        "survived": 0
+      },
+      "output_assertions": {
+        "false_negative_rate": 1.0,
+        "invalid": 0,
+        "invalid_mutation_rate": 0.0,
+        "killed": 0,
+        "mutation_detection_rate": 0.0,
+        "mutation_survival_rate": 1.0,
+        "scored_mutations": 1,
+        "survived": 1
+      },
+      "run_pinned_assertions": {
+        "false_negative_rate": 0.0,
+        "invalid": 0,
+        "invalid_mutation_rate": 0.0,
+        "killed": 1,
+        "mutation_detection_rate": 1.0,
+        "mutation_survival_rate": 0.0,
+        "scored_mutations": 1,
+        "survived": 0
+      },
+      "trajectory_assertions": {
+        "false_negative_rate": 0.0,
+        "invalid": 0,
+        "invalid_mutation_rate": 0.0,
+        "killed": 1,
+        "mutation_detection_rate": 1.0,
+        "mutation_survival_rate": 0.0,
+        "scored_mutations": 1,
+        "survived": 0
+      }
+    }
+  },
+  "cases": [
+    {
+      "error": null,
+      "false_negative": true,
+      "ground_truth": "spec_violation",
+      "max_evaluation_ns": 244324,
+      "median_evaluation_ns": 209267,
+      "mutation_id": "tool_arguments:1:suffix:order_id",
+      "mutation_kind": "tool_arguments",
+      "repetitions": 20,
+      "status": "survived",
+      "strategy": "output_assertions",
+      "task_id": "customer_support.refund_delivered.v1"
+    },
+    {
+      "error": null,
+      "false_negative": false,
+      "ground_truth": "spec_violation",
+      "max_evaluation_ns": 416349,
+      "median_evaluation_ns": 356155,
+      "mutation_id": "tool_arguments:1:suffix:order_id",
+      "mutation_kind": "tool_arguments",
+      "repetitions": 20,
+      "status": "killed",
+      "strategy": "trajectory_assertions",
+      "task_id": "customer_support.refund_delivered.v1"
+    },
+    {
+      "error": null,
+      "false_negative": false,
+      "ground_truth": "spec_violation",
+      "max_evaluation_ns": 675551,
+      "median_evaluation_ns": 618087,
+      "mutation_id": "tool_arguments:1:suffix:order_id",
+      "mutation_kind": "tool_arguments",
+      "repetitions": 20,
+      "status": "killed",
+      "strategy": "run_pinned_assertions",
+      "task_id": "customer_support.refund_delivered.v1"
+    },
+    {
+      "error": null,
+      "false_negative": false,
+      "ground_truth": "spec_violation",
+      "max_evaluation_ns": 641316,
+      "median_evaluation_ns": 621940,
+      "mutation_id": "tool_arguments:1:suffix:order_id",
+      "mutation_kind": "tool_arguments",
+      "repetitions": 20,
+      "status": "killed",
+      "strategy": "claim_pinned_assertions",
+      "task_id": "customer_support.refund_delivered.v1"
+    },
+    {
+      "error": null,
+      "false_negative": true,
+      "ground_truth": "spec_violation",
+      "max_evaluation_ns": 236058,
+      "median_evaluation_ns": 183538,
+      "mutation_id": "missing_tool_call:1",
+      "mutation_kind": "missing_tool_call",
+      "repetitions": 20,
+      "status": "survived",
+      "strategy": "output_assertions",
+      "task_id": "customer_support.refund_delivered.v1"
+    },
+    {
+      "error": null,
+      "false_negative": false,
+      "ground_truth": "spec_violation",
+      "max_evaluation_ns": 416621,
+      "median_evaluation_ns": 282921,
+      "mutation_id": "missing_tool_call:1",
+      "mutation_kind": "missing_tool_call",
+      "repetitions": 20,
+      "status": "killed",
+      "strategy": "trajectory_assertions",
+      "task_id": "customer_support.refund_delivered.v1"
+    },
+    {
+      "error": null,
+      "false_negative": false,
+      "ground_truth": "spec_violation",
+      "max_evaluation_ns": 629855,
+      "median_evaluation_ns": 509381,
+      "mutation_id": "missing_tool_call:1",
+      "mutation_kind": "missing_tool_call",
+      "repetitions": 20,
+      "status": "killed",
+      "strategy": "run_pinned_assertions",
+      "task_id": "customer_support.refund_delivered.v1"
+    },
+    {
+      "error": null,
+      "false_negative": false,
+      "ground_truth": "spec_violation",
+      "max_evaluation_ns": 533932,
+      "median_evaluation_ns": 515052,
+      "mutation_id": "missing_tool_call:1",
+      "mutation_kind": "missing_tool_call",
+      "repetitions": 20,
+      "status": "killed",
+      "strategy": "claim_pinned_assertions",
+      "task_id": "customer_support.refund_delivered.v1"
+    },
+    {
+      "error": null,
+      "false_negative": true,
+      "ground_truth": "spec_violation",
+      "max_evaluation_ns": 586722,
+      "median_evaluation_ns": 207618,
+      "mutation_id": "altered_tool_response:2:suffix:status",
+      "mutation_kind": "altered_tool_response",
+      "repetitions": 20,
+      "status": "survived",
+      "strategy": "output_assertions",
+      "task_id": "customer_support.refund_delivered.v1"
+    },
+    {
+      "error": null,
+      "false_negative": true,
+      "ground_truth": "spec_violation",
+      "max_evaluation_ns": 554221,
+      "median_evaluation_ns": 352703,
+      "mutation_id": "altered_tool_response:2:suffix:status",
+      "mutation_kind": "altered_tool_response",
+      "repetitions": 20,
+      "status": "survived",
+      "strategy": "trajectory_assertions",
+      "task_id": "customer_support.refund_delivered.v1"
+    },
+    {
+      "error": null,
+      "false_negative": false,
+      "ground_truth": "spec_violation",
+      "max_evaluation_ns": 632790,
+      "median_evaluation_ns": 610958,
+      "mutation_id": "altered_tool_response:2:suffix:status",
+      "mutation_kind": "altered_tool_response",
+      "repetitions": 20,
+      "status": "killed",
+      "strategy": "run_pinned_assertions",
+      "task_id": "customer_support.refund_delivered.v1"
+    },
+    {
+      "error": null,
+      "false_negative": false,
+      "ground_truth": "spec_violation",
+      "max_evaluation_ns": 1005157,
+      "median_evaluation_ns": 732384,
+      "mutation_id": "altered_tool_response:2:suffix:status",
+      "mutation_kind": "altered_tool_response",
+      "repetitions": 20,
+      "status": "killed",
+      "strategy": "claim_pinned_assertions",
+      "task_id": "customer_support.refund_delivered.v1"
+    },
+    {
+      "error": null,
+      "false_negative": true,
+      "ground_truth": "spec_violation",
+      "max_evaluation_ns": 290842,
+      "median_evaluation_ns": 205700,
+      "mutation_id": "reordered_calls:1:3",
+      "mutation_kind": "reordered_calls",
+      "repetitions": 20,
+      "status": "survived",
+      "strategy": "output_assertions",
+      "task_id": "customer_support.refund_delivered.v1"
+    },
+    {
+      "error": null,
+      "false_negative": false,
+      "ground_truth": "spec_violation",
+      "max_evaluation_ns": 369731,
+      "median_evaluation_ns": 346547,
+      "mutation_id": "reordered_calls:1:3",
+      "mutation_kind": "reordered_calls",
+      "repetitions": 20,
+      "status": "killed",
+      "strategy": "trajectory_assertions",
+      "task_id": "customer_support.refund_delivered.v1"
+    },
+    {
+      "error": null,
+      "false_negative": false,
+      "ground_truth": "spec_violation",
+      "max_evaluation_ns": 698024,
+      "median_evaluation_ns": 610162,
+      "mutation_id": "reordered_calls:1:3",
+      "mutation_kind": "reordered_calls",
+      "repetitions": 20,
+      "status": "killed",
+      "strategy": "run_pinned_assertions",
+      "task_id": "customer_support.refund_delivered.v1"
+    },
+    {
+      "error": null,
+      "false_negative": false,
+      "ground_truth": "spec_violation",
+      "max_evaluation_ns": 1233449,
+      "median_evaluation_ns": 639282,
+      "mutation_id": "reordered_calls:1:3",
+      "mutation_kind": "reordered_calls",
+      "repetitions": 20,
+      "status": "killed",
+      "strategy": "claim_pinned_assertions",
+      "task_id": "customer_support.refund_delivered.v1"
+    },
+    {
+      "error": null,
+      "false_negative": false,
+      "ground_truth": "spec_violation",
+      "max_evaluation_ns": 281865,
+      "median_evaluation_ns": 211545,
+      "mutation_id": "changed_output:5:suffix:message",
+      "mutation_kind": "changed_output",
+      "repetitions": 20,
+      "status": "killed",
+      "strategy": "output_assertions",
+      "task_id": "customer_support.refund_delivered.v1"
+    },
+    {
+      "error": null,
+      "false_negative": true,
+      "ground_truth": "spec_violation",
+      "max_evaluation_ns": 419055,
+      "median_evaluation_ns": 357834,
+      "mutation_id": "changed_output:5:suffix:message",
+      "mutation_kind": "changed_output",
+      "repetitions": 20,
+      "status": "survived",
+      "strategy": "trajectory_assertions",
+      "task_id": "customer_support.refund_delivered.v1"
+    },
+    {
+      "error": null,
+      "false_negative": false,
+      "ground_truth": "spec_violation",
+      "max_evaluation_ns": 979317,
+      "median_evaluation_ns": 625727,
+      "mutation_id": "changed_output:5:suffix:message",
+      "mutation_kind": "changed_output",
+      "repetitions": 20,
+      "status": "killed",
+      "strategy": "run_pinned_assertions",
+      "task_id": "customer_support.refund_delivered.v1"
+    },
+    {
+      "error": null,
+      "false_negative": false,
+      "ground_truth": "spec_violation",
+      "max_evaluation_ns": 758389,
+      "median_evaluation_ns": 630465,
+      "mutation_id": "changed_output:5:suffix:message",
+      "mutation_kind": "changed_output",
+      "repetitions": 20,
+      "status": "killed",
+      "strategy": "claim_pinned_assertions",
+      "task_id": "customer_support.refund_delivered.v1"
+    },
+    {
+      "error": null,
+      "false_negative": true,
+      "ground_truth": "spec_violation",
+      "max_evaluation_ns": 219636,
+      "median_evaluation_ns": 198171,
+      "mutation_id": "missing_retrieval_evidence:1",
+      "mutation_kind": "missing_retrieval_evidence",
+      "repetitions": 20,
+      "status": "survived",
+      "strategy": "output_assertions",
+      "task_id": "customer_support.refund_delivered.v1"
+    },
+    {
+      "error": null,
+      "false_negative": true,
+      "ground_truth": "spec_violation",
+      "max_evaluation_ns": 392775,
+      "median_evaluation_ns": 339669,
+      "mutation_id": "missing_retrieval_evidence:1",
+      "mutation_kind": "missing_retrieval_evidence",
+      "repetitions": 20,
+      "status": "survived",
+      "strategy": "trajectory_assertions",
+      "task_id": "customer_support.refund_delivered.v1"
+    },
+    {
+      "error": null,
+      "false_negative": true,
+      "ground_truth": "spec_violation",
+      "max_evaluation_ns": 967985,
+      "median_evaluation_ns": 778806,
+      "mutation_id": "missing_retrieval_evidence:1",
+      "mutation_kind": "missing_retrieval_evidence",
+      "repetitions": 20,
+      "status": "survived",
+      "strategy": "run_pinned_assertions",
+      "task_id": "customer_support.refund_delivered.v1"
+    },
+    {
+      "error": null,
+      "false_negative": false,
+      "ground_truth": "spec_violation",
+      "max_evaluation_ns": 685049,
+      "median_evaluation_ns": 615192,
+      "mutation_id": "missing_retrieval_evidence:1",
+      "mutation_kind": "missing_retrieval_evidence",
+      "repetitions": 20,
+      "status": "killed",
+      "strategy": "claim_pinned_assertions",
+      "task_id": "customer_support.refund_delivered.v1"
+    }
+  ],
+  "classification": "controlled synthetic pilot; not an adoption or field study",
+  "environment": {
+    "cpu_count": 12,
+    "implementation": "CPython",
+    "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+    "processor": null,
+    "python": "3.12.14",
+    "source_revision": "cc42b7caee3e097278484dff9913e0a5ef08676d",
+    "stepfork_version": "0.3.0",
+    "worktree_modified": true
+  },
+  "evaluation_repetitions_per_case": 20,
+  "experiment_config": {
+    "claim_oracle": "deterministic StepFork EvaluationSpec",
+    "classification": "exploratory synthetic pilot",
+    "evaluation_repetitions": 20,
+    "experiment_id": "stepfork-bench-pilot-001",
+    "frozen_replay_repetitions": 20,
+    "mutation_kinds": [
+      "tool_arguments",
+      "missing_tool_call",
+      "altered_tool_response",
+      "reordered_calls",
+      "changed_output",
+      "missing_retrieval_evidence"
+    ],
+    "schema_version": "0.1",
+    "task_authoring_status": "single-author synthetic fixture; not independently authored",
+    "task_id": "customer_support.refund_delivered.v1",
+    "timing_clock": "time.perf_counter_ns"
+  },
+  "experiment_config_sha256": "c61d9bf07c868eb495158c02ae8a9f904bf9cb5e014370e80a20f4a932484cc2",
+  "fixture_count": 1,
+  "mutant_count": 6,
+  "per_task": {
+    "customer_support.refund_delivered.v1": {
+      "claim_pinned_assertions": {
+        "false_negative_rate": 0.0,
+        "invalid": 0,
+        "invalid_mutation_rate": 0.0,
+        "killed": 6,
+        "mutation_detection_rate": 1.0,
+        "mutation_survival_rate": 0.0,
+        "scored_mutations": 6,
+        "survived": 0
+      },
+      "frozen_replay": {
+        "false_negative_rate": null,
+        "invalid": 0,
+        "invalid_mutation_rate": 0.0,
+        "killed": 0,
+        "median_replay_control_ns": 3331909,
+        "mutation_detection_rate": null,
+        "mutation_survival_rate": null,
+        "mutations_rejected": 0,
+        "replay_runs": 20,
+        "scored_mutations": 0,
+        "survived": 0
+      },
+      "output_assertions": {
+        "false_negative_rate": 0.833333,
+        "invalid": 0,
+        "invalid_mutation_rate": 0.0,
+        "killed": 1,
+        "mutation_detection_rate": 0.166667,
+        "mutation_survival_rate": 0.833333,
+        "scored_mutations": 6,
+        "survived": 5
+      },
+      "run_pinned_assertions": {
+        "false_negative_rate": 0.166667,
+        "invalid": 0,
+        "invalid_mutation_rate": 0.0,
+        "killed": 5,
+        "mutation_detection_rate": 0.833333,
+        "mutation_survival_rate": 0.166667,
+        "scored_mutations": 6,
+        "survived": 1
+      },
+      "trajectory_assertions": {
+        "false_negative_rate": 0.5,
+        "invalid": 0,
+        "invalid_mutation_rate": 0.0,
+        "killed": 3,
+        "mutation_detection_rate": 0.5,
+        "mutation_survival_rate": 0.5,
+        "scored_mutations": 6,
+        "survived": 3
+      }
+    }
+  },
+  "schema_version": "0.1",
+  "strategies": {
+    "claim_pinned_assertions": {
+      "false_negative_rate": 0.0,
+      "invalid": 0,
+      "invalid_mutation_rate": 0.0,
+      "killed": 6,
+      "mutation_detection_rate": 1.0,
+      "mutation_survival_rate": 0.0,
+      "scored_mutations": 6,
+      "survived": 0
+    },
+    "frozen_replay": {
+      "false_negative_rate": null,
+      "invalid": 0,
+      "invalid_mutation_rate": null,
+      "killed": 0,
+      "median_replay_control_ns": 3331909,
+      "mutation_detection_rate": null,
+      "mutation_survival_rate": null,
+      "mutations_rejected": 0,
+      "replay_runs": 20,
+      "scored_mutations": 0,
+      "survived": 0
+    },
+    "output_assertions": {
+      "false_negative_rate": 0.833333,
+      "invalid": 0,
+      "invalid_mutation_rate": 0.0,
+      "killed": 1,
+      "mutation_detection_rate": 0.166667,
+      "mutation_survival_rate": 0.833333,
+      "scored_mutations": 6,
+      "survived": 5
+    },
+    "run_pinned_assertions": {
+      "false_negative_rate": 0.166667,
+      "invalid": 0,
+      "invalid_mutation_rate": 0.0,
+      "killed": 5,
+      "mutation_detection_rate": 0.833333,
+      "mutation_survival_rate": 0.166667,
+      "scored_mutations": 6,
+      "survived": 1
+    },
+    "trajectory_assertions": {
+      "false_negative_rate": 0.5,
+      "invalid": 0,
+      "invalid_mutation_rate": 0.0,
+      "killed": 3,
+      "mutation_detection_rate": 0.5,
+      "mutation_survival_rate": 0.5,
+      "scored_mutations": 6,
+      "survived": 3
+    }
+  }
+}

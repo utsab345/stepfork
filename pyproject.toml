@@ -114,6 +114,7 @@ exclude = [
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["src", "."]
 addopts = [
     "-ra",
     "--strict-markers",
@@ -150,7 +151,22 @@ src = ["src", "tests"]
 # dependency. Its generated regression test, snapshots, evidence, and captured
 # outputs must stay byte-for-byte as produced, so it is not linted or
 # reformatted by the repository's tooling.
-extend-exclude = ["examples/real-llm-case-study"]
+#
+# The customer-support case study also keeps CLI-generated regression tests and
+# runtime artifacts byte-for-byte as produced for reproducibility.
+# Milestone 2 experiment outputs are generated evidence and are not reformatted.
+extend-exclude = [
+    "examples/real-llm-case-study",
+    "examples/customer_support_refund/.artifacts",
+    "examples/customer_support_refund/benchmark/artifacts",
+    "examples/customer_support_refund/benchmark/evidence",
+    "examples/customer_support_refund/benchmark/generated_tests",
+    "research/milestone2/results",
+    # Reproducibility artifacts and a generated confirmatory audit contain
+    # intentionally fixed long source literals; keep their bytes untouched.
+    "research/experiments/results/artifacts",
+    "research/validation/audit_confirmatory.py",
+]
 
 
 [tool.ruff.lint]
