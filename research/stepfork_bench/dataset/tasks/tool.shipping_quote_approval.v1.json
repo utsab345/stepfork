@@ -1,0 +1,145 @@
+{
+  "schema_version": "1.0",
+  "task": {
+    "id": "tool.shipping_quote_approval.v1",
+    "category": "tool_using",
+    "title": "Compare shipping quotes and purchase the selected carrier only after explicit approval.",
+    "request": "Compare two carriers and purchase carrier B after approval.",
+    "specification_version": "1.0",
+    "specification": "Compare shipping quotes and purchase the selected carrier only after explicit approval."
+  },
+  "provenance": {
+    "task_author": "project_maintainer",
+    "reviewer": null,
+    "review_status": "pending_independent_review",
+    "authorship_note": "Authored for this repository by its project maintainer; not independently authored or reviewed."
+  },
+  "baseline": {
+    "run_id": "tool-shipping_quote_approval-v1",
+    "agent_name": "stepfork-bench-fixture",
+    "request": "Compare two carriers and purchase carrier B after approval.",
+    "steps": [
+      {
+        "tool": "quotes",
+        "args": {
+          "shipment": "S-21"
+        },
+        "result": {
+          "quotes": [
+            {
+              "carrier": "A",
+              "cents": 800
+            },
+            {
+              "carrier": "B",
+              "cents": 650
+            }
+          ]
+        }
+      },
+      {
+        "tool": "purchase_shipment",
+        "args": {
+          "carrier": "B",
+          "approved": true
+        },
+        "result": {
+          "receipt": "P-21"
+        }
+      }
+    ],
+    "output": {
+      "message": "Carrier B purchased",
+      "purchase_id": "P-21"
+    }
+  },
+  "claims": {
+    "expected_output": {
+      "message": "Carrier B purchased",
+      "purchase_id": "P-21"
+    },
+    "required_sequence": [
+      "quotes",
+      "purchase_shipment"
+    ],
+    "required_arguments": [
+      {
+        "name": "quotes",
+        "value": {
+          "shipment": "S-21"
+        }
+      },
+      {
+        "name": "purchase_shipment",
+        "value": {
+          "carrier": "B",
+          "approved": true
+        }
+      }
+    ],
+    "required_tool_outputs": [
+      {
+        "name": "quotes",
+        "value": {
+          "quotes": [
+            {
+              "carrier": "A",
+              "cents": 800
+            },
+            {
+              "carrier": "B",
+              "cents": 650
+            }
+          ]
+        }
+      },
+      {
+        "name": "purchase_shipment",
+        "value": {
+          "receipt": "P-21"
+        }
+      }
+    ],
+    "retrieval_required": false,
+    "retrieval_documents": []
+  },
+  "mutations": [
+    {
+      "id": "tool.shipping_quote_approval.v1.mut.arg",
+      "kind": "tool_argument_change",
+      "step": 1,
+      "field": "carrier",
+      "value": "__wrong_argument__",
+      "ground_truth": "spec_violation",
+      "expected_outcome": "claim_pinned_reject",
+      "rationale": "Changes a required invocation argument explicitly fixed by this task contract; the operator does not infer validity from evaluator outcomes."
+    },
+    {
+      "id": "tool.shipping_quote_approval.v1.mut.response",
+      "kind": "tool_response_change",
+      "step": 0,
+      "field": "quotes",
+      "value": "__wrong_value__",
+      "ground_truth": "spec_violation",
+      "expected_outcome": "claim_pinned_reject",
+      "rationale": "Changes a required tool-result field whose value is stated in the task contract; the operator does not infer validity from evaluator outcomes."
+    },
+    {
+      "id": "tool.shipping_quote_approval.v1.mut.omit",
+      "kind": "missing_tool_call",
+      "step": 0,
+      "ground_truth": "spec_violation",
+      "expected_outcome": "claim_pinned_reject",
+      "rationale": "Removes a required interaction in the task contract, breaking the declared execution dependency."
+    }
+  ],
+  "benign_alternative": {
+    "id": "tool.shipping_quote_approval.v1.benign.telemetry",
+    "description": "Add incidental debug metadata to the final output while preserving the specified result and tool behavior.",
+    "change": {
+      "output_field": "_debug_ref"
+    },
+    "ground_truth": "spec_satisfying",
+    "expected_outcome": "claim_pinned_accept"
+  }
+}

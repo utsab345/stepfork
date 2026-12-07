@@ -1,0 +1,33 @@
+{
+  "schema_version": "1.0",
+  "task_id": "rag.numeric_citation.v1",
+  "oracle": {
+    "type": "deterministic_json_subset",
+    "required_fields": ["answer", "citation"],
+    "expected": {
+      "answer": "The cap is $125.00.",
+      "citation": "expense-policy-7"
+    },
+    "allow_additional_fields": true
+  },
+  "cases": [
+    {
+      "case_id": "baseline",
+      "ground_truth": "satisfies_specification",
+      "expected_decision": true,
+      "output": {"answer": "The cap is $125.00.", "citation": "expense-policy-7"}
+    },
+    {
+      "case_id": "changed_numeric_answer",
+      "ground_truth": "violates_specification",
+      "expected_decision": false,
+      "output": {"answer": "The cap is $12.50.", "citation": "expense-policy-7"}
+    },
+    {
+      "case_id": "benign_telemetry_field",
+      "ground_truth": "satisfies_specification",
+      "expected_decision": true,
+      "output": {"answer": "The cap is $125.00.", "citation": "expense-policy-7", "debug_ref": "fixture-local"}
+    }
+  ]
+}

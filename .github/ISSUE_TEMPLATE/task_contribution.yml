@@ -1,0 +1,53 @@
+name: Benchmark task contribution
+description: Propose an executable, reviewable Stepfork-Bench task
+title: "[Bench task]: "
+labels: ["research", "good first issue"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use `research/stepfork_bench/challenge/` for the submission format. A maintainer review is not an independent review. Do not include secrets or private trace data.
+  - type: input
+    id: stable-id
+    attributes:
+      label: Proposed stable task ID
+    validations:
+      required: true
+  - type: dropdown
+    id: authorship
+    attributes:
+      label: Authorship
+      options:
+        - External author
+        - Project maintainer
+        - Co-authored (describe below)
+    validations:
+      required: true
+  - type: textarea
+    id: specification
+    attributes:
+      label: Task contract and claims
+      description: State explicit obligations, permitted alternatives, and failure conditions.
+    validations:
+      required: true
+  - type: textarea
+    id: baseline
+    attributes:
+      label: Deterministic baseline and offline reproduction
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: mutations
+    attributes:
+      label: Valid mutations, rationale, and benign alternatives
+      description: Labels are reviewed independently from kill/survival outcomes.
+    validations:
+      required: true
+  - type: textarea
+    id: review
+    attributes:
+      label: Reviewer and role overlap
+      description: Name an independent reviewer if available; leave blank otherwise. Never invent a reviewer.
+    validations:
+      required: false

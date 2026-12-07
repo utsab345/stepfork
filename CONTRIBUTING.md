@@ -89,12 +89,64 @@ documented commands.
 
 ## Current Scope
 
-The current product scope is:
+The released v0.3.0 workflow is:
 
 ```text
 trace → inspect → replay → diff → pytest
 ```
 
-Hosted services, unrelated observability features, and broad framework
-integrations are currently out of scope (the proposed integration design is in
-`docs/integrations.md`).
+The working tree also develops deterministic evaluation, MCP fixtures, and
+mutation testing. Check `IMPLEMENTATION_PLAN.md` for their status and the next
+milestones; do not describe unreleased code as available in a published
+version. Hosted services are out of scope. Framework adapters should remain
+optional and be backed by integration-specific tests.
+
+## Good First Contributions
+
+- Add offline fixtures and focused failure-path tests for evaluation checks.
+- Improve CLI help and error messages without changing exit-code contracts.
+- Add examples showing assertions for an agent behavior not yet covered.
+- Review docs for claims that exceed current, tested behavior.
+
+Before opening an issue for a larger feature, describe the user problem,
+compatibility impact, deterministic test plan, and maintenance cost. No funding,
+sponsorship, organizational adoption, or external contributor commitments are
+currently implied. Organizations interested in sustaining the project can
+open a discussion about a scoped sponsorship for maintenance, compatibility
+testing, or documentation; any arrangement should be public and reported
+accurately.
+
+The current proposed issue list is in [GOOD_FIRST_ISSUES.md](GOOD_FIRST_ISSUES.md).
+These are suggestions, not issues already opened or assigned.
+
+## Benchmark task contributions and review
+
+Start with the [task authoring protocol](research/stepfork_bench/TASK_AUTHORING.md)
+and [challenge submission guide](research/stepfork_bench/challenge/README.md).
+The challenge validator checks JSON structure only; task validity and expected
+behavior need separate human review. Do not edit the expected outcomes of an
+existing benchmark task to make an evaluator pass. Submit a new task or a
+review note and preserve author/reviewer roles in its metadata.
+
+The current 15 tasks and the small external scorer experiment are maintainer
+authored and not independently reviewed. The report in
+`research/stepfork_bench/INDEPENDENT_AUDIT.md` documents known validity issues.
+The public scorer means the existing dataset cannot support a blind mutation
+round. A future blind round requires a separate custodian and a new task whose
+task-specific scorer stays private until submissions and labels are frozen.
+
+## Reproduce the offline adoption pilots
+
+The LangGraph, MCP fixture, and RAG examples are documented in
+[`examples/adoption_pilots/README.md`](examples/adoption_pilots/README.md).
+They use deterministic local fixtures and do not require paid model access.
+Please report the exact command, Python version, operating system, and whether
+the buggy and fixed regression cases behaved as documented. Do not upload
+private traces or credentials. Discussion templates for questions and task
+reviews live under `.github/DISCUSSION_TEMPLATE/`; they are prompts, not
+evidence that a discussion or external review has occurred.
+
+Contributor credit is opt-in and described in
+[`CONTRIBUTOR_RECOGNITION.md`](CONTRIBUTOR_RECOGNITION.md). A proposed
+onboarding campaign is in [`DEVELOPER_ONBOARDING_CAMPAIGN.md`](DEVELOPER_ONBOARDING_CAMPAIGN.md);
+it has not been sent or run.

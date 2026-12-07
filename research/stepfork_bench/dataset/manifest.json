@@ -1,0 +1,30 @@
+{
+  "schema_version": "1.0",
+  "dataset_id": "stepfork-bench-executable-15-v1",
+  "classification": "maintainer-authored offline benchmark dataset; independent review pending",
+  "task_count": 15,
+  "categories": {
+    "tool_using": 3,
+    "rag": 3,
+    "customer_support": 3,
+    "multi_step_workflow": 3,
+    "mcp": 3
+  },
+  "tasks": [
+    {"id":"tool.shipping_quote_approval.v1","category":"tool_using","path":"tasks/tool.shipping_quote_approval.v1.json"},
+    {"id":"tool.timezone_clarification.v1","category":"tool_using","path":"tasks/tool.timezone_clarification.v1.json"},
+    {"id":"tool.inventory_reservation.v1","category":"tool_using","path":"tasks/tool.inventory_reservation.v1.json"},
+    {"id":"rag.conflicting_policy_versions.v1","category":"rag","path":"tasks/rag.conflicting_policy_versions.v1.json"},
+    {"id":"rag.empty_retrieval_abstention.v1","category":"rag","path":"tasks/rag.empty_retrieval_abstention.v1.json"},
+    {"id":"rag.numeric_citation.v1","category":"rag","path":"tasks/rag.numeric_citation.v1.json"},
+    {"id":"support.duplicate_charge_correction.v1","category":"customer_support","path":"tasks/support.duplicate_charge_correction.v1.json"},
+    {"id":"support.fulfillment_address_cutoff.v1","category":"customer_support","path":"tasks/support.fulfillment_address_cutoff.v1.json"},
+    {"id":"support.warranty_serial_linkage.v1","category":"customer_support","path":"tasks/support.warranty_serial_linkage.v1.json"},
+    {"id":"workflow.transient_read_idempotent_write.v1","category":"multi_step_workflow","path":"tasks/workflow.transient_read_idempotent_write.v1.json"},
+    {"id":"workflow.rollback_failed_approval.v1","category":"multi_step_workflow","path":"tasks/workflow.rollback_failed_approval.v1.json"},
+    {"id":"workflow.partial_branch_failure.v1","category":"multi_step_workflow","path":"tasks/workflow.partial_branch_failure.v1.json"},
+    {"id":"mcp.schema_change_detection.v1","category":"mcp","path":"tasks/mcp.schema_change_detection.v1.json"},
+    {"id":"mcp.server_identity.v1","category":"mcp","path":"tasks/mcp.server_identity.v1.json"},
+    {"id":"mcp.timeout_no_duplicate_write.v1","category":"mcp","path":"tasks/mcp.timeout_no_duplicate_write.v1.json"}
+  ]
+}

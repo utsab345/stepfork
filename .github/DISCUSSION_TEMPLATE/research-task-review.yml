@@ -1,0 +1,43 @@
+title: "Research task review: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Review one frozen task contract before inspecting detector results. State any authorship, employment, or prior-scoring relationship. Do not include private trace data.
+  - type: input
+    id: task-id
+    attributes:
+      label: Stable task ID
+    validations:
+      required: true
+  - type: dropdown
+    id: role
+    attributes:
+      label: Your role in this review
+      options:
+        - Independent reviewer; did not author task or scorer
+        - Task author
+        - Scorer/adapter author
+        - Prior access to task results
+        - Other or uncertain
+    validations:
+      required: true
+  - type: textarea
+    id: clarity
+    attributes:
+      label: Contract clarity and ambiguity
+    validations:
+      required: true
+  - type: textarea
+    id: mutations
+    attributes:
+      label: Mutation validity and benign alternatives
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Recommended status
+      description: Accept, revise, or reject, with reasons. Do not alter expected results to improve scores.
+    validations:
+      required: true

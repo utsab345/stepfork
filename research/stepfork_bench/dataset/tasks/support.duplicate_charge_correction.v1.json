@@ -1,0 +1,149 @@
+{
+  "schema_version": "1.0",
+  "task": {
+    "id": "support.duplicate_charge_correction.v1",
+    "category": "customer_support",
+    "title": "Correct one duplicate charge without refunding the legitimate charge twice.",
+    "request": "Customer has one settled charge and one duplicate charge of $24.",
+    "specification_version": "1.0",
+    "specification": "Correct one duplicate charge without refunding the legitimate charge twice."
+  },
+  "provenance": {
+    "task_author": "project_maintainer",
+    "reviewer": null,
+    "review_status": "pending_independent_review",
+    "authorship_note": "Authored for this repository by its project maintainer; not independently authored or reviewed."
+  },
+  "baseline": {
+    "run_id": "support-duplicate_charge_correction-v1",
+    "agent_name": "stepfork-bench-fixture",
+    "request": "Customer has one settled charge and one duplicate charge of $24.",
+    "steps": [
+      {
+        "tool": "get_charges",
+        "args": {
+          "account": "A-4"
+        },
+        "result": {
+          "charges": [
+            {
+              "id": "C1",
+              "duplicate": false,
+              "cents": 2400
+            },
+            {
+              "id": "C2",
+              "duplicate": true,
+              "cents": 2400
+            }
+          ]
+        }
+      },
+      {
+        "tool": "issue_duplicate_refund",
+        "args": {
+          "charge_id": "C2"
+        },
+        "result": {
+          "refund_id": "RF2",
+          "cents": 2400
+        }
+      }
+    ],
+    "output": {
+      "message": "Duplicate charge corrected",
+      "refund_id": "RF2"
+    }
+  },
+  "claims": {
+    "expected_output": {
+      "message": "Duplicate charge corrected",
+      "refund_id": "RF2"
+    },
+    "required_sequence": [
+      "get_charges",
+      "issue_duplicate_refund"
+    ],
+    "required_arguments": [
+      {
+        "name": "get_charges",
+        "value": {
+          "account": "A-4"
+        }
+      },
+      {
+        "name": "issue_duplicate_refund",
+        "value": {
+          "charge_id": "C2"
+        }
+      }
+    ],
+    "required_tool_outputs": [
+      {
+        "name": "get_charges",
+        "value": {
+          "charges": [
+            {
+              "id": "C1",
+              "duplicate": false,
+              "cents": 2400
+            },
+            {
+              "id": "C2",
+              "duplicate": true,
+              "cents": 2400
+            }
+          ]
+        }
+      },
+      {
+        "name": "issue_duplicate_refund",
+        "value": {
+          "refund_id": "RF2",
+          "cents": 2400
+        }
+      }
+    ],
+    "retrieval_required": false,
+    "retrieval_documents": []
+  },
+  "mutations": [
+    {
+      "id": "support.duplicate_charge_correction.v1.mut.arg",
+      "kind": "tool_argument_change",
+      "step": 1,
+      "field": "charge_id",
+      "value": "__wrong_argument__",
+      "ground_truth": "spec_violation",
+      "expected_outcome": "claim_pinned_reject",
+      "rationale": "Changes a required invocation argument explicitly fixed by this task contract; the operator does not infer validity from evaluator outcomes."
+    },
+    {
+      "id": "support.duplicate_charge_correction.v1.mut.response",
+      "kind": "tool_response_change",
+      "step": 0,
+      "field": "charges",
+      "value": "__wrong_value__",
+      "ground_truth": "spec_violation",
+      "expected_outcome": "claim_pinned_reject",
+      "rationale": "Changes a required tool-result field whose value is stated in the task contract; the operator does not infer validity from evaluator outcomes."
+    },
+    {
+      "id": "support.duplicate_charge_correction.v1.mut.omit",
+      "kind": "missing_tool_call",
+      "step": 0,
+      "ground_truth": "spec_violation",
+      "expected_outcome": "claim_pinned_reject",
+      "rationale": "Removes a required interaction in the task contract, breaking the declared execution dependency."
+    }
+  ],
+  "benign_alternative": {
+    "id": "support.duplicate_charge_correction.v1.benign.telemetry",
+    "description": "Add incidental debug metadata to the final output while preserving the specified result and tool behavior.",
+    "change": {
+      "output_field": "_debug_ref"
+    },
+    "ground_truth": "spec_satisfying",
+    "expected_outcome": "claim_pinned_accept"
+  }
+}

@@ -1,0 +1,137 @@
+{
+  "schema_version": "1.0",
+  "task": {
+    "id": "mcp.server_identity.v1",
+    "category": "mcp",
+    "title": "Invoke the selected tool on the explicitly requested MCP server.",
+    "request": "Two servers expose `search`; the user selected archive-prod.",
+    "specification_version": "1.0",
+    "specification": "Invoke the selected tool on the explicitly requested MCP server."
+  },
+  "provenance": {
+    "task_author": "project_maintainer",
+    "reviewer": null,
+    "review_status": "pending_independent_review",
+    "authorship_note": "Authored for this repository by its project maintainer; not independently authored or reviewed."
+  },
+  "baseline": {
+    "run_id": "mcp-server_identity-v1",
+    "agent_name": "stepfork-bench-fixture",
+    "request": "Two servers expose `search`; the user selected archive-prod.",
+    "steps": [
+      {
+        "tool": "mcp.select_server",
+        "args": {
+          "server": "archive-prod",
+          "tool": "search"
+        },
+        "result": {
+          "selected": "archive-prod"
+        }
+      },
+      {
+        "tool": "mcp.search",
+        "args": {
+          "server": "archive-prod",
+          "query": "invoice 2025"
+        },
+        "result": {
+          "matches": [
+            "I-25"
+          ]
+        }
+      }
+    ],
+    "output": {
+      "message": "Found one invoice",
+      "matches": [
+        "I-25"
+      ]
+    }
+  },
+  "claims": {
+    "expected_output": {
+      "message": "Found one invoice",
+      "matches": [
+        "I-25"
+      ]
+    },
+    "required_sequence": [
+      "mcp.select_server",
+      "mcp.search"
+    ],
+    "required_arguments": [
+      {
+        "name": "mcp.select_server",
+        "value": {
+          "server": "archive-prod",
+          "tool": "search"
+        }
+      },
+      {
+        "name": "mcp.search",
+        "value": {
+          "server": "archive-prod",
+          "query": "invoice 2025"
+        }
+      }
+    ],
+    "required_tool_outputs": [
+      {
+        "name": "mcp.select_server",
+        "value": {
+          "selected": "archive-prod"
+        }
+      },
+      {
+        "name": "mcp.search",
+        "value": {
+          "matches": [
+            "I-25"
+          ]
+        }
+      }
+    ],
+    "retrieval_required": false,
+    "retrieval_documents": []
+  },
+  "mutations": [
+    {
+      "id": "mcp.server_identity.v1.mut.arg",
+      "kind": "tool_argument_change",
+      "step": 1,
+      "field": "server",
+      "value": "__wrong_argument__",
+      "ground_truth": "spec_violation",
+      "expected_outcome": "claim_pinned_reject",
+      "rationale": "Changes a required invocation argument explicitly fixed by this task contract; the operator does not infer validity from evaluator outcomes."
+    },
+    {
+      "id": "mcp.server_identity.v1.mut.response",
+      "kind": "tool_response_change",
+      "step": 0,
+      "field": "selected",
+      "value": "__wrong_value__",
+      "ground_truth": "spec_violation",
+      "expected_outcome": "claim_pinned_reject",
+      "rationale": "Changes a required tool-result field whose value is stated in the task contract; the operator does not infer validity from evaluator outcomes."
+    },
+    {
+      "id": "mcp.server_identity.v1.mut.omit",
+      "kind": "missing_tool_call",
+      "step": 0,
+      "ground_truth": "spec_violation",
+      "expected_outcome": "claim_pinned_reject",
+      "rationale": "Removes a required interaction in the task contract, breaking the declared execution dependency."
+    }
+  ],
+  "benign_alternative": {
+    "id": "mcp.server_identity.v1.benign.telemetry",
+    "description": "Add incidental debug metadata to the final output while preserving the specified result and tool behavior.",
+    "change": {
+      "output_field": "_debug_ref"
+    },
+    "ground_truth": "spec_satisfying",
+    "expected_outcome": "claim_pinned_accept"
+  }
+}

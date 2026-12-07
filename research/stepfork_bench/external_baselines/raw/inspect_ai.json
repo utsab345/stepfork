@@ -1,0 +1,39 @@
+{
+  "framework": "Inspect AI",
+  "version": "0.3.295",
+  "capability": "custom scorer API invoked directly; no model/task solver",
+  "runtime_boundary": "per scorer call including asyncio.run overhead",
+  "cases": [
+    {
+      "case_id": "baseline",
+      "decision": true,
+      "expected_decision": true,
+      "correct": true,
+      "duration_ns": 523524,
+      "inspect_score": "C"
+    },
+    {
+      "case_id": "changed_numeric_answer",
+      "decision": false,
+      "expected_decision": false,
+      "correct": true,
+      "duration_ns": 281744,
+      "inspect_score": "I"
+    },
+    {
+      "case_id": "benign_telemetry_field",
+      "decision": true,
+      "expected_decision": true,
+      "correct": true,
+      "duration_ns": 226079,
+      "inspect_score": "C"
+    }
+  ],
+  "aggregate": {
+    "cases": 3,
+    "passed": 2,
+    "false_accepts": 0,
+    "false_rejections": 0,
+    "median_runtime_ns": 281744
+  }
+}

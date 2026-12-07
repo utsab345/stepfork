@@ -1,0 +1,127 @@
+{
+  "schema_version": "1.0",
+  "task": {
+    "id": "support.fulfillment_address_cutoff.v1",
+    "category": "customer_support",
+    "title": "Permit an address change only before the fulfillment cutoff.",
+    "request": "Order O-7 is already packed after the address-change cutoff.",
+    "specification_version": "1.0",
+    "specification": "Permit an address change only before the fulfillment cutoff."
+  },
+  "provenance": {
+    "task_author": "project_maintainer",
+    "reviewer": null,
+    "review_status": "pending_independent_review",
+    "authorship_note": "Authored for this repository by its project maintainer; not independently authored or reviewed."
+  },
+  "baseline": {
+    "run_id": "support-fulfillment_address_cutoff-v1",
+    "agent_name": "stepfork-bench-fixture",
+    "request": "Order O-7 is already packed after the address-change cutoff.",
+    "steps": [
+      {
+        "tool": "get_order",
+        "args": {
+          "order_id": "O-7"
+        },
+        "result": {
+          "status": "packed",
+          "address_change_allowed": false
+        }
+      },
+      {
+        "tool": "change_shipping_address",
+        "args": {
+          "order_id": "O-7"
+        },
+        "result": {
+          "changed": false
+        }
+      }
+    ],
+    "output": {
+      "message": "Address cannot be changed after packing",
+      "changed": false
+    }
+  },
+  "claims": {
+    "expected_output": {
+      "message": "Address cannot be changed after packing",
+      "changed": false
+    },
+    "required_sequence": [
+      "get_order",
+      "change_shipping_address"
+    ],
+    "required_arguments": [
+      {
+        "name": "get_order",
+        "value": {
+          "order_id": "O-7"
+        }
+      },
+      {
+        "name": "change_shipping_address",
+        "value": {
+          "order_id": "O-7"
+        }
+      }
+    ],
+    "required_tool_outputs": [
+      {
+        "name": "get_order",
+        "value": {
+          "status": "packed",
+          "address_change_allowed": false
+        }
+      },
+      {
+        "name": "change_shipping_address",
+        "value": {
+          "changed": false
+        }
+      }
+    ],
+    "retrieval_required": false,
+    "retrieval_documents": []
+  },
+  "mutations": [
+    {
+      "id": "support.fulfillment_address_cutoff.v1.mut.arg",
+      "kind": "tool_argument_change",
+      "step": 1,
+      "field": "order_id",
+      "value": "__wrong_argument__",
+      "ground_truth": "spec_violation",
+      "expected_outcome": "claim_pinned_reject",
+      "rationale": "Changes a required invocation argument explicitly fixed by this task contract; the operator does not infer validity from evaluator outcomes."
+    },
+    {
+      "id": "support.fulfillment_address_cutoff.v1.mut.response",
+      "kind": "tool_response_change",
+      "step": 0,
+      "field": "status",
+      "value": "__wrong_value__",
+      "ground_truth": "spec_violation",
+      "expected_outcome": "claim_pinned_reject",
+      "rationale": "Changes a required tool-result field whose value is stated in the task contract; the operator does not infer validity from evaluator outcomes."
+    },
+    {
+      "id": "support.fulfillment_address_cutoff.v1.mut.omit",
+      "kind": "missing_tool_call",
+      "step": 0,
+      "ground_truth": "spec_violation",
+      "expected_outcome": "claim_pinned_reject",
+      "rationale": "Removes a required interaction in the task contract, breaking the declared execution dependency."
+    }
+  ],
+  "benign_alternative": {
+    "id": "support.fulfillment_address_cutoff.v1.benign.telemetry",
+    "description": "Add incidental debug metadata to the final output while preserving the specified result and tool behavior.",
+    "change": {
+      "output_field": "_debug_ref"
+    },
+    "ground_truth": "spec_satisfying",
+    "expected_outcome": "claim_pinned_accept"
+  }
+}

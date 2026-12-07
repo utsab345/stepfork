@@ -1,0 +1,24 @@
+{
+  "schema_version": "1.0",
+  "dataset_id": "stepfork-bench-executable-15-v1",
+  "current_status": "maintainer-authored-pending-independent-review",
+  "external_authors": [],
+  "independent_reviewers": [],
+  "tasks": {
+    "tool.shipping_quote_approval.v1": "maintainer-authored/pending-independent-review",
+    "tool.timezone_clarification.v1": "maintainer-authored/pending-independent-review",
+    "tool.inventory_reservation.v1": "maintainer-authored/pending-independent-review",
+    "rag.conflicting_policy_versions.v1": "maintainer-authored/pending-independent-review",
+    "rag.empty_retrieval_abstention.v1": "maintainer-authored/pending-independent-review",
+    "rag.numeric_citation.v1": "maintainer-authored/pending-independent-review",
+    "support.duplicate_charge_correction.v1": "maintainer-authored/pending-independent-review",
+    "support.fulfillment_address_cutoff.v1": "maintainer-authored/pending-independent-review",
+    "support.warranty_serial_linkage.v1": "maintainer-authored/pending-independent-review",
+    "workflow.transient_read_idempotent_write.v1": "maintainer-authored/pending-independent-review",
+    "workflow.rollback_failed_approval.v1": "maintainer-authored/pending-independent-review",
+    "workflow.partial_branch_failure.v1": "maintainer-authored/pending-independent-review",
+    "mcp.schema_change_detection.v1": "maintainer-authored/pending-independent-review",
+    "mcp.server_identity.v1": "maintainer-authored/pending-independent-review",
+    "mcp.timeout_no_duplicate_write.v1": "maintainer-authored/pending-independent-review"
+  }
+}

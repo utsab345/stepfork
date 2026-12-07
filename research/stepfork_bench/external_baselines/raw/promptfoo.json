@@ -1,0 +1,565 @@
+{
+  "config": {
+    "basePath": "<sanitized-output-path>",
+    "description": "Stepfork-Bench deterministic output subset comparison",
+    "env": {},
+    "evaluateOptions": {},
+    "extensions": [],
+    "metadata": {},
+    "outputPath": "<sanitized-output-path>",
+    "prompts": [
+      "{{output}}"
+    ],
+    "providers": [
+      "echo"
+    ],
+    "tags": {},
+    "tests": [
+      {
+        "assert": [
+          {
+            "type": "javascript",
+            "value": "file://subset_assert.js"
+          }
+        ],
+        "description": "baseline",
+        "vars": {
+          "expected": "{\"answer\":\"The cap is $125.00.\",\"citation\":\"expense-policy-7\"}",
+          "output": "{\"answer\":\"The cap is $125.00.\",\"citation\":\"expense-policy-7\"}"
+        }
+      },
+      {
+        "assert": [
+          {
+            "type": "javascript",
+            "value": "file://subset_assert.js"
+          }
+        ],
+        "description": "changed_numeric_answer",
+        "vars": {
+          "expected": "{\"answer\":\"The cap is $125.00.\",\"citation\":\"expense-policy-7\"}",
+          "output": "{\"answer\":\"The cap is $12.50.\",\"citation\":\"expense-policy-7\"}"
+        }
+      },
+      {
+        "assert": [
+          {
+            "type": "javascript",
+            "value": "file://subset_assert.js"
+          }
+        ],
+        "description": "benign_telemetry_field",
+        "vars": {
+          "expected": "{\"answer\":\"The cap is $125.00.\",\"citation\":\"expense-policy-7\"}",
+          "output": "{\"answer\":\"The cap is $125.00.\",\"citation\":\"expense-policy-7\",\"debug_ref\":\"fixture-local\"}"
+        }
+      }
+    ]
+  },
+  "evalId": "eval-sanitized",
+  "metadata": {
+    "arch": "x64",
+    "evaluationCreatedAt": "2026-12-06T17:14:39.345Z",
+    "exportedAt": "2026-12-06T17:14:39.538Z",
+    "nodeVersion": "v24.14.0",
+    "platform": "linux",
+    "promptfooVersion": "0.126.0"
+  },
+  "results": {
+    "prompts": [
+      {
+        "id": "343155ae77c81fd6d016484b639909bc6f4e68f7730061d1d2a8d7e707456d32",
+        "label": "{{output}}",
+        "metrics": {
+          "assertFailCount": 1,
+          "assertPassCount": 2,
+          "cost": 0,
+          "namedScoreWeights": {},
+          "namedScores": {},
+          "namedScoresCount": {},
+          "score": 2,
+          "testCacheHitCount": 0,
+          "testErrorCount": 0,
+          "testFailCount": 1,
+          "testPassCount": 2,
+          "tokenUsage": {
+            "assertions": {
+              "cached": 0,
+              "completion": 0,
+              "completionDetails": {
+                "acceptedPrediction": 0,
+                "cacheCreationInputTokens": 0,
+                "cacheReadInputTokens": 0,
+                "reasoning": 0,
+                "rejectedPrediction": 0
+              },
+              "numRequests": 0,
+              "prompt": 0,
+              "total": 0
+            },
+            "cached": 0,
+            "completion": 0,
+            "completionDetails": {
+              "acceptedPrediction": 0,
+              "cacheCreationInputTokens": 0,
+              "cacheReadInputTokens": 0,
+              "reasoning": 0,
+              "rejectedPrediction": 0
+            },
+            "numRequests": 3,
+            "prompt": 0,
+            "total": 0
+          },
+          "totalLatencyMs": 26
+        },
+        "provider": "echo",
+        "raw": "{{output}}"
+      }
+    ],
+    "results": [
+      {
+        "cost": 0,
+        "failureReason": 0,
+        "gradingResult": {
+          "componentResults": [
+            {
+              "assertion": {
+                "type": "javascript",
+                "value": "file://subset_assert.js"
+              },
+              "pass": true,
+              "reason": "Assertion passed",
+              "score": 1
+            }
+          ],
+          "namedScores": {},
+          "pass": true,
+          "reason": "All assertions passed",
+          "score": 1,
+          "tokensUsed": {
+            "cached": 0,
+            "completion": 0,
+            "numRequests": 0,
+            "prompt": 0,
+            "total": 0
+          }
+        },
+        "id": "084eaaa1-b547-44aa-af66-f1ea3e0ba131",
+        "latencyMs": 11,
+        "metadata": {
+          "_promptfooFileMetadata": {}
+        },
+        "namedScores": {},
+        "prompt": {
+          "config": {},
+          "label": "{{output}}",
+          "raw": "{\"answer\":\"The cap is $125.00.\",\"citation\":\"expense-policy-7\"}"
+        },
+        "promptId": "343155ae77c81fd6d016484b639909bc6f4e68f7730061d1d2a8d7e707456d32",
+        "promptIdx": 0,
+        "provider": {
+          "id": "echo",
+          "label": ""
+        },
+        "response": {
+          "cached": false,
+          "cost": 0,
+          "isRefusal": false,
+          "metadata": {},
+          "output": "{\"answer\":\"The cap is $125.00.\",\"citation\":\"expense-policy-7\"}",
+          "raw": "{\"answer\":\"The cap is $125.00.\",\"citation\":\"expense-policy-7\"}",
+          "tokenUsage": {
+            "assertions": {
+              "cached": 0,
+              "completion": 0,
+              "completionDetails": {
+                "acceptedPrediction": 0,
+                "cacheCreationInputTokens": 0,
+                "cacheReadInputTokens": 0,
+                "reasoning": 0,
+                "rejectedPrediction": 0
+              },
+              "numRequests": 0,
+              "prompt": 0,
+              "total": 0
+            },
+            "cached": 0,
+            "completion": 0,
+            "completionDetails": {
+              "acceptedPrediction": 0,
+              "cacheCreationInputTokens": 0,
+              "cacheReadInputTokens": 0,
+              "reasoning": 0,
+              "rejectedPrediction": 0
+            },
+            "numRequests": 1,
+            "prompt": 0,
+            "total": 0
+          }
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "file://subset_assert.js"
+            }
+          ],
+          "description": "baseline",
+          "metadata": {},
+          "options": {},
+          "vars": {
+            "expected": "{\"answer\":\"The cap is $125.00.\",\"citation\":\"expense-policy-7\"}",
+            "output": "{\"answer\":\"The cap is $125.00.\",\"citation\":\"expense-policy-7\"}"
+          }
+        },
+        "testIdx": 0,
+        "tokenUsage": {
+          "assertions": {
+            "cached": 0,
+            "completion": 0,
+            "completionDetails": {
+              "acceptedPrediction": 0,
+              "cacheCreationInputTokens": 0,
+              "cacheReadInputTokens": 0,
+              "reasoning": 0,
+              "rejectedPrediction": 0
+            },
+            "numRequests": 0,
+            "prompt": 0,
+            "total": 0
+          },
+          "cached": 0,
+          "completion": 0,
+          "completionDetails": {
+            "acceptedPrediction": 0,
+            "cacheCreationInputTokens": 0,
+            "cacheReadInputTokens": 0,
+            "reasoning": 0,
+            "rejectedPrediction": 0
+          },
+          "numRequests": 1,
+          "prompt": 0,
+          "total": 0
+        },
+        "vars": {
+          "expected": "{\"answer\":\"The cap is $125.00.\",\"citation\":\"expense-policy-7\"}",
+          "output": "{\"answer\":\"The cap is $125.00.\",\"citation\":\"expense-policy-7\"}"
+        }
+      },
+      {
+        "cost": 0,
+        "error": "Custom function returned false\nfile://subset_assert.js",
+        "failureReason": 1,
+        "gradingResult": {
+          "componentResults": [
+            {
+              "assertion": {
+                "type": "javascript",
+                "value": "file://subset_assert.js"
+              },
+              "pass": false,
+              "reason": "Custom function returned false\nfile://subset_assert.js",
+              "score": 0
+            }
+          ],
+          "namedScores": {},
+          "pass": false,
+          "reason": "Custom function returned false\nfile://subset_assert.js",
+          "score": 0,
+          "tokensUsed": {
+            "cached": 0,
+            "completion": 0,
+            "numRequests": 0,
+            "prompt": 0,
+            "total": 0
+          }
+        },
+        "id": "3b5744e5-e1ae-442c-8a6d-907f50c4d466",
+        "latencyMs": 8,
+        "metadata": {
+          "_promptfooFileMetadata": {}
+        },
+        "namedScores": {},
+        "prompt": {
+          "config": {},
+          "label": "{{output}}",
+          "raw": "{\"answer\":\"The cap is $12.50.\",\"citation\":\"expense-policy-7\"}"
+        },
+        "promptId": "343155ae77c81fd6d016484b639909bc6f4e68f7730061d1d2a8d7e707456d32",
+        "promptIdx": 0,
+        "provider": {
+          "id": "echo",
+          "label": ""
+        },
+        "response": {
+          "cached": false,
+          "cost": 0,
+          "isRefusal": false,
+          "metadata": {},
+          "output": "{\"answer\":\"The cap is $12.50.\",\"citation\":\"expense-policy-7\"}",
+          "raw": "{\"answer\":\"The cap is $12.50.\",\"citation\":\"expense-policy-7\"}",
+          "tokenUsage": {
+            "assertions": {
+              "cached": 0,
+              "completion": 0,
+              "completionDetails": {
+                "acceptedPrediction": 0,
+                "cacheCreationInputTokens": 0,
+                "cacheReadInputTokens": 0,
+                "reasoning": 0,
+                "rejectedPrediction": 0
+              },
+              "numRequests": 0,
+              "prompt": 0,
+              "total": 0
+            },
+            "cached": 0,
+            "completion": 0,
+            "completionDetails": {
+              "acceptedPrediction": 0,
+              "cacheCreationInputTokens": 0,
+              "cacheReadInputTokens": 0,
+              "reasoning": 0,
+              "rejectedPrediction": 0
+            },
+            "numRequests": 1,
+            "prompt": 0,
+            "total": 0
+          }
+        },
+        "score": 0,
+        "success": false,
+        "testCase": {
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "file://subset_assert.js"
+            }
+          ],
+          "description": "changed_numeric_answer",
+          "metadata": {},
+          "options": {},
+          "vars": {
+            "expected": "{\"answer\":\"The cap is $125.00.\",\"citation\":\"expense-policy-7\"}",
+            "output": "{\"answer\":\"The cap is $12.50.\",\"citation\":\"expense-policy-7\"}"
+          }
+        },
+        "testIdx": 1,
+        "tokenUsage": {
+          "assertions": {
+            "cached": 0,
+            "completion": 0,
+            "completionDetails": {
+              "acceptedPrediction": 0,
+              "cacheCreationInputTokens": 0,
+              "cacheReadInputTokens": 0,
+              "reasoning": 0,
+              "rejectedPrediction": 0
+            },
+            "numRequests": 0,
+            "prompt": 0,
+            "total": 0
+          },
+          "cached": 0,
+          "completion": 0,
+          "completionDetails": {
+            "acceptedPrediction": 0,
+            "cacheCreationInputTokens": 0,
+            "cacheReadInputTokens": 0,
+            "reasoning": 0,
+            "rejectedPrediction": 0
+          },
+          "numRequests": 1,
+          "prompt": 0,
+          "total": 0
+        },
+        "vars": {
+          "expected": "{\"answer\":\"The cap is $125.00.\",\"citation\":\"expense-policy-7\"}",
+          "output": "{\"answer\":\"The cap is $12.50.\",\"citation\":\"expense-policy-7\"}"
+        }
+      },
+      {
+        "cost": 0,
+        "failureReason": 0,
+        "gradingResult": {
+          "componentResults": [
+            {
+              "assertion": {
+                "type": "javascript",
+                "value": "file://subset_assert.js"
+              },
+              "pass": true,
+              "reason": "Assertion passed",
+              "score": 1
+            }
+          ],
+          "namedScores": {},
+          "pass": true,
+          "reason": "All assertions passed",
+          "score": 1,
+          "tokensUsed": {
+            "cached": 0,
+            "completion": 0,
+            "numRequests": 0,
+            "prompt": 0,
+            "total": 0
+          }
+        },
+        "id": "1014e971-cd5b-4de1-832e-8403a79b7dea",
+        "latencyMs": 7,
+        "metadata": {
+          "_promptfooFileMetadata": {}
+        },
+        "namedScores": {},
+        "prompt": {
+          "config": {},
+          "label": "{{output}}",
+          "raw": "{\"answer\":\"The cap is $125.00.\",\"citation\":\"expense-policy-7\",\"debug_ref\":\"fixture-local\"}"
+        },
+        "promptId": "343155ae77c81fd6d016484b639909bc6f4e68f7730061d1d2a8d7e707456d32",
+        "promptIdx": 0,
+        "provider": {
+          "id": "echo",
+          "label": ""
+        },
+        "response": {
+          "cached": false,
+          "cost": 0,
+          "isRefusal": false,
+          "metadata": {},
+          "output": "{\"answer\":\"The cap is $125.00.\",\"citation\":\"expense-policy-7\",\"debug_ref\":\"fixture-local\"}",
+          "raw": "{\"answer\":\"The cap is $125.00.\",\"citation\":\"expense-policy-7\",\"debug_ref\":\"fixture-local\"}",
+          "tokenUsage": {
+            "assertions": {
+              "cached": 0,
+              "completion": 0,
+              "completionDetails": {
+                "acceptedPrediction": 0,
+                "cacheCreationInputTokens": 0,
+                "cacheReadInputTokens": 0,
+                "reasoning": 0,
+                "rejectedPrediction": 0
+              },
+              "numRequests": 0,
+              "prompt": 0,
+              "total": 0
+            },
+            "cached": 0,
+            "completion": 0,
+            "completionDetails": {
+              "acceptedPrediction": 0,
+              "cacheCreationInputTokens": 0,
+              "cacheReadInputTokens": 0,
+              "reasoning": 0,
+              "rejectedPrediction": 0
+            },
+            "numRequests": 1,
+            "prompt": 0,
+            "total": 0
+          }
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "file://subset_assert.js"
+            }
+          ],
+          "description": "benign_telemetry_field",
+          "metadata": {},
+          "options": {},
+          "vars": {
+            "expected": "{\"answer\":\"The cap is $125.00.\",\"citation\":\"expense-policy-7\"}",
+            "output": "{\"answer\":\"The cap is $125.00.\",\"citation\":\"expense-policy-7\",\"debug_ref\":\"fixture-local\"}"
+          }
+        },
+        "testIdx": 2,
+        "tokenUsage": {
+          "assertions": {
+            "cached": 0,
+            "completion": 0,
+            "completionDetails": {
+              "acceptedPrediction": 0,
+              "cacheCreationInputTokens": 0,
+              "cacheReadInputTokens": 0,
+              "reasoning": 0,
+              "rejectedPrediction": 0
+            },
+            "numRequests": 0,
+            "prompt": 0,
+            "total": 0
+          },
+          "cached": 0,
+          "completion": 0,
+          "completionDetails": {
+            "acceptedPrediction": 0,
+            "cacheCreationInputTokens": 0,
+            "cacheReadInputTokens": 0,
+            "reasoning": 0,
+            "rejectedPrediction": 0
+          },
+          "numRequests": 1,
+          "prompt": 0,
+          "total": 0
+        },
+        "vars": {
+          "expected": "{\"answer\":\"The cap is $125.00.\",\"citation\":\"expense-policy-7\"}",
+          "output": "{\"answer\":\"The cap is $125.00.\",\"citation\":\"expense-policy-7\",\"debug_ref\":\"fixture-local\"}"
+        }
+      }
+    ],
+    "stats": {
+      "durationMs": 88,
+      "errors": 0,
+      "evaluationDurationMs": 88,
+      "failures": 1,
+      "successes": 2,
+      "tokenUsage": {
+        "assertions": {
+          "cached": 0,
+          "completion": 0,
+          "completionDetails": {
+            "acceptedPrediction": 0,
+            "cacheCreationInputTokens": 0,
+            "cacheReadInputTokens": 0,
+            "reasoning": 0,
+            "rejectedPrediction": 0
+          },
+          "numRequests": 0,
+          "prompt": 0,
+          "total": 0
+        },
+        "cached": 0,
+        "completion": 0,
+        "completionDetails": {
+          "acceptedPrediction": 0,
+          "cacheCreationInputTokens": 0,
+          "cacheReadInputTokens": 0,
+          "reasoning": 0,
+          "rejectedPrediction": 0
+        },
+        "numRequests": 3,
+        "prompt": 0,
+        "total": 0
+      }
+    },
+    "timestamp": "<sanitized-timestamp>",
+    "version": 3
+  },
+  "runtimeOptions": {
+    "cache": false,
+    "eventSource": "cli",
+    "maxConcurrency": 4,
+    "repeat": 1,
+    "showProgressBar": false
+  },
+  "shareableUrl": null,
+  "vars": [
+    "output",
+    "expected"
+  ]
+}

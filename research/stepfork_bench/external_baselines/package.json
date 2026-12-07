@@ -1,0 +1,9 @@
+{
+  "private": true,
+  "name": "stepfork-bench-external-comparison",
+  "version": "1.0.0",
+  "description": "Pinned Promptfoo runner for the offline Stepfork-Bench scorer comparison",
+  "devDependencies": {
+    "promptfoo": "0.126.0"
+  }
+}

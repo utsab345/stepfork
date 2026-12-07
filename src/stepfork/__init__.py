@@ -13,11 +13,13 @@ from stepfork.baseline import (
 )
 from stepfork.diff import diff_traces
 from stepfork.recorder import (
+    DynamicToolCall,
     RecordingSession,
     allm_request,
     llm_request,
     record,
     trace_tool,
+    trace_tool_call,
 )
 from stepfork.replay import (
     RecordedDependencyError,
@@ -36,6 +38,7 @@ __all__ = [
     "BaselineError",
     "BaselineExistsError",
     "BaselineNotFoundError",
+    "DynamicToolCall",
     "FailureInfo",
     "RecordedDependencyError",
     "RecordingSession",
@@ -56,4 +59,5 @@ __all__ = [
     "record",
     "save_baseline",
     "trace_tool",
+    "trace_tool_call",
 ]

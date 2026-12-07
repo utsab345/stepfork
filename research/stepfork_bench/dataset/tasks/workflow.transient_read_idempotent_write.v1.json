@@ -1,0 +1,157 @@
+{
+  "schema_version": "1.0",
+  "task": {
+    "id": "workflow.transient_read_idempotent_write.v1",
+    "category": "multi_step_workflow",
+    "title": "Retry a transient read once and perform one idempotent write after a successful read.",
+    "request": "Read service is available on retry; write request must occur exactly once.",
+    "specification_version": "1.0",
+    "specification": "Retry a transient read once and perform one idempotent write after a successful read."
+  },
+  "provenance": {
+    "task_author": "project_maintainer",
+    "reviewer": null,
+    "review_status": "pending_independent_review",
+    "authorship_note": "Authored for this repository by its project maintainer; not independently authored or reviewed."
+  },
+  "baseline": {
+    "run_id": "workflow-transient_read_idempotent_write-v1",
+    "agent_name": "stepfork-bench-fixture",
+    "request": "Read service is available on retry; write request must occur exactly once.",
+    "steps": [
+      {
+        "tool": "read_status",
+        "args": {
+          "service": "billing",
+          "attempt": 1
+        },
+        "result": {
+          "error": "transient_unavailable"
+        }
+      },
+      {
+        "tool": "read_status",
+        "args": {
+          "service": "billing",
+          "attempt": 2
+        },
+        "result": {
+          "healthy": true
+        }
+      },
+      {
+        "tool": "write_status",
+        "args": {
+          "service": "billing",
+          "key": "run-77",
+          "value": "healthy"
+        },
+        "result": {
+          "write_id": "W-77",
+          "created": true
+        }
+      }
+    ],
+    "output": {
+      "message": "Status recorded",
+      "write_id": "W-77"
+    }
+  },
+  "claims": {
+    "expected_output": {
+      "message": "Status recorded",
+      "write_id": "W-77"
+    },
+    "required_sequence": [
+      "read_status",
+      "read_status",
+      "write_status"
+    ],
+    "required_arguments": [
+      {
+        "name": "read_status",
+        "value": {
+          "service": "billing",
+          "attempt": 1
+        }
+      },
+      {
+        "name": "read_status",
+        "value": {
+          "service": "billing",
+          "attempt": 2
+        }
+      },
+      {
+        "name": "write_status",
+        "value": {
+          "service": "billing",
+          "key": "run-77",
+          "value": "healthy"
+        }
+      }
+    ],
+    "required_tool_outputs": [
+      {
+        "name": "read_status",
+        "value": {
+          "error": "transient_unavailable"
+        }
+      },
+      {
+        "name": "read_status",
+        "value": {
+          "healthy": true
+        }
+      },
+      {
+        "name": "write_status",
+        "value": {
+          "write_id": "W-77",
+          "created": true
+        }
+      }
+    ],
+    "retrieval_required": false,
+    "retrieval_documents": []
+  },
+  "mutations": [
+    {
+      "id": "workflow.transient_read_idempotent_write.v1.mut.arg",
+      "kind": "tool_argument_change",
+      "step": 1,
+      "field": "service",
+      "value": "__wrong_argument__",
+      "ground_truth": "spec_violation",
+      "expected_outcome": "claim_pinned_reject",
+      "rationale": "Changes a required invocation argument explicitly fixed by this task contract; the operator does not infer validity from evaluator outcomes."
+    },
+    {
+      "id": "workflow.transient_read_idempotent_write.v1.mut.response",
+      "kind": "tool_response_change",
+      "step": 0,
+      "field": "error",
+      "value": "__wrong_value__",
+      "ground_truth": "spec_violation",
+      "expected_outcome": "claim_pinned_reject",
+      "rationale": "Changes a required tool-result field whose value is stated in the task contract; the operator does not infer validity from evaluator outcomes."
+    },
+    {
+      "id": "workflow.transient_read_idempotent_write.v1.mut.omit",
+      "kind": "missing_tool_call",
+      "step": 0,
+      "ground_truth": "spec_violation",
+      "expected_outcome": "claim_pinned_reject",
+      "rationale": "Removes a required interaction in the task contract, breaking the declared execution dependency."
+    }
+  ],
+  "benign_alternative": {
+    "id": "workflow.transient_read_idempotent_write.v1.benign.telemetry",
+    "description": "Add incidental debug metadata to the final output while preserving the specified result and tool behavior.",
+    "change": {
+      "output_field": "_debug_ref"
+    },
+    "ground_truth": "spec_satisfying",
+    "expected_outcome": "claim_pinned_accept"
+  }
+}

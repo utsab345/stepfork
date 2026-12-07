@@ -1,0 +1,19 @@
+{
+  "schema_version": "0.1",
+  "experiment_id": "stepfork-bench-pilot-001",
+  "classification": "exploratory synthetic pilot",
+  "task_id": "customer_support.refund_delivered.v1",
+  "task_authoring_status": "single-author synthetic fixture; not independently authored",
+  "evaluation_repetitions": 20,
+  "frozen_replay_repetitions": 20,
+  "mutation_kinds": [
+    "tool_arguments",
+    "missing_tool_call",
+    "altered_tool_response",
+    "reordered_calls",
+    "changed_output",
+    "missing_retrieval_evidence"
+  ],
+  "timing_clock": "time.perf_counter_ns",
+  "claim_oracle": "deterministic StepFork EvaluationSpec"
+}
