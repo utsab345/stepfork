@@ -25,6 +25,10 @@ Saving never replaces an existing name. To approve a behavior change, save it
 under a new reviewed name and update the baseline selected by CI. Do not copy
 a candidate over a baseline without reviewing its behavior.
 
+Saving a valid bundle also preserves its recognized optional `evidence.json`
+and `fork.json` sidecars. The saved baseline is revalidated with its original
+integrity record; metadata is not dropped to make a bundle pass validation.
+
 ## Compare a candidate
 
 Record a candidate run with the same deterministic inputs and compare it:

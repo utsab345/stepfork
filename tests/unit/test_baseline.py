@@ -17,7 +17,23 @@ from stepfork import (
     save_baseline,
     trace_tool,
 )
-from stepfork.trace import RunStart, Trace
+from stepfork.fork import ForkPoint, fork_trace, read_fork_provenance
+from stepfork.trace import (
+    ContextEvidenceRecord,
+    EvidenceManifest,
+    RunStart,
+    ToolCall,
+    Trace,
+    read_and_validate_evidence_manifest,
+    validate_bundle,
+    write_evidence_manifest,
+)
+from stepfork.trace.integrity import (
+    IntegrityStatus,
+    verify_bundle_integrity,
+    write_bundle_integrity,
+)
+from stepfork.trace.storage import EVIDENCE_FILE, FORK_FILE
 
 
 @trace_tool(name="baseline_echo")
@@ -47,6 +63,74 @@ def test_save_load_and_list_baselines(tmp_path: Path) -> None:
         "stable-v1",
         "stable-v2",
     ]
+
+
+@pytest.mark.parametrize(
+    ("with_evidence", "with_fork"),
+    [(False, False), (True, False), (False, True), (True, True)],
+    ids=["plain", "evidence-only", "fork-only", "evidence-and-fork"],
+)
+def test_saving_baselines_preserves_optional_metadata(
+    tmp_path: Path, with_evidence: bool, with_fork: bool
+) -> None:
+    source = tmp_path / "source.sftrace"
+    _record(source, "stable")
+
+    if with_evidence:
+        trace = Trace.load(source)
+        tool_call = next(event for event in trace.events if isinstance(event, ToolCall))
+        write_evidence_manifest(
+            source,
+            EvidenceManifest(
+                records=[
+                    ContextEvidenceRecord(
+                        evidence_id="evd_baseline",
+                        run_id=trace.run_id,
+                        event_id=tool_call.id,
+                    )
+                ]
+            ),
+        )
+        write_bundle_integrity(source)
+
+    if with_fork:
+        trace = Trace.load(source)
+        forked = fork_trace(
+            source,
+            ForkPoint(event_id=trace.events[-1].id, step=None),
+            output_path=tmp_path / "forked.sftrace",
+        )
+        assert forked.success, forked.error_message
+        assert forked.forked_trace_path is not None
+        source = Path(forked.forked_trace_path)
+
+    source_files = {
+        path.name: path.read_bytes() for path in source.iterdir() if path.is_file()
+    }
+    assert validate_bundle(source, strict=True, verify_integrity=True).valid
+
+    saved = save_baseline("metadata", source, directory=tmp_path / "baselines")
+    loaded = load_baseline("metadata", directory=tmp_path / "baselines")
+
+    assert loaded.path == saved
+    assert validate_bundle(saved, strict=True, verify_integrity=True).valid
+    assert verify_bundle_integrity(saved).status is IntegrityStatus.VERIFIED
+    assert source_files == {
+        path.name: path.read_bytes() for path in source.iterdir() if path.is_file()
+    }
+
+    for filename, present in (
+        (EVIDENCE_FILE, with_evidence),
+        (FORK_FILE, with_fork),
+    ):
+        assert (saved / filename).is_file() is present
+        if present:
+            assert (saved / filename).read_bytes() == source_files[filename]
+
+    evidence = read_and_validate_evidence_manifest(saved, loaded.trace)
+    assert (evidence is not None) is with_evidence
+    provenance = read_fork_provenance(saved)
+    assert (provenance is not None) is with_fork
 
 
 def test_saving_existing_baseline_never_overwrites(tmp_path: Path) -> None:

@@ -9,7 +9,7 @@ from pathlib import Path
 
 from stepfork.diff import DiffResult, diff_traces
 from stepfork.trace import RunEnd, RunStatus, Trace, TraceStorageError, validate_bundle
-from stepfork.trace.integrity import INTEGRITY_FILE
+from stepfork.trace.integrity import INTEGRITY_FILE, OPTIONAL_INTEGRITY_FILES
 from stepfork.trace.storage import REQUIRED_FILES
 
 BASELINE_DIRECTORY = Path(".stepfork") / "baselines"
@@ -23,6 +23,15 @@ _WINDOWS_RESERVED_NAMES = {
     *(f"lpt{number}" for number in range(1, 10)),
 }
 _BUNDLE_FILES = (*REQUIRED_FILES, INTEGRITY_FILE)
+
+
+def _bundle_files(path: Path) -> tuple[str, ...]:
+    optional_files = tuple(
+        filename
+        for filename in OPTIONAL_INTEGRITY_FILES
+        if (path / filename).exists() or (path / filename).is_symlink()
+    )
+    return (*_BUNDLE_FILES, *optional_files)
 
 
 class BaselineError(ValueError):
@@ -56,7 +65,7 @@ def save_baseline(
     *,
     directory: str | Path = BASELINE_DIRECTORY,
 ) -> Path:
-    """Copy a valid trace into the local baseline store without overwriting."""
+    """Copy a valid trace, including present metadata sidecars, without overwriting."""
     _validate_name(name)
     source = Path(trace_path).expanduser()
     _load_verified_trace(source)
@@ -83,7 +92,7 @@ def save_baseline(
         raise BaselineError(f"cannot create baseline {destination}: {exc}") from exc
 
     try:
-        for filename in _BUNDLE_FILES:
+        for filename in _bundle_files(source):
             shutil.copyfile(source / filename, destination / filename)
         _load_verified_trace(destination)
     except (BaselineError, OSError, TraceStorageError) as exc:
@@ -187,7 +196,7 @@ def _load_verified_trace(path: Path) -> Trace:
     if not path.is_dir():
         raise BaselineError(f"trace bundle is not a directory: {path}")
 
-    for filename in _BUNDLE_FILES:
+    for filename in _bundle_files(path):
         file_path = path / filename
         if file_path.is_symlink():
             raise BaselineError(f"trace bundle file must not be a symlink: {file_path}")
