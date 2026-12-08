@@ -44,7 +44,21 @@ def llm_request(
         )
         if not decision.execute:
             return decision.value
-        return call()
+        call_event_id = decision.matched.call_event_id
+        if call_event_id is None:
+            raise RuntimeError("executed replay call has no event ID")
+        try:
+            output = call()
+        except BaseException as exc:
+            replay.record_execution_failure(call_event_id, exc)
+            raise
+        try:
+            output_json = to_json_value(output, serializer=serializer)
+        except BaseException as exc:
+            replay.record_execution_failure(call_event_id, exc)
+            raise
+        replay.record_execution_success(call_event_id, output_json)
+        return output
 
     session = active_recorder()
     if session is None:
@@ -84,7 +98,21 @@ async def allm_request(
         decision = replay.before_llm(provider=provider, model=model, input=input_json)
         if not decision.execute:
             return decision.value
-        return await call()
+        call_event_id = decision.matched.call_event_id
+        if call_event_id is None:
+            raise RuntimeError("executed replay call has no event ID")
+        try:
+            output = await call()
+        except BaseException as exc:
+            replay.record_execution_failure(call_event_id, exc)
+            raise
+        try:
+            output_json = to_json_value(output, serializer=serializer)
+        except BaseException as exc:
+            replay.record_execution_failure(call_event_id, exc)
+            raise
+        replay.record_execution_success(call_event_id, output_json)
+        return output
 
     session = active_recorder()
     if session is None:

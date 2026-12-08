@@ -239,6 +239,9 @@ class ObservationSummary(BaseModel):
     execution_error: str | None = None
     divergence: str | None = None
     evidence_error: str | None = None
+    replay_mode: str | None = None
+    source_status: RunStatus | None = None
+    source_failure: FailureInfo | None = None
 
 
 class EvaluationReport(BaseModel):

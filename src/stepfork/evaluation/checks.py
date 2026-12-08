@@ -24,7 +24,7 @@ from stepfork.evaluation.observation import Observation, ObservedCall
 from stepfork.trace.canonical import canonical_json_bytes
 from stepfork.trace.jsonable import to_json_value
 from stepfork.trace.manifest import RunStatus
-from stepfork.trace.models import JsonValue
+from stepfork.trace.models import EventStatus, JsonValue
 from stepfork.trace.redaction import redact_json
 
 PREVIEW_LIMIT = 160
@@ -741,6 +741,43 @@ class DivergenceEvaluator:
         ]
 
 
+class ReplayExecutionEvaluator:
+    """Fail live or hybrid replay when current execution outcomes include errors."""
+
+    @property
+    def name(self) -> str:
+        return "replay.execution"
+
+    def evaluate(self, observation: Observation) -> list[CheckResult]:
+        if observation.replay_mode not in {"live", "hybrid"}:
+            return []
+        failed_calls = [
+            call for call in observation.calls if call.status is EventStatus.ERROR
+        ]
+        passed = observation.execution_error is None and not failed_calls
+        if passed:
+            return []
+        details: dict[str, JsonValue] = {
+            "failed_calls": [
+                {"name": call.label, "error_type": call.error_type or "unknown"}
+                for call in failed_calls
+            ]
+        }
+        if observation.execution_error is not None:
+            details["execution_error"] = redact_json(observation.execution_error).value
+        return [
+            _check(
+                "replay.execution",
+                "replay",
+                passed,
+                "live replay execution completed without dependency errors"
+                if passed
+                else "live replay execution reported an error",
+                details=details,
+            )
+        ]
+
+
 class ObservationIntegrityEvaluator:
     """Surface evidence read failures for required retrieval checks."""
 
@@ -812,6 +849,7 @@ class EvaluationSuite:
             except Exception as exc:
                 checks.append(_error_check(evaluator.name, "evaluator", exc))
         checks.extend(DivergenceEvaluator().evaluate(observation))
+        checks.extend(ReplayExecutionEvaluator().evaluate(observation))
         if self.require_evidence_integrity:
             checks.extend(ObservationIntegrityEvaluator().evaluate(observation))
         return build_report(self.name, checks, observation)
@@ -855,6 +893,12 @@ def summarize(observation: Observation) -> ObservationSummary:
         sanitized_failure = failure.model_copy(
             update={"message": str(redact_json(failure.message).value)}
         )
+    source_failure = observation.trace.failure
+    sanitized_source_failure = None
+    if source_failure is not None:
+        sanitized_source_failure = source_failure.model_copy(
+            update={"message": str(redact_json(source_failure.message).value)}
+        )
     return ObservationSummary(
         run_id=observation.trace.run_id,
         agent_name=observation.trace.agent_name,
@@ -869,4 +913,7 @@ def summarize(observation: Observation) -> ObservationSummary:
         execution_error=observation.execution_error,
         divergence=observation.divergence,
         evidence_error=observation.evidence_error,
+        replay_mode=observation.replay_mode,
+        source_status=observation.trace.status,
+        source_failure=sanitized_source_failure,
     )

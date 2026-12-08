@@ -527,4 +527,7 @@ def _executed_call_to_json(call: Any) -> dict[str, Any]:
         "input_digest": call.input_digest,
         "recorded_output_digest": call.recorded_output_digest,
         "replacement_output_digest": call.replacement_output_digest,
+        "output": call.output,
+        "error_type": call.error_type,
+        "error_message": call.error_message,
     }

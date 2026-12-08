@@ -62,7 +62,7 @@ class _DynamicToolRun:
         self.session: RecordingSession | None = None
         self.call: ToolCall | None = None
         self.decision: ReplayDecision | None = None
-        self._result: JsonValue | None = None
+        self._result: JsonValue = None
         self._has_result = False
         self._serializer = serializer
 
@@ -108,12 +108,30 @@ class _DynamicToolRun:
         self._has_result = True
 
     def record_success(self) -> None:
+        if self.replay is not None and self.decision is not None:
+            if self.decision.execute and self._has_result:
+                call_event_id = self.decision.matched.call_event_id
+                if call_event_id is None:
+                    raise RuntimeError("executed replay call has no event ID")
+                self.replay.record_execution_success(
+                    call_event_id,
+                    self._result,
+                )
+            return
         if self.session is None or self.call is None:
             return
         output = self._result if self._has_result else None
         self.session.record_tool_result(self.call, output)
 
     def record_failure(self, exc: BaseException) -> None:
+        if self.replay is not None and self.decision is not None:
+            if not self.decision.execute:
+                return
+            call_event_id = self.decision.matched.call_event_id
+            if call_event_id is None:
+                raise RuntimeError("executed replay call has no event ID")
+            self.replay.record_execution_failure(call_event_id, exc)
+            return
         if self.session is None or self.call is None:
             return
         self.session.record_tool_failure(self.call, exc)
