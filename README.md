@@ -32,15 +32,22 @@ instrumented dependencies again.
   with recorded responses.
 - **Compare and evaluate:** Compare behavior-level trace differences, report
   coverage of observed instrumented calls, save named local baselines, and gate
-  changes in CI. Coverage includes only observed instrumented calls.
+  changes in CI. Deterministic evaluation specs assert output, tool use,
+  trajectory, errors, and retrieval evidence. Coverage includes only observed
+  instrumented calls.
 - **Regression tests:** Export pytest tests with output and trajectory
-  expectations, minimize failing traces, and fork a trace at a selected step.
+  expectations, measure spec strength with controlled mutation testing,
+  minimize failing traces, and fork a trace at a selected step.
 - **Integrations:** Optional OpenAI Python SDK and LangGraph adapters for
-  non-streaming calls. LangGraph can capture retrieval evidence and per-node
-  context with `traced_node`, `capture_retrieval`, and
-  `record_assembled_context`; see the [RAG evidence guide](docs/rag.md).
+  non-streaming calls, plus a framework-independent MCP client wrapper with
+  deterministic fixtures. LangGraph can capture retrieval evidence and
+  per-node context; see the [integration guide](docs/integrations.md).
 - **Redaction:** Best-effort removal of common credential patterns while
   recording.
+
+Evaluation specs and mutation campaigns run locally without an LLM judge or
+database. See the [evaluation guide](docs/evaluation.md) and
+[mutation testing guide](docs/mutation-testing.md).
 
 Streaming model calls are not supported by the adapters. Calls outside
 instrumented boundaries are not measured or intercepted.
@@ -114,7 +121,7 @@ Change the condition in `run_agent` to check for `"shipped"`, then run
 [five-minute getting started guide](docs/getting-started.md),
 [recording guide](docs/recording.md), and
 [pytest export guide](docs/pytest-export.md) for the complete workflow.
-See the [terminal demo](scripts/terminal-demo/stepfork-demo.gif).
+See the [terminal demo](assets/stepfork-demo.gif).
 
 ## How It Works
 
@@ -193,6 +200,10 @@ coverage includes only observed instrumented calls. See the detailed
 The [real LLM case study](docs/real-llm-case-study.md) walks through recording,
 frozen replay, behavioral comparison, and regression tests. For a fully offline
 example, see the [quickstart example](examples/quickstart/README.md).
+
+<p align="center">
+  <img src="assets/stepfork-demo.gif" alt="Stepfork records an order-agent bug, replays and diffs traces, then runs the same pytest regression before and after the fix" width="100%" style="max-width: 100%; height: auto">
+</p>
 
 ## Contributing
 

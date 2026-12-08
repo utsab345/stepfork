@@ -27,8 +27,8 @@ def test_readme_references_existing_workflow_diagram() -> None:
 
 def test_readme_references_existing_terminal_demo() -> None:
     text = README.read_text(encoding="utf-8")
-    assert "scripts/terminal-demo/stepfork-demo.gif" in text
-    gif = REPO_ROOT / "scripts" / "terminal-demo" / "stepfork-demo.gif"
+    assert "assets/stepfork-demo.gif" in text
+    gif = REPO_ROOT / "assets" / "stepfork-demo.gif"
     assert gif.is_file()
     assert gif.read_bytes()[:4] == GIF_SIGNATURE
 
