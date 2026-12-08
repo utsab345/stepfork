@@ -136,6 +136,7 @@ class _ToolRun:
         self.call: ToolCall | None = None
         self.decision: ReplayDecision | None = None
         self.input_json: JsonValue | None = None
+        self.serializer = serializer
 
         if self.replay is None and active_recorder() is None:
             return
@@ -178,12 +179,33 @@ class _ToolRun:
 
     def record_success(self, result: Any) -> None:
         """Record the successful tool result when a session is active."""
+        if self.replay is not None and self.decision is not None:
+            if not self.decision.execute:
+                return
+            call_event_id = self.decision.matched.call_event_id
+            if call_event_id is None:
+                raise RuntimeError("executed replay call has no event ID")
+            try:
+                output = to_json_value(result, serializer=self.serializer)
+            except BaseException as exc:
+                self.replay.record_execution_failure(call_event_id, exc)
+                raise
+            self.replay.record_execution_success(call_event_id, output)
+            return
         if self.session is None or self.call is None:
             return
         self.session.record_tool_result(self.call, result)
 
     def record_failure(self, exc: BaseException) -> None:
         """Record the failed tool result when a session is active."""
+        if self.replay is not None and self.decision is not None:
+            if not self.decision.execute:
+                return
+            call_event_id = self.decision.matched.call_event_id
+            if call_event_id is None:
+                raise RuntimeError("executed replay call has no event ID")
+            self.replay.record_execution_failure(call_event_id, exc)
+            return
         if self.session is None or self.call is None:
             return
         self.session.record_tool_failure(self.call, exc)

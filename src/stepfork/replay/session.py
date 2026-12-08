@@ -9,7 +9,7 @@ outputs while verifying that the live call sequence matches the recording.
 from __future__ import annotations
 
 from contextvars import ContextVar, Token
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from types import TracebackType
 from typing import TYPE_CHECKING, Literal, Self
@@ -81,6 +81,9 @@ class ExecutedCall:
     input_digest: str | None = None
     recorded_output_digest: str | None = None
     replacement_output_digest: str | None = None
+    output: JsonValue | None = None
+    error_type: str | None = None
+    error_message: str | None = None
 
 
 @dataclass(frozen=True)
@@ -357,6 +360,49 @@ class ReplaySession:
         except ReplayError as exc:
             self._divergence = self._divergence or exc
             raise
+
+    def record_execution_success(self, call_event_id: str, output: JsonValue) -> None:
+        """Attach a sanitized live result to an executed dependency call."""
+        self._complete_execution(
+            call_event_id,
+            status=EventStatus.OK,
+            output=redact_json(output).value,
+        )
+
+    def record_execution_failure(self, call_event_id: str, exc: BaseException) -> None:
+        """Attach a sanitized live exception to an executed dependency call."""
+        self._complete_execution(
+            call_event_id,
+            status=EventStatus.ERROR,
+            error_type=type(exc).__name__,
+            error_message=str(redact_json(str(exc)).value),
+        )
+
+    def _complete_execution(
+        self,
+        call_event_id: str,
+        *,
+        status: EventStatus,
+        output: JsonValue | None = None,
+        error_type: str | None = None,
+        error_message: str | None = None,
+    ) -> None:
+        for index, call in enumerate(self._executed):
+            if call.call_event_id != call_event_id:
+                continue
+            if call.action != "executed":
+                raise ReplayError("cannot attach a live outcome to a substituted call")
+            if call.status is not None:
+                raise ReplayError("executed call already has an outcome")
+            self._executed[index] = replace(
+                call,
+                status=status,
+                output=output,
+                error_type=error_type,
+                error_message=error_message,
+            )
+            return
+        raise ReplayError(f"executed call not found: {call_event_id}")
 
     def verify_complete(self) -> None:
         """Raise if recorded dependency calls remain unconsumed."""

@@ -75,6 +75,7 @@ class Observation:
     execution_error: str | None = None
     execution_error_type: str | None = None
     divergence: str | None = None
+    replay_mode: str | None = None
 
 
 def observation_from_trace(
@@ -145,10 +146,32 @@ def observation_from_replay(
         )
         for call in replay.executed_calls
     )
-    status = replay.trace.status
-    if execution_error is not None:
-        status = RunStatus.FAILED
-    failure = _failure(replay.trace, status)
+    replay_mode = "hybrid" if replay.hybrid else str(replay.mode)
+    if replay_mode == "frozen":
+        status = replay.trace.status
+        failure = _failure(replay.trace, status)
+    else:
+        failed_call = next(
+            (call for call in calls if call.status is EventStatus.ERROR),
+            None,
+        )
+        if execution_error is not None:
+            status = RunStatus.FAILED
+            failure = FailureInfo(
+                type=execution_error_type or "ExecutionError",
+                message=execution_error,
+                step=failed_call.index if failed_call is not None else 0,
+            )
+        elif failed_call is not None:
+            status = RunStatus.FAILED
+            failure = FailureInfo(
+                type=failed_call.error_type or "ExecutionError",
+                message=failed_call.error_message or "dependency execution failed",
+                step=failed_call.index,
+            )
+        else:
+            status = RunStatus.COMPLETED
+            failure = None
 
     retrieval: tuple[ObservedRetrieval, ...] = ()
     evidence_error: str | None = None
@@ -172,6 +195,7 @@ def observation_from_replay(
         evidence_error=evidence_error,
         execution_error=execution_error,
         execution_error_type=execution_error_type,
+        replay_mode=replay_mode,
         divergence=(
             divergence
             if divergence is not None
@@ -206,22 +230,39 @@ def _observed_replay_call(call: object, recorded: RecordedCall | None) -> Observ
 
     if not isinstance(call, ExecutedCall):
         raise TypeError("replay.executed_calls returned an unexpected type")
-    output = recorded.output if recorded is not None else None
-    error_type = recorded.error_type if recorded is not None else None
-    error_message = recorded.error_message if recorded is not None else None
+    if call.action == "executed":
+        output = call.output
+        error_type = call.error_type
+        error_message = call.error_message
+        status = call.status
+        if status is None:
+            status = EventStatus.ERROR
+            error_type = "MissingExecutionOutcome"
+            error_message = "executed dependency call did not report an outcome"
+    else:
+        output = recorded.output if recorded is not None else None
+        error_type = recorded.error_type if recorded is not None else None
+        error_message = recorded.error_message if recorded is not None else None
+        status = call.status or (
+            recorded.status if recorded is not None else EventStatus.ERROR
+        )
     return ObservedCall(
         index=call.index,
         kind=call.kind,
         label=call.label,
         input=call.input,
         output=output,
-        status=call.status or EventStatus.OK,
+        status=status,
         call_event_id=call.call_event_id or "",
         input_digest=call.input_digest or hash_json(call.input),
         output_digest=(
-            call.recorded_output_digest
-            if call.recorded_output_digest is not None
-            else (hash_json(output) if output is not None else None)
+            hash_json(output)
+            if call.action == "executed" and output is not None
+            else (
+                call.recorded_output_digest
+                if call.recorded_output_digest is not None
+                else (hash_json(output) if output is not None else None)
+            )
         ),
         error_type=error_type,
         error_message=error_message,
