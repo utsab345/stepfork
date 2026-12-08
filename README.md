@@ -34,22 +34,7 @@ nondeterministic. Stepfork stores observed dependency calls in local `.sftrace`
 bundles, then lets you replay and compare those runs without calling the
 instrumented dependencies again.
 
-## See Stepfork in Action
 
-An agent has a bug. Stepfork records the execution, replays it,
-shows what changed, and generates a regression test.
-
-![Stepfork end-to-end terminal demo](assets/stepfork-demo.gif)
-
-The demo shows:
-- Recording buggy and corrected agent executions
-- Inspecting and frozen-replaying recorded traces
-- Comparing behavioral differences
-- Exporting a pytest regression test
-- Watching the test fail before the fix and pass afterward
-
-Everything runs locally using deterministic fixtures. No API keys
-or external services are required.
 
 
 ## Key Features
