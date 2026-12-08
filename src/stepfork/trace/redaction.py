@@ -6,7 +6,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Any, Literal, cast
 
-from pydantic import BaseModel, ConfigDict, Field, TypeAdapter
+from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, field_validator
 
 from stepfork.trace.manifest import TraceManifest
 from stepfork.trace.models import Event, JsonValue, Trace
@@ -85,6 +85,26 @@ class RedactionEntry(BaseModel):
     replacement: Literal["[REDACTED]"] = "[REDACTED]"
 
 
+class SanitizationMetadata(BaseModel):
+    """Provenance for a trace sanitized from another trace bundle."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    sanitized: Literal[True] = True
+    source_bundle_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    method: Literal["configured_value_replacement"] = "configured_value_replacement"
+    placeholder_tokens: list[str] = Field(default_factory=list)
+
+    @field_validator("placeholder_tokens")
+    @classmethod
+    def placeholders_must_be_unique(cls, values: list[str]) -> list[str]:
+        if any(not value for value in values):
+            raise ValueError("placeholder tokens must not be empty")
+        if len(set(values)) != len(values):
+            raise ValueError("placeholder tokens must be unique")
+        return values
+
+
 class RedactionManifest(BaseModel):
     """Redactions recorded for a `.sftrace` bundle."""
 
@@ -92,6 +112,7 @@ class RedactionManifest(BaseModel):
 
     schema_version: Literal["0.1"] = "0.1"
     entries: list[RedactionEntry] = Field(default_factory=list)
+    sanitization: SanitizationMetadata | None = None
 
 
 @dataclass(frozen=True)
