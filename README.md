@@ -34,6 +34,24 @@ nondeterministic. Stepfork stores observed dependency calls in local `.sftrace`
 bundles, then lets you replay and compare those runs without calling the
 instrumented dependencies again.
 
+## See Stepfork in Action
+
+An agent has a bug. Stepfork records the execution, replays it,
+shows what changed, and generates a regression test.
+
+![Stepfork end-to-end terminal demo](assets/stepfork-demo.gif)
+
+The demo shows:
+- Recording buggy and corrected agent executions
+- Inspecting and frozen-replaying recorded traces
+- Comparing behavioral differences
+- Exporting a pytest regression test
+- Watching the test fail before the fix and pass afterward
+
+Everything runs locally using deterministic fixtures. No API keys
+or external services are required.
+
+
 ## Key Features
 
 - **Record and replay:** Save completed or failed runs, inspect and validate
@@ -60,6 +78,15 @@ database. See the [evaluation guide](docs/evaluation.md) and
 
 Streaming model calls are not supported by the adapters. Calls outside
 instrumented boundaries are not measured or intercepted.
+
+## Research Extensions
+
+Stepfork also includes experimental research workflows for investigating agent regression testing:
+
+- **Incident-to-CI:** Demonstrates converting a synthetic agent incident into a sanitized trace and a reproducible pytest regression test. See the [incident-to-CI research workflow](research/incident_to_ci/README.md).
+- **SQLite idempotency benchmark:** See the relevant benchmark documentation under `research/`.
+
+These are research prototypes and should not be confused with production-ready incident management or database guarantees.
 
 ## Getting Started
 
@@ -142,6 +169,7 @@ leaks, integrity hashes are not signatures, and replay is not a sandbox. Review
 traces before sharing them. Adapter streaming calls are not supported, and
 coverage includes only observed instrumented calls. See the detailed
 [security notes](docs/security.md).
+
 
 ## Contributing
 
