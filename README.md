@@ -45,6 +45,15 @@ instrumented dependencies again.
 Streaming model calls are not supported by the adapters. Calls outside
 instrumented boundaries are not measured or intercepted.
 
+## Research Extensions
+
+Stepfork also includes experimental research workflows for investigating agent regression testing:
+
+- **Incident-to-CI:** Demonstrates converting a synthetic agent incident into a sanitized trace and a reproducible pytest regression test. See the [incident-to-CI research workflow](research/incident_to_ci/README.md).
+- **SQLite idempotency benchmark:** See the relevant benchmark documentation under `research/`.
+
+These are research prototypes and should not be confused with production-ready incident management or database guarantees.
+
 ## Getting Started
 
 ### Requirements and installation
