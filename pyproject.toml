@@ -184,7 +184,7 @@ ignore = []
 
 
 [tool.ruff.lint.isort]
-known-first-party = ["stepfork"]
+known-first-party = ["research", "stepfork"]
 
 
 [tool.mypy]
