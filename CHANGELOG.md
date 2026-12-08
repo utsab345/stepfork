@@ -4,6 +4,22 @@ All notable changes to Stepfork are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/), and this project adheres to
 [Semantic Versioning](https://semver.org/).
 
+[Unreleased]
+
+### Added
+- Added a synthetic incident-to-CI research workflow that converts a synthetic agent incident into a sanitized trace and reproducible pytest regression test.
+- Added SQLite idempotency benchmark research.
+
+### Changed
+- Extended trace sanitization and persistence validation with stricter redaction metadata checks.
+- Improved validation of source bundle integrity and safe publication of sanitized output.
+
+### Tests
+- Added regression coverage for incident sanitization, placeholder handling, source immutability, integrity validation, and generated pytest behavior.
+
+### Security
+- Added `docs/security.md` documenting untrusted bundle handling, symlink considerations, integrity verification boundaries, and redaction-at-record-time semantics.
+
 ## [0.3.0] - 2026-11-29
 
 First published release with the LangGraph retrieval and node-context evidence
@@ -368,6 +384,7 @@ Prepared for first public alpha.
   entrypoints to terminate the generated docstring early (regression test:
   `test_generated_source_escapes_hostile_trace_name_and_entrypoint`).
 - Inspect CLI surfaced unsanitized trace payloads in error messages.
+
 
 ### Security
 
