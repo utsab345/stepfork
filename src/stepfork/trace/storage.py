@@ -19,7 +19,12 @@ from stepfork.trace.manifest import (
     TraceTotals,
 )
 from stepfork.trace.models import Event, EventType, Trace
-from stepfork.trace.redaction import RedactionManifest, prepare_trace_for_persistence
+from stepfork.trace.redaction import (
+    RedactionEntry,
+    RedactionManifest,
+    SanitizationMetadata,
+    prepare_trace_for_persistence,
+)
 
 if TYPE_CHECKING:
     from stepfork.trace.evidence import EvidenceManifest
@@ -72,6 +77,8 @@ def save_trace(
     environment: EnvironmentInfo | None = None,
     overwrite: bool = False,
     evidence: EvidenceManifest | None = None,
+    sanitization: SanitizationMetadata | None = None,
+    prior_redactions: RedactionManifest | None = None,
 ) -> Path:
     """Persist a trace as a `.sftrace` directory and return its path."""
     path = path.expanduser()
@@ -101,7 +108,14 @@ def save_trace(
     try:
         _write_manifest(temporary / MANIFEST_FILE, prepared.manifest)
         _write_events(temporary / EVENTS_FILE, persisted_events)
-        _write_redactions(temporary / REDACTIONS_FILE, prepared.redactions)
+        redactions = RedactionManifest(
+            entries=_merge_redaction_entries(
+                prior_redactions.entries if prior_redactions is not None else [],
+                prepared.redactions.entries,
+            ),
+            sanitization=sanitization,
+        )
+        _write_redactions(temporary / REDACTIONS_FILE, redactions)
         if evidence is not None:
             from stepfork.trace.evidence import (
                 EvidenceValidationError,
@@ -220,10 +234,23 @@ def _write_redactions(path: Path, redactions: RedactionManifest) -> None:
     # newline="" for the same reason as _write_manifest: redactions.json is
     # hashed as bytes.
     path.write_text(
-        redactions.model_dump_json(indent=2) + "\n",
+        redactions.model_dump_json(indent=2, exclude_none=True) + "\n",
         encoding="utf-8",
         newline="",
     )
+
+
+def _merge_redaction_entries(
+    prior: list[RedactionEntry], current: list[RedactionEntry]
+) -> list[RedactionEntry]:
+    merged: list[RedactionEntry] = []
+    seen: set[tuple[str, str, str, str]] = set()
+    for entry in (*prior, *current):
+        key = (entry.event_id, entry.path, entry.reason, entry.replacement)
+        if key not in seen:
+            merged.append(entry)
+            seen.add(key)
+    return merged
 
 
 def _read_manifest(path: Path) -> TraceManifest:
