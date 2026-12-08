@@ -12,7 +12,7 @@ dependencies = [
 # Needed only to re-record a live trace against Google Vertex AI via ADC.
 vertex = ["google-auth>=2.30", "requests>=2.31"]
 # Needed to run the exported pytest regression test.
-test = ["pytest==9.1.1"]
+test = ["pytest==9.2.0"]
 
 [tool.uv]
 package = false
