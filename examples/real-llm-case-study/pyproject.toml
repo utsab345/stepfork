@@ -5,7 +5,7 @@ description = "Real-LLM Stepfork case study: catching an IT incident-triage regr
 requires-python = ">=3.12,<3.14"
 dependencies = [
     # Pinned to the public pre-release used for this case study.
-    "stepfork[openai]==0.1.0a6",
+    "stepfork[openai]==0.3.0",
 ]
 
 [project.optional-dependencies]
