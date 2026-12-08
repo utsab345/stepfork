@@ -7,6 +7,32 @@ of AI agents. It records what an agent actually did during a run (instrumented
 tool calls, instrumented LLM requests, the final output), then turns the run
 into a pytest regression test that encodes the corrected behavior.
 
+## See a regression caught
+
+In the offline LangGraph tutorial, a high-priority ticket should escalate. The
+buggy agent returns `queue`, so the separately supplied expected decision
+`escalate` fails the test:
+
+```text
+E       AssertionError: behavior mismatch at 'decision':
+        expected "escalate", got "queue"
+
+FAILED test_triage.py::test_stepfork_regression_triage
+1 failed in 0.35s
+```
+
+After correcting the decision rule, the same expected behavior passes against
+the fixed entrypoint:
+
+```text
+1 passed in 0.32s
+```
+
+The trace records what ran; it does not decide which behavior is correct. The
+expected output is supplied separately. Follow the
+[complete LangGraph tutorial](tutorials/langgraph-triage.md) for recording,
+frozen replay, export, and the fix.
+
 ## The problem
 
 AI agents fail in ways unit tests miss. A flight-search agent books the wrong
