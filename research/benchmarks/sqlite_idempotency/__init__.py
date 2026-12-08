@@ -1,0 +1,1 @@
+"""SQLite idempotency benchmark scenario."""
