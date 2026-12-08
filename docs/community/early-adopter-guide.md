@@ -1,163 +1,44 @@
 # Early Adopter Guide
 
-Thank you for trying Stepfork before v1.0. This guide explains how to use it
-with your own agent, what to expect from the experimental release, and how to
-send feedback that is easy to act on.
+Stepfork is early-stage: APIs, the CLI, and the `.sftrace` format may change.
+Try it on a noncritical workflow, and treat results as a testing aid rather
+than a claim of production readiness or broad adoption. Feedback is welcome.
 
-Stepfork is experimental. The API, CLI, and `.sftrace` format may change before
-v1.0, and some capabilities you might expect are intentionally not implemented
-yet.
+## Who should try Stepfork?
 
-## What Stepfork is (and is not)
+- **LangGraph agents:** trace model and tool boundaries with the
+  [LangGraph adapter](../langgraph.md).
+- **Tool-calling LLM applications:** instrument tools and model requests using
+  the [core workflow](../getting-started.md).
+- **MCP-based agents:** wrap `list_tools` and `call_tool` with the
+  [MCP adapter](../mcp.md).
+- **RAG applications:** observe wrapped retrieval and assembled context using
+  [RAG evidence capture](../rag.md).
+- **Multi-step agent workflows:** replay instrumented calls and compare
+  behavior across runs; see [integrations](../integrations.md).
 
-Stepfork is a local-first tool for turning a failed agent run into a pytest
-regression test. It records instrumented tool and LLM calls, replays them with
-dependencies frozen, diffs corrected behavior against the recording, and
-exports a test that fails on the buggy code and passes on the fix.
+## Three-step tester checklist
 
-It is **not**:
+1. **Run the quickstart.** Follow the
+   [installation and five-minute workflow](../getting-started.md) to understand
+   recording, frozen replay, diff, and pytest export.
+2. **Try one boundary in your project.** Wrap one tool with `@trace_tool` or
+   one model request with `llm_request`; use an adapter if your framework has
+   one. Only instrumented calls are recorded and frozen.
+3. **Report what happened.** Open a
+   [GitHub issue](https://github.com/utsab345/stepfork/issues) with the
+   Stepfork/Python versions, exact commands, relevant behavioral diff, and a
+   small reproducible example. Prefer synthetic data; review traces before
+   sharing them.
 
-- an observability platform or hosted service,
-- a sandbox (replay runs your own code with your own privileges),
-- a replacement for instrumentation: `stepfork minimize` reduces a failing
-  trace, but only instrumented boundaries are recorded and frozen
-  ([minimization guide](../minimize.md)),
-- a framework integration layer (the OpenAI Python SDK and LangGraph adapters
-  are optional add-ons; OpenAI Agents and MCP support are planned. See
-  [Integrations](../integrations.md)).
+Stepfork is available on [PyPI](https://pypi.org/project/stepfork/). The
+quickstart documents the current release installation and supported Python
+versions.
 
-## Install the current release
+## Limits and safety
 
-Stepfork is on PyPI. Install the current release:
-
-```bash
-python -m venv .venv
-source .venv/bin/activate
-pip install stepfork
-pip install pytest
-stepfork --version
-```
-
-Alternatively, install the tagged repository build:
-`pip install "git+https://github.com/utsab345/stepfork.git@v0.3.0"`.
-
-Requires Python 3.11, 3.12, or 3.13.
-
-## Instrument your own agent
-
-Two boundaries are instrumented: tools and LLM requests. Wrap each external
-dependency you want recorded and frozen.
-
-```python
-from stepfork import llm_request, record, trace_tool
-
-
-@trace_tool(name="search_flights")
-def search_flights(destination: str, budget: int) -> list[dict]:
-    return flights_api.search(destination, budget)
-
-
-def run_agent(prompt: str) -> dict:
-    proposals = search_flights("Lisbon", 400)
-    reply = llm_request(
-        provider="openai",
-        model="gpt-4o-mini",
-        input={"messages": [{"role": "user", "content": prompt}]},
-        call=lambda: client.chat(prompt),
-    )
-    return {"proposals": proposals, "message": reply}
-
-
-with record("my-agent", output="failure.sftrace") as session:
-    session.set_output(run_agent("Book the cheapest flight to Lisbon"))
-```
-
-Everything outside `@trace_tool` and `llm_request` runs as ordinary Python.
-If you call an external service outside those boundaries, it is neither
-recorded nor frozen. Wrap every dependency you want covered.
-
-## Try the full loop on a real failure
-
-The two recording scripts are your own code. Use
-`record(..., output="failure.sftrace")` for the buggy run and
-`record(..., output="fixed.sftrace")` for the corrected run. The CLI commands
-below use the current flags.
-
-```bash
-# 1. Reproduce the buggy run and record it.
-python record_failure.py
-
-# 2. Record the corrected run for comparison.
-python record_fixed.py
-
-# 3. Inspect and verify both bundles.
-stepfork inspect failure.sftrace
-stepfork validate failure.sftrace --verify-integrity
-stepfork inspect fixed.sftrace
-stepfork validate fixed.sftrace --verify-integrity
-
-# 4. Freeze-replay both entrypoints: instrumented dependencies are not called again.
-stepfork replay failure.sftrace --entrypoint my_agent:run_agent --mode frozen
-stepfork replay fixed.sftrace --entrypoint my_agent:run_agent_fixed --mode frozen
-
-# 5. Diff the corrected behavior against the recording.
-stepfork diff failure.sftrace fixed.sftrace
-
-# 6. Write the corrected expectation, then export and run the test.
-# Replace this JSON with your agent's corrected output shape.
-printf '{"customer_notified": true}\n' > expected.json
-stepfork export failure.sftrace --pytest \
-  --entrypoint my_agent:run_agent \
-  --expect-output expected.json \
-  --output test_my_agent_regression.py --overwrite
-python -m pytest -q test_my_agent_regression.py
-```
-
-The entrypoint module must be importable from the current working directory.
-Adjust the entrypoint to the module and function that triggers the run. See
-the [CLI reference](../cli.md) for every command and its exit codes.
-
-## Before you share a trace
-
-Traces can contain real inputs and outputs. Redaction is best-effort and runs
-at record time, so review a bundle before sending it anywhere:
-
-```bash
-stepfork inspect failure.sftrace --events   # review payloads
-```
-
-Never attach credentials, tokens, or private user data. When in doubt, share a
-small synthetic reproduction instead of a real trace. See
-[Security notes](../security.md) for the full model.
-
-## How to report feedback
-
-Open an issue at
-[github.com/utsab345/stepfork/issues](https://github.com/utsab345/stepfork/issues)
-using the bug report or documentation template. A useful report includes:
-
-- Stepfork version (`stepfork --version`) and Python version,
-- operating system,
-- the exact commands you ran and their full output,
-- the smallest reproduction you can share (a synthetic trace and entrypoint
-  are ideal),
-- whether the problem is a wrong result, a crash, a confusing error, or a
-  documentation gap.
-
-If you cannot share a trace, describe the event sequence (`stepfork inspect
---events`) with secrets removed.
-
-## What feedback is most valuable now
-
-- Real agents where instrumentation was awkward or where a failure could not
-  be frozen.
-- Frozen replay diverging from a recording you believe is deterministic.
-- Export tests that failed for reasons other than the expected behavior
-  mismatch.
-- Cases where redaction missed something it should have caught.
-- Anything the documentation claims that does not match what you observed.
-  Accuracy matters more than optimism in the experimental release.
-
-We especially want to know about framework usage. The OpenAI Python SDK and
-LangGraph adapters are available now, and your instrumentation patterns will
-shape the remaining integrations (see [Integrations](../integrations.md)).
+Frozen replay substitutes recorded responses only at instrumented boundaries;
+unwrapped dependencies can still run normally. Replay is not a sandbox, and
+your code runs with its usual privileges. Redaction is best-effort, and
+integrity hashes are not signatures. Review traces for private data and
+credentials before sharing. See [Security](../security.md) for details.

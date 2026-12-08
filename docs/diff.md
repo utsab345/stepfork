@@ -54,6 +54,40 @@ stepfork diff baseline.sftrace candidate.sftrace
 stepfork diff baseline.sftrace candidate.sftrace --json
 ```
 
+## Example: shipped-order notification
+
+The offline quickstart records the buggy and corrected order agent, then runs
+the current CLI:
+
+```bash
+stepfork diff failure.sftrace fixed.sftrace
+```
+
+```text
+Stepfork Behavioral Diff
+
+Baseline:  failure.sftrace
+Candidate: fixed.sftrace
+
+tool: order_status
+  unchanged
+run: run
+  why: Changed run 'run' fields: output.should_notify.
+  output:
+    expected: false
+    actual:   true
+    at:       output.should_notify
+  run_status: unchanged
+Steps: 2 total (1 changed, 0 added, 0 removed, 0 reordered, 1 unchanged)
+Earliest divergence: step 2
+
+Result: BEHAVIOR CHANGED
+```
+
+The dependency call was unchanged; only the final `should_notify` value moved
+from `false` to `true`. Exit code `1` is expected because the runs differ. Run
+the reproduction in the [quickstart](getting-started.md).
+
 Exit codes:
 
 - `0`: behavior equivalent.

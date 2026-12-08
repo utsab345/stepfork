@@ -14,6 +14,15 @@
   <a href="https://utsab345.github.io/stepfork/"><img src="https://img.shields.io/badge/docs-MkDocs-blue" alt="Documentation"></a>
 </p>
 
+<p align="center">
+  <img src="assets/stepfork-demo.gif" alt="Stepfork records an order-agent bug, replays and diffs traces, then runs the same pytest regression before and after the fix" width="100%" style="max-width: 100%; height: auto">
+</p>
+
+The demo records buggy and corrected agent executions, inspects the buggy
+trace, replays its recorded tool result in frozen mode, compares the
+behavioral difference, and exports a pytest regression that fails against
+the bug and passes after the fix. It uses local fixtures and needs no API key.
+
 Stepfork is local-first behavioral regression testing for AI agents. Record
 instrumented tool and LLM calls, replay their saved responses, compare runs,
 and turn failures into pytest regression tests.
@@ -81,74 +90,11 @@ These are research prototypes and should not be confused with production-ready i
 
 ## Getting Started
 
-### Requirements and installation
-
-Stepfork supports Python 3.11, 3.12, and 3.13. Install it from PyPI:
-
-```bash
-pip install stepfork
-```
-
-Verify the installation and import path:
-
-```bash
-python -c "import stepfork; print('Stepfork installed successfully')"
-```
-
-The OpenAI and LangGraph adapters are optional extras:
-
-```bash
-pip install "stepfork[openai]"
-pip install "stepfork[langgraph]"
-```
-
-### Quick example
-
-Save this as `quickstart.py`. The offline example records a tool call and
-captures the run output in `failure.sftrace`:
-
-```python
-from stepfork import record, trace_tool
-
-
-@trace_tool
-def order_status(order_id: str) -> dict[str, str]:
-    return {"order_id": order_id, "status": "shipped"}
-
-
-def run_agent() -> dict[str, bool]:
-    order = order_status("ORD-1001")
-    return {"notify": order["status"] == "delivered"}  # Bug: should notify on shipment
-
-
-if __name__ == "__main__":
-    with record("order-agent", output="failure.sftrace") as session:
-        result = run_agent()
-        session.set_output(result)
-    print(result)
-```
-
-Run it from the directory containing `quickstart.py`, inspect and replay the
-trace, then export a regression test for the expected behavior:
-
-```bash
-python -m pip install pytest
-python quickstart.py
-stepfork inspect failure.sftrace
-stepfork replay failure.sftrace --entrypoint quickstart:run_agent --mode frozen
-printf '{"notify": true}\n' > expected.json
-stepfork export failure.sftrace \
-  --entrypoint quickstart:run_agent \
-  --expect-output expected.json \
-  --output test_order_regression.py
-```
-
-Change the condition in `run_agent` to check for `"shipped"`, then run
-`python -m pytest -q test_order_regression.py`. See the
-[five-minute getting started guide](docs/getting-started.md),
-[recording guide](docs/recording.md), and
-[pytest export guide](docs/pytest-export.md) for the complete workflow.
-See the [terminal demo](assets/stepfork-demo.gif).
+Follow the [five-minute offline quickstart](docs/getting-started.md) for the
+canonical installation, recording, frozen replay, diff, and pytest workflow.
+It uses a deterministic order-status fixture and distinguishes the recorded
+run from the separately supplied expected behavior. See
+[Integrations](docs/integrations.md) for optional framework adapters.
 
 ## How It Works
 
@@ -165,6 +111,8 @@ are not run again.
 ## Documentation
 
 - [Documentation site](https://utsab345.github.io/stepfork/)
+- [Offline quickstart example](examples/quickstart/README.md) and
+  [real-LLM case study](docs/real-llm-case-study.md)
 - [CLI reference](docs/cli.md)
 - [Integrations](docs/integrations.md) · [LangGraph](docs/langgraph.md) · [OpenAI](docs/openai.md)
 - [Behavioral baselines](docs/baselines.md) and the [runnable baseline example](docs/baseline-example.md)
@@ -221,7 +169,6 @@ leaks, integrity hashes are not signatures, and replay is not a sandbox. Review
 traces before sharing them. Adapter streaming calls are not supported, and
 coverage includes only observed instrumented calls. See the detailed
 [security notes](docs/security.md).
-
 
 
 ## Contributing

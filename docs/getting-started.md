@@ -91,6 +91,33 @@ The buggy output has `should_notify: false`. Frozen replay calls the recorded
 `should_notify` change and exits `1` because behavior changed; that is expected
 here, so run these lines separately instead of joining them with `&&`.
 
+The diff command reports the unchanged tool call and the changed final output:
+
+```text
+Stepfork Behavioral Diff
+
+Baseline:  failure.sftrace
+Candidate: fixed.sftrace
+
+tool: order_status
+  unchanged
+run: run
+  why: Changed run 'run' fields: output.should_notify.
+  output:
+    expected: false
+    actual:   true
+    at:       output.should_notify
+  run_status: unchanged
+Steps: 2 total (1 changed, 0 added, 0 removed, 0 reordered, 1 unchanged)
+Earliest divergence: step 2
+
+Result: BEHAVIOR CHANGED
+```
+
+Only the agent's decision changed: the tool returned the same shipped-order
+record, but the buggy run did not notify and the corrected run did. See
+[Behavioral Diff](diff.md) for what the report compares.
+
 ### 4. Export and run red-green regression tests
 
 ```bash
@@ -114,9 +141,12 @@ Expect the buggy test to exit `1` with a behavior mismatch and the fixed test to
 exit `0`. The first command is expected to fail, so keep the commands separate
 instead of joining them with `&&`.
 
-`expected.json` describes the corrected behavior you want to assert. The
-exported tests replay instrumented boundaries. Calls outside instrumented
-boundaries are ordinary Python and are not intercepted by frozen replay.
+`expected.json` is a separately supplied expectation for the corrected
+behavior; it is not inferred from the recorded trace. Review it before export.
+The trace is execution evidence, not an independently authored correctness
+specification. Exported tests replay instrumented boundaries. Calls outside
+instrumented boundaries are ordinary Python and are not intercepted by frozen
+replay.
 
 ## Extended workflow
 
