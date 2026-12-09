@@ -538,16 +538,16 @@ wheels = [
 
 [[package]]
 name = "stepfork"
-version = "0.1.0a6"
+version = "0.3.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "pydantic" },
     { name = "rich" },
     { name = "typer" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/7d/48/3226626bf7e86c6ac553644a762b383e522a6a136bad0cb45e2e9495dba7/stepfork-0.1.0a6.tar.gz", hash = "sha256:68ac571d74ff775fb3f32b8eab93a423fa4f6ad6a369e8423aee60345e9d17ed", size = 2620348, upload-time = "2026-10-10T02:43:41.321Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/ad/b8/f76b9968f179a5243a8ab8ec17fbe8efaf66467c8a5c4acab9788490c7fe/stepfork-0.3.0.tar.gz", hash = "sha256:036b02a4755d002b0be2259d7902590dc2cbfd7e3f7d8b782ba3b3ecf3cec2a4", size = 2539904, upload-time = "2026-11-29T05:55:53.061Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/15/dc/e96905af0ffc3195aa7daaaca70e46cdcc2a7e4a3ad530e95f6301a40beb/stepfork-0.1.0a6-py3-none-any.whl", hash = "sha256:61980a10fb824117f6145d940db4ca889c2470132d793bbed81b56b915550c42", size = 79371, upload-time = "2026-10-10T02:43:39.641Z" },
+    { url = "https://files.pythonhosted.org/packages/ad/57/ecaae4e43160a0f79cdb9df10d5fd47b87fa0329515df16f599f0295f6d3/stepfork-0.3.0-py3-none-any.whl", hash = "sha256:5a546c6fd6423098fa8b10ef8afa7114eb2ecbb8a46fa57b66500044a3a79e05", size = 150747, upload-time = "2026-11-29T05:55:51.499Z" },
 ]
 
 [package.optional-dependencies]
@@ -577,7 +577,7 @@ requires-dist = [
     { name = "google-auth", marker = "extra == 'vertex'", specifier = ">=2.30" },
     { name = "pytest", marker = "extra == 'test'", specifier = "==9.2.0" },
     { name = "requests", marker = "extra == 'vertex'", specifier = ">=2.31" },
-    { name = "stepfork", extras = ["openai"], specifier = "==0.1.0a6" },
+    { name = "stepfork", extras = ["openai"], specifier = "==0.3.0" },
 ]
 provides-extras = ["vertex", "test"]
 
