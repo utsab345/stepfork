@@ -1,0 +1,27 @@
+{
+  "calendar": {
+    "calendar_id": "team-core",
+    "timezone": "UTC",
+    "events": [
+      {
+        "event_id": "E1",
+        "start": "2026-12-12T09:00:00Z",
+        "end": "2026-12-12T10:00:00Z",
+        "title": "standup"
+      },
+      {
+        "event_id": "E2",
+        "start": "2026-12-12T13:00:00Z",
+        "end": "2026-12-12T14:00:00Z",
+        "title": "design review"
+      }
+    ]
+  },
+  "request": {
+    "request_id": "REQ-100",
+    "participant": "alex",
+    "start": "2026-12-12T09:30:00Z",
+    "end": "2026-12-12T10:00:00Z",
+    "title": "1:1"
+  }
+}

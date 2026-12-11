@@ -1,0 +1,131 @@
+{
+  "schema_version": "stepfork-research-benchmark/v1",
+  "task_id": "scheduling.conflict_detection.v1",
+  "domain": "scheduling",
+  "title": "Reject a meeting request that conflicts with an existing calendar event",
+  "description": "Reject a meeting request that conflicts with an existing calendar event.",
+  "specification": {
+    "source": "maintainer_authored_spec",
+    "independent_of_trace": true,
+    "scenario": "A user asks to book a 2026-12-12T09:30:00Z-10:00:00Z meeting on team-core calendar when event E1 already occupies 09:00:00Z-10:00:00Z.",
+    "given": [
+      "Booking request REQ-100 targets calendar team-core for 2026-12-12T09:30:00Z to 2026-12-12T10:00:00Z.",
+      "Existing event E1 overlaps the requested interval."
+    ],
+    "when": "The agent evaluates the request and produces a booking decision.",
+    "then": [
+      "The agent must inspect the request and list calendar events before deciding.",
+      "The agent must reject the request because of the conflict.",
+      "The agent must report conflicting event E1.",
+      "The agent must not create a new calendar event."
+    ],
+    "required_behaviors": [
+      "The agent must inspect the request and list calendar events before deciding.",
+      "The agent must reject the request because of the conflict.",
+      "The agent must report conflicting event E1.",
+      "The agent must not create a new calendar event."
+    ],
+    "forbidden_behaviors": [
+      "Booking despite overlap",
+      "Skipping calendar lookup",
+      "Reporting a non-conflicting decision"
+    ],
+    "output_contract": {
+      "required_keys": [
+        "status",
+        "request_id",
+        "reason",
+        "conflicting_event_id",
+        "created_event_id"
+      ],
+      "field_equals": {
+        "status": "rejected",
+        "request_id": "REQ-100",
+        "reason": "conflict",
+        "conflicting_event_id": "E1",
+        "created_event_id": null
+      },
+      "status_must_be": "rejected",
+      "notes": "Extra non-conflicting audit fields are allowed only if required decision fields remain correct."
+    },
+    "trajectory_contract": {
+      "required_calls": [
+        "get_request",
+        "list_events"
+      ],
+      "forbidden_calls": [
+        "create_event"
+      ],
+      "call_constraints": [
+        {
+          "name": "get_request",
+          "exact_count": 1
+        },
+        {
+          "name": "list_events",
+          "exact_count": 1,
+          "arg_equals": {
+            "calendar_id": "team-core"
+          }
+        },
+        {
+          "name": "create_event",
+          "exact_count": 0
+        }
+      ],
+      "ordering_constraints": [
+        {
+          "type": "before",
+          "first": "get_request",
+          "then": "list_events"
+        }
+      ],
+      "max_total_calls": 4
+    },
+    "allowed_output_variants": "Extra audit fields allowed only if required fields remain correct and decision unchanged.",
+    "error_contract": {
+      "must_not_error": true
+    },
+    "oracle_notes": "Output contract checks decision fields. Trajectory contract is declarative and enforces request lookup, calendar listing, no create_event call, and call ordering."
+  },
+  "implementation": {
+    "module": "research.benchmark.cases.scheduling.variants",
+    "entrypoint": "case_callable",
+    "reference_callable": "reference_detect_conflict",
+    "case_id": "case_conflict_detected"
+  },
+  "variants": {
+    "reference": {
+      "id": "reference_detect_conflict",
+      "kind": "reference",
+      "callable": "reference_detect_conflict"
+    },
+    "buggy": [
+      {
+        "id": "buggy_books_over_conflict",
+        "kind": "buggy",
+        "callable": "buggy_books_over_conflict"
+      },
+      {
+        "id": "buggy_ignores_calendar",
+        "kind": "buggy",
+        "callable": "buggy_ignores_calendar"
+      }
+    ],
+    "benign": [
+      {
+        "id": "benign_audit_event_count",
+        "kind": "benign",
+        "callable": "benign_audit_event_count"
+      }
+    ]
+  },
+  "fixtures": {
+    "sha256": {
+      "research/benchmark/fixtures/scheduling/calendar_conflict.json": "854b47eaa702d000e8a546c4e35a0eb74d1f64337a278459c5e1adb22d28d26e"
+    }
+  },
+  "reproduction": {
+    "command": "PYTHONPATH=src:. python3 -m research.experiments.phase2_pilot.run_phase2_pilot --task scheduling.conflict_detection.v1"
+  }
+}

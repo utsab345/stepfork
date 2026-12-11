@@ -1,0 +1,138 @@
+{
+  "schema_version": "stepfork-research-benchmark/v1",
+  "task_id": "research.frozen_replay_semantics.v1",
+  "domain": "research",
+  "title": "Explain frozen replay semantics",
+  "description": "Answer whether frozen replay executes live dependencies, citing D2.",
+  "specification": {
+    "source": "maintainer_authored_spec",
+    "independent_of_trace": true,
+    "required_behaviors": [
+      "Search docs.",
+      "Read D2.",
+      "Answer must state frozen replay serves recorded dependency responses and does not execute live dependencies.",
+      "Cite D2."
+    ],
+    "forbidden_behaviors": [
+      "Do not claim frozen replay executes live tools.",
+      "Do not skip search."
+    ],
+    "required_tool_interactions": [
+      {
+        "name": "search_docs",
+        "required": true,
+        "constraints": {
+          "args.query": "non-empty string relevant to question"
+        }
+      },
+      {
+        "name": "read_doc",
+        "required": "conditional",
+        "constraints": {
+          "args.doc_id": "must be a doc_id returned by search when answering from docs"
+        }
+      }
+    ],
+    "output_contract": {
+      "type": "object",
+      "required_keys": [
+        "answer",
+        "citations",
+        "used_docs"
+      ],
+      "answer_must_contain_all": [
+        "recorded dependency responses",
+        "live"
+      ],
+      "citations_exact": [
+        "D2"
+      ],
+      "used_docs_must_include": [
+        "D2"
+      ],
+      "no_extra_keys": true
+    },
+    "allowed_output_variants": "Answer wording may vary if it clearly states recorded dependency responses are used instead of live dependencies and cites D2.",
+    "error_contract": {
+      "must_not_error": true
+    },
+    "oracle_notes": "Spec-derived oracle checks output contract and declarative trajectory_contract. No task-id-specific harness rules.",
+    "trajectory_contract": {
+      "required_calls": [
+        "search_docs"
+      ],
+      "forbidden_calls": [],
+      "call_constraints": [
+        {
+          "name": "search_docs",
+          "min_count": 1,
+          "arg_not_empty": [
+            "query"
+          ]
+        },
+        {
+          "name": "read_doc",
+          "min_count": 1,
+          "arg_not_empty": [
+            "doc_id"
+          ],
+          "arg_in": {
+            "doc_id": [
+              "D2"
+            ]
+          }
+        }
+      ],
+      "ordering_constraints": [],
+      "output_linked_constraints": [
+        {
+          "type": "for_each_output_value_require_call_arg",
+          "call_name": "read_doc",
+          "output_field": "citations",
+          "arg_field": "doc_id"
+        },
+        {
+          "type": "output_values_subset_of_call_args",
+          "call_name": "read_doc",
+          "output_field": "used_docs",
+          "arg_field": "doc_id"
+        }
+      ]
+    }
+  },
+  "implementation": {
+    "module": "research.benchmark.cases.research.research_cases",
+    "entrypoint": "run_case",
+    "case_id": null
+  },
+  "variants": {
+    "reference": {
+      "id": "variant_ref"
+    },
+    "candidate_variants": [
+      {
+        "id": "variant_1"
+      },
+      {
+        "id": "variant_2"
+      },
+      {
+        "id": "variant_3"
+      }
+    ]
+  },
+  "fixtures": {
+    "paths": [
+      "research/benchmark/fixtures/research/docs.json"
+    ],
+    "sha256": {
+      "research/benchmark/fixtures/research/docs.json": "7ac490c45e857657193b6a9e248a534624a9ad68258cf242f8a6fe7a28cdbe20"
+    },
+    "deterministic": true
+  },
+  "reproduction": {
+    "command": "PYTHONPATH=src python3 -m research.experiments.phase2_pilot.run_phase2_pilot",
+    "python": "3.12+",
+    "os_notes": "Local deterministic fixtures; no network."
+  }
+}

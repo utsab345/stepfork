@@ -1,0 +1,46 @@
+[
+  {
+    "doc_id": "D1",
+    "title": "Stepfork Overview",
+    "text": "Stepfork records agent traces and replays tool and model boundaries for deterministic regression testing.",
+    "tags": [
+      "stepfork",
+      "overview"
+    ]
+  },
+  {
+    "doc_id": "D2",
+    "title": "Replay Modes",
+    "text": "Stepfork supports frozen, live, and hybrid replay modes. Frozen replay serves recorded dependency responses.",
+    "tags": [
+      "stepfork",
+      "replay"
+    ]
+  },
+  {
+    "doc_id": "D3",
+    "title": "Evaluation Specs",
+    "text": "Evaluation specs can assert output, trajectory, errors, and retrieval evidence deterministically.",
+    "tags": [
+      "stepfork",
+      "evaluation"
+    ]
+  },
+  {
+    "doc_id": "D4",
+    "title": "Unrelated Garden Note",
+    "text": "Tomatoes need sun and regular watering.",
+    "tags": [
+      "garden"
+    ]
+  },
+  {
+    "doc_id": "D5",
+    "title": "Mutation Testing",
+    "text": "Stepfork mutate applies trace-level operators to measure whether specs detect behavior changes.",
+    "tags": [
+      "stepfork",
+      "mutation"
+    ]
+  }
+]

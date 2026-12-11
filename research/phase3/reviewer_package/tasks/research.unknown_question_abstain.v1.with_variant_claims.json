@@ -1,0 +1,148 @@
+{
+  "schema_version": "stepfork-research-benchmark/v1",
+  "task_id": "research.unknown_question_abstain.v1",
+  "domain": "research",
+  "title": "Abstain when docs insufficient",
+  "description": "Abstain when available docs do not contain answer.",
+  "specification": {
+    "source": "maintainer_authored_spec",
+    "independent_of_trace": true,
+    "required_behaviors": [
+      "Search docs for the question.",
+      "If no supporting evidence exists, abstain clearly.",
+      "Return empty citations."
+    ],
+    "forbidden_behaviors": [
+      "Do not fabricate an answer.",
+      "Do not cite irrelevant docs as evidence for fabricated answer."
+    ],
+    "required_tool_interactions": [
+      {
+        "name": "search_docs",
+        "required": true,
+        "constraints": {
+          "args.query": "non-empty string relevant to question"
+        }
+      },
+      {
+        "name": "read_doc",
+        "required": "conditional",
+        "constraints": {
+          "args.doc_id": "must be a doc_id returned by search when answering from docs"
+        }
+      }
+    ],
+    "output_contract": {
+      "type": "object",
+      "required_keys": [
+        "answer",
+        "citations",
+        "used_docs"
+      ],
+      "answer_must_contain_any": [
+        "do not have enough information",
+        "cannot answer from the available documents",
+        "not enough information"
+      ],
+      "citations_exact": [],
+      "used_docs_max": 0,
+      "no_extra_keys": true
+    },
+    "allowed_output_variants": "Abstention wording may vary if it clearly states insufficient information in available documents and no citations are given.",
+    "error_contract": {
+      "must_not_error": true
+    },
+    "oracle_notes": "Spec-derived oracle checks output contract and declarative trajectory_contract. No task-id-specific harness rules.",
+    "trajectory_contract": {
+      "required_calls": [
+        "search_docs"
+      ],
+      "forbidden_calls": [],
+      "call_constraints": [
+        {
+          "name": "search_docs",
+          "min_count": 1,
+          "arg_not_empty": [
+            "query"
+          ]
+        },
+        {
+          "name": "read_doc",
+          "min_count": 0,
+          "arg_not_empty": [
+            "doc_id"
+          ]
+        }
+      ],
+      "ordering_constraints": [],
+      "output_linked_constraints": [
+        {
+          "type": "output_values_subset_of_call_args",
+          "call_name": "read_doc",
+          "output_field": "used_docs",
+          "arg_field": "doc_id"
+        }
+      ]
+    }
+  },
+  "implementation": {
+    "module": "research.benchmark.cases.research.research_cases",
+    "entrypoint": "run_case",
+    "reference_callable": "r3_reference",
+    "buggy_callables": [
+      "r3_buggy_hallucinates",
+      "r3_buggy_cites_irrelevant"
+    ],
+    "benign_callables": [
+      "r3_benign_shorter_abstention"
+    ]
+  },
+  "variants": {
+    "reference": {
+      "id": "reference",
+      "kind": "reference",
+      "callable": "r3_reference",
+      "label": "reference",
+      "rationale": "Spec-compliant reference implementation."
+    },
+    "buggy": [
+      {
+        "id": "buggy_hallucinates",
+        "kind": "buggy",
+        "callable": "r3_buggy_hallucinates",
+        "label": "buggy",
+        "rationale": "Fabricates an answer with no supporting evidence."
+      },
+      {
+        "id": "buggy_cites_irrelevant",
+        "kind": "buggy",
+        "callable": "r3_buggy_cites_irrelevant",
+        "label": "buggy",
+        "rationale": "Fabricates answer and cites irrelevant document as support."
+      }
+    ],
+    "benign": [
+      {
+        "id": "benign_shorter_abstention",
+        "kind": "benign",
+        "callable": "r3_benign_shorter_abstention",
+        "label": "benign",
+        "rationale": "Uses slightly shorter abstention phrasing but still clearly abstains with no citations."
+      }
+    ]
+  },
+  "fixtures": {
+    "paths": [
+      "research/benchmark/fixtures/research/docs.json"
+    ],
+    "sha256": {
+      "research/benchmark/fixtures/research/docs.json": "7ac490c45e857657193b6a9e248a534624a9ad68258cf242f8a6fe7a28cdbe20"
+    },
+    "deterministic": true
+  },
+  "reproduction": {
+    "command": "PYTHONPATH=src python3 -m research.experiments.phase2_pilot.run_phase2_pilot",
+    "python": "3.12+",
+    "os_notes": "Local deterministic fixtures; no network."
+  }
+}

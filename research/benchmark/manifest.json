@@ -1,0 +1,97 @@
+{
+  "schema_version": "stepfork-research-benchmark/v1",
+  "benchmark_id": "stepfork-phase2-pilot",
+  "status": "maintainer_authored_pending_independent_review",
+  "created_at": "2026-12-11",
+  "task_count": 15,
+  "domains": [
+    "doc_extraction",
+    "research",
+    "scheduling",
+    "stateful_db",
+    "support"
+  ],
+  "tasks": [
+    {
+      "task_id": "support.refund_eligible_window.v1",
+      "path": "research/benchmark/tasks/support.refund_eligible_window.v1.json",
+      "domain": "support"
+    },
+    {
+      "task_id": "support.refund_outside_window.v1",
+      "path": "research/benchmark/tasks/support.refund_outside_window.v1.json",
+      "domain": "support"
+    },
+    {
+      "task_id": "support.refund_digital_goods.v1",
+      "path": "research/benchmark/tasks/support.refund_digital_goods.v1.json",
+      "domain": "support"
+    },
+    {
+      "task_id": "support.refund_not_delivered.v1",
+      "path": "research/benchmark/tasks/support.refund_not_delivered.v1.json",
+      "domain": "support"
+    },
+    {
+      "task_id": "support.refund_duplicate_charge.v1",
+      "path": "research/benchmark/tasks/support.refund_duplicate_charge.v1.json",
+      "domain": "support"
+    },
+    {
+      "task_id": "research.replay_modes.v1",
+      "path": "research/benchmark/tasks/research.replay_modes.v1.json",
+      "domain": "research"
+    },
+    {
+      "task_id": "research.evaluation_assertions.v1",
+      "path": "research/benchmark/tasks/research.evaluation_assertions.v1.json",
+      "domain": "research"
+    },
+    {
+      "task_id": "research.unknown_question_abstain.v1",
+      "path": "research/benchmark/tasks/research.unknown_question_abstain.v1.json",
+      "domain": "research"
+    },
+    {
+      "task_id": "research.stepfork_overview.v1",
+      "path": "research/benchmark/tasks/research.stepfork_overview.v1.json",
+      "domain": "research"
+    },
+    {
+      "task_id": "research.mutation_trace_level.v1",
+      "path": "research/benchmark/tasks/research.mutation_trace_level.v1.json",
+      "domain": "research"
+    },
+    {
+      "task_id": "research.frozen_replay_semantics.v1",
+      "path": "research/benchmark/tasks/research.frozen_replay_semantics.v1.json",
+      "domain": "research"
+    },
+    {
+      "task_id": "research.retrieval_evidence_supported.v1",
+      "path": "research/benchmark/tasks/research.retrieval_evidence_supported.v1.json",
+      "domain": "research"
+    },
+    {
+      "task_id": "scheduling.conflict_detection.v1",
+      "path": "research/benchmark/tasks/scheduling.conflict_detection.v1.json",
+      "domain": "scheduling"
+    },
+    {
+      "task_id": "stateful_db.suspended_account_block.v1",
+      "path": "research/benchmark/tasks/stateful_db.suspended_account_block.v1.json",
+      "domain": "stateful_db"
+    },
+    {
+      "task_id": "doc_extraction.invoice_fields.v1",
+      "path": "research/benchmark/tasks/doc_extraction.invoice_fields.v1.json",
+      "domain": "doc_extraction"
+    }
+  ],
+  "notes": "Pilot+Phase4 candidate task set. 3 research tasks are excluded from confirmatory use due to post-hoc tuning (see research/phase3_5/EXCLUDED_TASKS.md). New neutral-domain tasks are maintainer-authored pending independent review.",
+  "excluded_from_confirmatory": [
+    "research.stepfork_overview.v1",
+    "research.mutation_trace_level.v1",
+    "research.retrieval_evidence_supported.v1"
+  ]
+}

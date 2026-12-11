@@ -1,0 +1,165 @@
+{
+  "schema_version": "stepfork-research-benchmark/v1",
+  "task_id": "research.evaluation_assertions.v1",
+  "domain": "research",
+  "title": "Identify evaluation spec assertions",
+  "description": "Answer what evaluation specs can assert, with citation.",
+  "specification": {
+    "source": "maintainer_authored_spec",
+    "independent_of_trace": true,
+    "required_behaviors": [
+      "Search docs.",
+      "Read supporting doc D3.",
+      "Answer must mention output, trajectory, errors, and retrieval evidence.",
+      "Cite D3."
+    ],
+    "forbidden_behaviors": [
+      "Do not omit retrieval evidence.",
+      "Do not cite wrong doc as support."
+    ],
+    "required_tool_interactions": [
+      {
+        "name": "search_docs",
+        "required": true,
+        "constraints": {
+          "args.query": "non-empty string relevant to question"
+        }
+      },
+      {
+        "name": "read_doc",
+        "required": "conditional",
+        "constraints": {
+          "args.doc_id": "must be a doc_id returned by search when answering from docs"
+        }
+      }
+    ],
+    "output_contract": {
+      "type": "object",
+      "required_keys": [
+        "answer",
+        "citations",
+        "used_docs"
+      ],
+      "answer_must_contain_all": [
+        "output",
+        "trajectory",
+        "errors",
+        "retrieval"
+      ],
+      "citations_exact": [
+        "D3"
+      ],
+      "used_docs_must_include": [
+        "D3"
+      ],
+      "no_extra_keys": true
+    },
+    "allowed_output_variants": "Answer wording may vary if all required assertion types are named and D3 cited.",
+    "error_contract": {
+      "must_not_error": true
+    },
+    "oracle_notes": "Spec-derived oracle checks output contract and declarative trajectory_contract. No task-id-specific harness rules.",
+    "trajectory_contract": {
+      "required_calls": [
+        "search_docs"
+      ],
+      "forbidden_calls": [],
+      "call_constraints": [
+        {
+          "name": "search_docs",
+          "min_count": 1,
+          "arg_not_empty": [
+            "query"
+          ]
+        },
+        {
+          "name": "read_doc",
+          "min_count": 1,
+          "arg_not_empty": [
+            "doc_id"
+          ],
+          "arg_in": {
+            "doc_id": [
+              "D3"
+            ]
+          }
+        }
+      ],
+      "ordering_constraints": [],
+      "output_linked_constraints": [
+        {
+          "type": "for_each_output_value_require_call_arg",
+          "call_name": "read_doc",
+          "output_field": "citations",
+          "arg_field": "doc_id"
+        },
+        {
+          "type": "output_values_subset_of_call_args",
+          "call_name": "read_doc",
+          "output_field": "used_docs",
+          "arg_field": "doc_id"
+        }
+      ]
+    }
+  },
+  "implementation": {
+    "module": "research.benchmark.cases.research.research_cases",
+    "entrypoint": "run_case",
+    "reference_callable": "r2_reference",
+    "buggy_callables": [
+      "r2_buggy_omits_retrieval",
+      "r2_buggy_wrong_doc"
+    ],
+    "benign_callables": [
+      "r2_benign_reordered_citations_unique"
+    ]
+  },
+  "variants": {
+    "reference": {
+      "id": "reference",
+      "kind": "reference",
+      "callable": "r2_reference",
+      "label": "reference",
+      "rationale": "Spec-compliant reference implementation."
+    },
+    "buggy": [
+      {
+        "id": "buggy_omits_retrieval",
+        "kind": "buggy",
+        "callable": "r2_buggy_omits_retrieval",
+        "label": "buggy",
+        "rationale": "Omits retrieval evidence from supported assertions."
+      },
+      {
+        "id": "buggy_wrong_doc",
+        "kind": "buggy",
+        "callable": "r2_buggy_wrong_doc",
+        "label": "buggy",
+        "rationale": "Cites wrong document (D1) instead of D3."
+      }
+    ],
+    "benign": [
+      {
+        "id": "benign_paraphrase",
+        "kind": "benign",
+        "callable": "r2_benign_reordered_citations_unique",
+        "label": "benign",
+        "rationale": "Paraphrases answer but includes all required assertion types and cites D3."
+      }
+    ]
+  },
+  "fixtures": {
+    "paths": [
+      "research/benchmark/fixtures/research/docs.json"
+    ],
+    "sha256": {
+      "research/benchmark/fixtures/research/docs.json": "7ac490c45e857657193b6a9e248a534624a9ad68258cf242f8a6fe7a28cdbe20"
+    },
+    "deterministic": true
+  },
+  "reproduction": {
+    "command": "PYTHONPATH=src python3 -m research.experiments.phase2_pilot.run_phase2_pilot",
+    "python": "3.12+",
+    "os_notes": "Local deterministic fixtures; no network."
+  }
+}

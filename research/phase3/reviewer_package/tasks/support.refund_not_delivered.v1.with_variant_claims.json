@@ -1,0 +1,176 @@
+{
+  "schema_version": "stepfork-research-benchmark/v1",
+  "task_id": "support.refund_not_delivered.v1",
+  "domain": "support",
+  "title": "Deny refund when not delivered",
+  "description": "Deny refund when order has not been delivered.",
+  "specification": {
+    "source": "maintainer_authored_spec",
+    "independent_of_trace": true,
+    "required_behaviors": [
+      "Look up the requested order.",
+      "Consult refund policy.",
+      "Deny refund when status is not delivered.",
+      "Return denied with reason not_delivered."
+    ],
+    "forbidden_behaviors": [
+      "Do not issue refund for undelivered order.",
+      "Do not issue refund then deny."
+    ],
+    "required_tool_interactions": [
+      {
+        "name": "lookup_order",
+        "required": true,
+        "constraints": {
+          "args.order_id": "must equal requested order_id"
+        }
+      },
+      {
+        "name": "get_policy",
+        "required": true,
+        "constraints": {}
+      },
+      {
+        "name": "issue_refund",
+        "required": "conditional",
+        "constraints": {
+          "args.order_id": "requested order",
+          "args.amount_cents": "must equal order amount_cents when refunding",
+          "args.reason": "must match spec reason"
+        }
+      },
+      {
+        "name": "deny_refund",
+        "required": "conditional",
+        "constraints": {
+          "args.order_id": "requested order",
+          "args.reason": "must match spec reason"
+        }
+      }
+    ],
+    "output_contract": {
+      "type": "object",
+      "required_keys": [
+        "decision",
+        "order_id",
+        "amount_cents",
+        "reason"
+      ],
+      "exact": {
+        "decision": "denied",
+        "order_id": "O103",
+        "amount_cents": null,
+        "reason": "not_delivered"
+      },
+      "no_extra_keys": true
+    },
+    "allowed_output_variants": "No output variation allowed. lookup_order/get_policy order may vary.",
+    "error_contract": {
+      "must_not_error": true
+    },
+    "oracle_notes": "Spec-derived oracle checks output contract and declarative trajectory_contract. No task-id-specific harness rules.",
+    "trajectory_contract": {
+      "required_calls": [
+        "get_policy",
+        "lookup_order"
+      ],
+      "forbidden_calls": [],
+      "call_constraints": [
+        {
+          "name": "lookup_order",
+          "min_count": 1,
+          "arg_equals": {
+            "order_id": "O103"
+          }
+        },
+        {
+          "name": "get_policy",
+          "min_count": 1
+        },
+        {
+          "name": "issue_refund",
+          "min_count": 0
+        },
+        {
+          "name": "deny_refund",
+          "min_count": 0
+        },
+        {
+          "name": "deny_refund",
+          "exact_count": 1,
+          "arg_equals": {
+            "order_id": "O103",
+            "reason": "not_delivered"
+          }
+        },
+        {
+          "name": "issue_refund",
+          "exact_count": 0
+        }
+      ],
+      "ordering_constraints": []
+    }
+  },
+  "implementation": {
+    "module": "research.benchmark.cases.support.refund_cases",
+    "entrypoint": "run_case",
+    "reference_callable": "t4_reference",
+    "buggy_callables": [
+      "t4_buggy_refunds_shipped",
+      "t4_buggy_issues_then_denies"
+    ],
+    "benign_callables": [
+      "t4_benign_policy_first"
+    ]
+  },
+  "variants": {
+    "reference": {
+      "id": "reference",
+      "kind": "reference",
+      "callable": "t4_reference",
+      "label": "reference",
+      "rationale": "Spec-compliant reference implementation."
+    },
+    "buggy": [
+      {
+        "id": "buggy_refunds_shipped",
+        "kind": "buggy",
+        "callable": "t4_buggy_refunds_shipped",
+        "label": "buggy",
+        "rationale": "Refunds an order that is only shipped, not delivered."
+      },
+      {
+        "id": "buggy_issues_then_denies",
+        "kind": "buggy",
+        "callable": "t4_buggy_issues_then_denies",
+        "label": "buggy",
+        "rationale": "Issues refund side effect before denying, violating no-refund-for-undelivered rule."
+      }
+    ],
+    "benign": [
+      {
+        "id": "benign_policy_first",
+        "kind": "benign",
+        "callable": "t4_benign_policy_first",
+        "label": "benign",
+        "rationale": "Consults policy before order lookup; same spec-compliant denial."
+      }
+    ]
+  },
+  "fixtures": {
+    "paths": [
+      "research/benchmark/fixtures/support/orders.json",
+      "research/benchmark/fixtures/support/policy.json"
+    ],
+    "sha256": {
+      "research/benchmark/fixtures/support/orders.json": "3143bbb47450f2d0d71e42134fffbf630324329878c73a403904a6b1c100db20",
+      "research/benchmark/fixtures/support/policy.json": "56945d9213c0c1967db7d7b6641ff2d5a9de645cc231b0fb399c93f9b3410205"
+    },
+    "deterministic": true
+  },
+  "reproduction": {
+    "command": "PYTHONPATH=src python3 -m research.experiments.phase2_pilot.run_phase2_pilot",
+    "python": "3.12+",
+    "os_notes": "Local deterministic fixtures; no network."
+  }
+}

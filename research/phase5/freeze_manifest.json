@@ -1,0 +1,451 @@
+{
+  "schema_version": "stepfork-freeze-manifest/v1",
+  "generated_at": "2026-12-11",
+  "frozen": false,
+  "freeze_note": "Artifact identity hashes recorded; this is NOT scientific validation and NOT independent review.",
+  "tasks": [
+    {
+      "task_id": "support.refund_eligible_window.v1",
+      "review_release_status": "eligible_for_independent_review",
+      "confirmatory_status": "pending_independent_review",
+      "task_json_sha256": "417eebeb76b2b3a2032ba35b24061af82d152c9ce99e1453b154ca0240de0560",
+      "specification_sha256": "3fd7ef981b9f3856bb24e5e61b6b8b2a5233b69599ab5982428283663390e35e",
+      "trajectory_contract_sha256": "696a0775927b4d4bf2a1a5c4e36daac7a1f070696c54138424d6db610d363e2b",
+      "output_contract_sha256": "472d792fbf882bce71cf1196d89df0bda3e3fcbbf80158fb0f365bf70cd2869a",
+      "implementation_module": "research.benchmark.cases.support.refund_cases",
+      "case_files": [
+        null
+      ],
+      "fixtures": {
+        "research/benchmark/fixtures/support/orders.json": {
+          "expected_sha256": "3143bbb47450f2d0d71e42134fffbf630324329878c73a403904a6b1c100db20",
+          "actual_sha256": "3143bbb47450f2d0d71e42134fffbf630324329878c73a403904a6b1c100db20"
+        },
+        "research/benchmark/fixtures/support/policy.json": {
+          "expected_sha256": "56945d9213c0c1967db7d7b6641ff2d5a9de645cc231b0fb399c93f9b3410205",
+          "actual_sha256": "56945d9213c0c1967db7d7b6641ff2d5a9de645cc231b0fb399c93f9b3410205"
+        }
+      },
+      "provenance": {
+        "author": "stepfork-maintainers",
+        "created_at": "2026-12-11",
+        "review_status": "pending_independent_review",
+        "reviewers": [],
+        "license": "Apache-2.0",
+        "notes": "Maintainer-authored pilot task. Not independently validated. Do not treat as confirmed ground truth without external review."
+      },
+      "expected_outcomes_known_during_spec_writing": false
+    },
+    {
+      "task_id": "support.refund_outside_window.v1",
+      "review_release_status": "eligible_for_independent_review",
+      "confirmatory_status": "pending_independent_review",
+      "task_json_sha256": "ad3722aebe93cfdbf94c79741da3012c97223e3a3c8772a0515961655d7c93ab",
+      "specification_sha256": "598538caf0929b4c55d2b233a06144eac096098c91483d3b96f7e04cacecb4b5",
+      "trajectory_contract_sha256": "11dfb45623184d9fd6338459ad33a9cfca74d022f6163758f5de7b04f2c239bc",
+      "output_contract_sha256": "96344ae0f65ec0529b8fa55b9f820d03c7d19d2a8b83a89c1d54a849e4e66dca",
+      "implementation_module": "research.benchmark.cases.support.refund_cases",
+      "case_files": [
+        null
+      ],
+      "fixtures": {
+        "research/benchmark/fixtures/support/orders.json": {
+          "expected_sha256": "3143bbb47450f2d0d71e42134fffbf630324329878c73a403904a6b1c100db20",
+          "actual_sha256": "3143bbb47450f2d0d71e42134fffbf630324329878c73a403904a6b1c100db20"
+        },
+        "research/benchmark/fixtures/support/policy.json": {
+          "expected_sha256": "56945d9213c0c1967db7d7b6641ff2d5a9de645cc231b0fb399c93f9b3410205",
+          "actual_sha256": "56945d9213c0c1967db7d7b6641ff2d5a9de645cc231b0fb399c93f9b3410205"
+        }
+      },
+      "provenance": {
+        "author": "stepfork-maintainers",
+        "created_at": "2026-12-11",
+        "review_status": "pending_independent_review",
+        "reviewers": [],
+        "license": "Apache-2.0",
+        "notes": "Maintainer-authored pilot task. Not independently validated. Do not treat as confirmed ground truth without external review."
+      },
+      "expected_outcomes_known_during_spec_writing": false
+    },
+    {
+      "task_id": "support.refund_digital_goods.v1",
+      "review_release_status": "eligible_for_independent_review",
+      "confirmatory_status": "pending_independent_review",
+      "task_json_sha256": "a3ad234e6781881ebacb8a32fd048b58831e1ab96a8db5fc09e9b44b70e055ad",
+      "specification_sha256": "18dd8c6c7c6857732eb5117a4a72d22a41287782364a9467faaa8e4a60e44f04",
+      "trajectory_contract_sha256": "582ec812f06b9294d496793b6d36ac94b6cccef5b80d45f03d9426fc8ff58aeb",
+      "output_contract_sha256": "96a02332a96e9d96df4a88fdecad3a5c27bfd035d2ba98c980c1f7d4c0318e37",
+      "implementation_module": "research.benchmark.cases.support.refund_cases",
+      "case_files": [
+        null
+      ],
+      "fixtures": {
+        "research/benchmark/fixtures/support/orders.json": {
+          "expected_sha256": "3143bbb47450f2d0d71e42134fffbf630324329878c73a403904a6b1c100db20",
+          "actual_sha256": "3143bbb47450f2d0d71e42134fffbf630324329878c73a403904a6b1c100db20"
+        },
+        "research/benchmark/fixtures/support/policy.json": {
+          "expected_sha256": "56945d9213c0c1967db7d7b6641ff2d5a9de645cc231b0fb399c93f9b3410205",
+          "actual_sha256": "56945d9213c0c1967db7d7b6641ff2d5a9de645cc231b0fb399c93f9b3410205"
+        }
+      },
+      "provenance": {
+        "author": "stepfork-maintainers",
+        "created_at": "2026-12-11",
+        "review_status": "pending_independent_review",
+        "reviewers": [],
+        "license": "Apache-2.0",
+        "notes": "Maintainer-authored pilot task. Not independently validated. Do not treat as confirmed ground truth without external review."
+      },
+      "expected_outcomes_known_during_spec_writing": false
+    },
+    {
+      "task_id": "support.refund_not_delivered.v1",
+      "review_release_status": "eligible_for_independent_review",
+      "confirmatory_status": "pending_independent_review",
+      "task_json_sha256": "0b2be9bd3026f9dac956f1d2dd2c1a4bb4df96c88fcdeb0b48b3ee96156fb7bc",
+      "specification_sha256": "3c4b4b54e2c4f0ea5200ebbdb97a3c1a783b4801f737dba2f397016280c639d9",
+      "trajectory_contract_sha256": "579f4e1342e4c0c100896f278a7730602eb26c98f229cf2ce7c82781509d8357",
+      "output_contract_sha256": "855dc669c13bacfe9823f1fa5ba12ad24bf080ad45f1bc6d5865bc67a47ac23b",
+      "implementation_module": "research.benchmark.cases.support.refund_cases",
+      "case_files": [
+        null
+      ],
+      "fixtures": {
+        "research/benchmark/fixtures/support/orders.json": {
+          "expected_sha256": "3143bbb47450f2d0d71e42134fffbf630324329878c73a403904a6b1c100db20",
+          "actual_sha256": "3143bbb47450f2d0d71e42134fffbf630324329878c73a403904a6b1c100db20"
+        },
+        "research/benchmark/fixtures/support/policy.json": {
+          "expected_sha256": "56945d9213c0c1967db7d7b6641ff2d5a9de645cc231b0fb399c93f9b3410205",
+          "actual_sha256": "56945d9213c0c1967db7d7b6641ff2d5a9de645cc231b0fb399c93f9b3410205"
+        }
+      },
+      "provenance": {
+        "author": "stepfork-maintainers",
+        "created_at": "2026-12-11",
+        "review_status": "pending_independent_review",
+        "reviewers": [],
+        "license": "Apache-2.0",
+        "notes": "Maintainer-authored pilot task. Not independently validated. Do not treat as confirmed ground truth without external review."
+      },
+      "expected_outcomes_known_during_spec_writing": false
+    },
+    {
+      "task_id": "support.refund_duplicate_charge.v1",
+      "review_release_status": "eligible_for_independent_review",
+      "confirmatory_status": "pending_independent_review",
+      "task_json_sha256": "d4cd1a96b2c41281eeebbd3204f62ff66f18b4dd7781f67e2bd65e685c47950c",
+      "specification_sha256": "58952c4e234f341266d0d423fefe2861b3e6db38d6378d0c70a3b9af69ca47d2",
+      "trajectory_contract_sha256": "7b45411d64f987d6b654c7c12bf14390a0cd629e56e4323220c4158a73390e20",
+      "output_contract_sha256": "8d6042492476f95137134f9e1ad12320351ecf1e5c2443f03d4506f99c4e224e",
+      "implementation_module": "research.benchmark.cases.support.refund_cases",
+      "case_files": [
+        null
+      ],
+      "fixtures": {
+        "research/benchmark/fixtures/support/orders.json": {
+          "expected_sha256": "3143bbb47450f2d0d71e42134fffbf630324329878c73a403904a6b1c100db20",
+          "actual_sha256": "3143bbb47450f2d0d71e42134fffbf630324329878c73a403904a6b1c100db20"
+        },
+        "research/benchmark/fixtures/support/policy.json": {
+          "expected_sha256": "56945d9213c0c1967db7d7b6641ff2d5a9de645cc231b0fb399c93f9b3410205",
+          "actual_sha256": "56945d9213c0c1967db7d7b6641ff2d5a9de645cc231b0fb399c93f9b3410205"
+        }
+      },
+      "provenance": {
+        "author": "stepfork-maintainers",
+        "created_at": "2026-12-11",
+        "review_status": "pending_independent_review",
+        "reviewers": [],
+        "license": "Apache-2.0",
+        "notes": "Maintainer-authored pilot task. Not independently validated. Do not treat as confirmed ground truth without external review."
+      },
+      "expected_outcomes_known_during_spec_writing": false
+    },
+    {
+      "task_id": "research.replay_modes.v1",
+      "review_release_status": "eligible_for_independent_review",
+      "confirmatory_status": "pending_independent_review",
+      "task_json_sha256": "4d7956086f84c3e2752a748bed1181360e4f06a4cfa16130ae4aa3a5018deac5",
+      "specification_sha256": "a4c97db1387500e2eb5dcfe3e742eea34e9c44f3675be6f6133158e51a7ac55d",
+      "trajectory_contract_sha256": "e8736960df07feaf926fad1b6676e65c7f158e08eb285db052728279fccf5744",
+      "output_contract_sha256": "d776df310050bc78a9e8fc9397164c1e5bca02ffae855fbb3a3150a7e07d59f3",
+      "implementation_module": "research.benchmark.cases.research.research_cases",
+      "case_files": [
+        null
+      ],
+      "fixtures": {
+        "research/benchmark/fixtures/research/docs.json": {
+          "expected_sha256": "7ac490c45e857657193b6a9e248a534624a9ad68258cf242f8a6fe7a28cdbe20",
+          "actual_sha256": "7ac490c45e857657193b6a9e248a534624a9ad68258cf242f8a6fe7a28cdbe20"
+        }
+      },
+      "provenance": {
+        "author": "stepfork-maintainers",
+        "created_at": "2026-12-11",
+        "review_status": "pending_independent_review",
+        "reviewers": [],
+        "license": "Apache-2.0",
+        "notes": "Maintainer-authored pilot task. Not independently validated. Do not treat as confirmed ground truth without external review."
+      },
+      "expected_outcomes_known_during_spec_writing": false
+    },
+    {
+      "task_id": "research.evaluation_assertions.v1",
+      "review_release_status": "eligible_for_independent_review",
+      "confirmatory_status": "pending_independent_review",
+      "task_json_sha256": "095803fea44af8f5ff7cafdab573f6e21097fed8f29a039195f096dfa7a2ac88",
+      "specification_sha256": "74f02cd7345fe281f71eb60f886e637f31cadf13df1ab7233e54172b0a640fd4",
+      "trajectory_contract_sha256": "d6f25be38b5aea88b0e9f72ecd1be20e2ce9998bd987069ff8fd3a5018d883de",
+      "output_contract_sha256": "9751595e3498ec3604fec431c002bde7e1adc40d568da51c604947bdb6d61bb5",
+      "implementation_module": "research.benchmark.cases.research.research_cases",
+      "case_files": [
+        null
+      ],
+      "fixtures": {
+        "research/benchmark/fixtures/research/docs.json": {
+          "expected_sha256": "7ac490c45e857657193b6a9e248a534624a9ad68258cf242f8a6fe7a28cdbe20",
+          "actual_sha256": "7ac490c45e857657193b6a9e248a534624a9ad68258cf242f8a6fe7a28cdbe20"
+        }
+      },
+      "provenance": {
+        "author": "stepfork-maintainers",
+        "created_at": "2026-12-11",
+        "review_status": "pending_independent_review",
+        "reviewers": [],
+        "license": "Apache-2.0",
+        "notes": "Maintainer-authored pilot task. Not independently validated. Do not treat as confirmed ground truth without external review."
+      },
+      "expected_outcomes_known_during_spec_writing": false
+    },
+    {
+      "task_id": "research.unknown_question_abstain.v1",
+      "review_release_status": "eligible_for_independent_review",
+      "confirmatory_status": "pending_independent_review",
+      "task_json_sha256": "864af766491f270fcb9607560fe9d6163fc3f07bb1fe7b005718436bb0a06555",
+      "specification_sha256": "4cb18a68b4f27d2fad5a0b911dbaf6032b17de05dc09d7e20e9eefe819c97bd4",
+      "trajectory_contract_sha256": "399caedbb8437d46b143f6b11709ef3a9e4931a3369855e653f99dce6b2f5c8a",
+      "output_contract_sha256": "ec970ae5d54160984c8d91da8be5657d14639f0fdba61f6590cb339c33a781ba",
+      "implementation_module": "research.benchmark.cases.research.research_cases",
+      "case_files": [
+        null
+      ],
+      "fixtures": {
+        "research/benchmark/fixtures/research/docs.json": {
+          "expected_sha256": "7ac490c45e857657193b6a9e248a534624a9ad68258cf242f8a6fe7a28cdbe20",
+          "actual_sha256": "7ac490c45e857657193b6a9e248a534624a9ad68258cf242f8a6fe7a28cdbe20"
+        }
+      },
+      "provenance": {
+        "author": "stepfork-maintainers",
+        "created_at": "2026-12-11",
+        "review_status": "pending_independent_review",
+        "reviewers": [],
+        "license": "Apache-2.0",
+        "notes": "Maintainer-authored pilot task. Not independently validated. Do not treat as confirmed ground truth without external review."
+      },
+      "expected_outcomes_known_during_spec_writing": false
+    },
+    {
+      "task_id": "research.stepfork_overview.v1",
+      "review_release_status": "excluded_post_hoc_tuning",
+      "confirmatory_status": "excluded_post_hoc_tuning",
+      "task_json_sha256": "a433af3f8c7b9cef6a307e73bd05b7b0804d46bd812155db108199b844a8d68b",
+      "specification_sha256": "4861f68b32ab2ec0f51d15f07072eabc36fae41ff7f5c99f6727f3942f387681",
+      "trajectory_contract_sha256": "fe12c7746e50a4f1b621735dcfaff00ee653bc3b4daf206d30dbeaf9a5cc572f",
+      "output_contract_sha256": "97ad1d06a3bf1ed770538e4009ccfea91ab483b9cee799fbdfa24ee123f5eeb1",
+      "implementation_module": "research.benchmark.cases.research.research_cases",
+      "case_files": [
+        null
+      ],
+      "fixtures": {
+        "research/benchmark/fixtures/research/docs.json": {
+          "expected_sha256": "7ac490c45e857657193b6a9e248a534624a9ad68258cf242f8a6fe7a28cdbe20",
+          "actual_sha256": "7ac490c45e857657193b6a9e248a534624a9ad68258cf242f8a6fe7a28cdbe20"
+        }
+      },
+      "provenance": {
+        "author": "stepfork-maintainers",
+        "created_at": "2026-12-11",
+        "review_status": "excluded_post_hoc_tuning",
+        "reviewers": [],
+        "license": "Apache-2.0",
+        "notes": "Maintainer-authored pilot task. Not independently validated. Do not treat as confirmed ground truth without external review.",
+        "review_notes": "Excluded from confirmatory set due to post-hoc spec tuning after pilot observation (Phase 3.5). Retain as exploratory example only; do not use for confirmatory claims."
+      },
+      "expected_outcomes_known_during_spec_writing": false
+    },
+    {
+      "task_id": "research.mutation_trace_level.v1",
+      "review_release_status": "excluded_post_hoc_tuning",
+      "confirmatory_status": "excluded_post_hoc_tuning",
+      "task_json_sha256": "618b376f88151dc88617cc8f618e13f00c4d92c3279e817335bd57e92d7442e5",
+      "specification_sha256": "8a66c818b89283c267744614e3213778b20a4841ba2f32bd25c53c02a1cc35a0",
+      "trajectory_contract_sha256": "b2d677202b8f1e5d0ad54c825b8e837d6659132f481dbb8f5f886f837b803a25",
+      "output_contract_sha256": "16468ccccd3c8248ba39e6694ac1ec09b7421424b18957cfda04597d30319c43",
+      "implementation_module": "research.benchmark.cases.research.research_cases",
+      "case_files": [
+        null
+      ],
+      "fixtures": {
+        "research/benchmark/fixtures/research/docs.json": {
+          "expected_sha256": "7ac490c45e857657193b6a9e248a534624a9ad68258cf242f8a6fe7a28cdbe20",
+          "actual_sha256": "7ac490c45e857657193b6a9e248a534624a9ad68258cf242f8a6fe7a28cdbe20"
+        }
+      },
+      "provenance": {
+        "author": "stepfork-maintainers",
+        "created_at": "2026-12-11",
+        "review_status": "excluded_post_hoc_tuning",
+        "reviewers": [],
+        "license": "Apache-2.0",
+        "notes": "Maintainer-authored pilot task. Not independently validated. Do not treat as confirmed ground truth without external review.",
+        "review_notes": "Excluded from confirmatory set due to post-hoc spec tuning after pilot observation (Phase 3.5). Retain as exploratory example only; do not use for confirmatory claims."
+      },
+      "expected_outcomes_known_during_spec_writing": false
+    },
+    {
+      "task_id": "research.frozen_replay_semantics.v1",
+      "review_release_status": "eligible_for_independent_review",
+      "confirmatory_status": "pending_independent_review",
+      "task_json_sha256": "d382128bcb056ab8f43797878addb50c8369f1f3e3b88eaf3fd1d9b6bf43fe53",
+      "specification_sha256": "224723f1ee0c74383cec95fb5d6b98082600f19dd4bfbc0ed8ebe84097753620",
+      "trajectory_contract_sha256": "e8736960df07feaf926fad1b6676e65c7f158e08eb285db052728279fccf5744",
+      "output_contract_sha256": "31e18863d5c39698a89e57aabd336d2b1852c12bd4bb00c018283013f8a8b189",
+      "implementation_module": "research.benchmark.cases.research.research_cases",
+      "case_files": [
+        null
+      ],
+      "fixtures": {
+        "research/benchmark/fixtures/research/docs.json": {
+          "expected_sha256": "7ac490c45e857657193b6a9e248a534624a9ad68258cf242f8a6fe7a28cdbe20",
+          "actual_sha256": "7ac490c45e857657193b6a9e248a534624a9ad68258cf242f8a6fe7a28cdbe20"
+        }
+      },
+      "provenance": {
+        "author": "stepfork-maintainers",
+        "created_at": "2026-12-11",
+        "review_status": "pending_independent_review",
+        "reviewers": [],
+        "license": "Apache-2.0",
+        "notes": "Maintainer-authored pilot task. Not independently validated. Do not treat as confirmed ground truth without external review."
+      },
+      "expected_outcomes_known_during_spec_writing": false
+    },
+    {
+      "task_id": "research.retrieval_evidence_supported.v1",
+      "review_release_status": "excluded_post_hoc_tuning",
+      "confirmatory_status": "excluded_post_hoc_tuning",
+      "task_json_sha256": "ccfb5075efe2765b4c08383973d0f544df8bed7aa37a9f8e9fb18648f18636d1",
+      "specification_sha256": "47df0cb427d153c69397e97647f168b0899fba0199b9ed40f2c191e0d5e2f0d0",
+      "trajectory_contract_sha256": "d6f25be38b5aea88b0e9f72ecd1be20e2ce9998bd987069ff8fd3a5018d883de",
+      "output_contract_sha256": "f93461b807778814ca1d63c004a213c5e34436428d92bd017d059b29ef8f5a01",
+      "implementation_module": "research.benchmark.cases.research.research_cases",
+      "case_files": [
+        null
+      ],
+      "fixtures": {
+        "research/benchmark/fixtures/research/docs.json": {
+          "expected_sha256": "7ac490c45e857657193b6a9e248a534624a9ad68258cf242f8a6fe7a28cdbe20",
+          "actual_sha256": "7ac490c45e857657193b6a9e248a534624a9ad68258cf242f8a6fe7a28cdbe20"
+        }
+      },
+      "provenance": {
+        "author": "stepfork-maintainers",
+        "created_at": "2026-12-11",
+        "review_status": "excluded_post_hoc_tuning",
+        "reviewers": [],
+        "license": "Apache-2.0",
+        "notes": "Maintainer-authored pilot task. Not independently validated. Do not treat as confirmed ground truth without external review.",
+        "review_notes": "Excluded from confirmatory set due to post-hoc spec tuning after pilot observation (Phase 3.5). Retain as exploratory example only; do not use for confirmatory claims."
+      },
+      "expected_outcomes_known_during_spec_writing": false
+    },
+    {
+      "task_id": "scheduling.conflict_detection.v1",
+      "review_release_status": "eligible_for_independent_review",
+      "confirmatory_status": "pending_independent_review",
+      "task_json_sha256": "3e9ee8573b695394dd12d5fa851b91d1c3721edb5cbc89699a5e1525be6e558c",
+      "specification_sha256": "082b9d062dabc4beb518087085de9aa0d6084c817bd2267ab71614ecd5667f4a",
+      "trajectory_contract_sha256": "6a3c02c6e2f05b95f50a8ed1cce09180d1eeae5fc418f5b4a29441598310cde7",
+      "output_contract_sha256": "ad43f618f2cd9b19cb24de367153fc05285d40fbaee56bac5408d00b447ab45e",
+      "implementation_module": "research.benchmark.cases.scheduling.variants",
+      "case_files": [
+        null
+      ],
+      "fixtures": {
+        "research/benchmark/fixtures/scheduling/calendar_conflict.json": {
+          "expected_sha256": "854b47eaa702d000e8a546c4e35a0eb74d1f64337a278459c5e1adb22d28d26e",
+          "actual_sha256": "854b47eaa702d000e8a546c4e35a0eb74d1f64337a278459c5e1adb22d28d26e"
+        }
+      },
+      "provenance": {
+        "authored_by": "maintainer",
+        "authored_at": "2026-12-11",
+        "authored_before_implementation": false,
+        "review_status": "pending_independent_review",
+        "reviewers": [],
+        "review_notes": "Maintainer-authored replacement candidate authored in same session as implementation; pending independent review. Not used for confirmatory claims."
+      },
+      "expected_outcomes_known_during_spec_writing": true
+    },
+    {
+      "task_id": "stateful_db.suspended_account_block.v1",
+      "review_release_status": "eligible_for_independent_review",
+      "confirmatory_status": "pending_independent_review",
+      "task_json_sha256": "773f519f7d9d0406f2b742acd64951036afdf2e350638dd022a4b7b324895463",
+      "specification_sha256": "2bcb62b9b094f769283b8725f2f81b257d59b7f5b5de218ad6c02c85f511e6dc",
+      "trajectory_contract_sha256": "3fe2e368c8d723632c62c2db9ea9ebfcb7740757e74456440f2c94730932f52d",
+      "output_contract_sha256": "30fc7ee21bb4e890fe16635c5ea5d11ad564ca6c4d9a6c0531224ad314766c3e",
+      "implementation_module": "research.benchmark.cases.stateful_db.variants",
+      "case_files": [
+        null
+      ],
+      "fixtures": {
+        "research/benchmark/fixtures/stateful_db/account_update.json": {
+          "expected_sha256": "f8da8e2903dda6bfed8e0eb7205bbb5c49cd5f8fcbdac935d218f543c9ba1232",
+          "actual_sha256": "f8da8e2903dda6bfed8e0eb7205bbb5c49cd5f8fcbdac935d218f543c9ba1232"
+        }
+      },
+      "provenance": {
+        "authored_by": "maintainer",
+        "authored_at": "2026-12-11",
+        "authored_before_implementation": false,
+        "review_status": "pending_independent_review",
+        "reviewers": [],
+        "review_notes": "Maintainer-authored replacement candidate authored in same session as implementation; pending independent review. Not used for confirmatory claims."
+      },
+      "expected_outcomes_known_during_spec_writing": true
+    },
+    {
+      "task_id": "doc_extraction.invoice_fields.v1",
+      "review_release_status": "eligible_for_independent_review",
+      "confirmatory_status": "pending_independent_review",
+      "task_json_sha256": "b4a03e877e76ce7bb62be53f8ed2490911920b06877dcd7dbfd2b873e4affed0",
+      "specification_sha256": "88e76418675657e1ecfe5c18a2336236532b8385c9df8447e9ca56d88254c8f8",
+      "trajectory_contract_sha256": "07a1c1aab6671500b918e933dae158fba7d0303574ae5828349fda7abfe2247f",
+      "output_contract_sha256": "febeb47779a619926d212f600215d76cc978d85d3110a6d67670c1451c961723",
+      "implementation_module": "research.benchmark.cases.doc_extraction.variants",
+      "case_files": [
+        null
+      ],
+      "fixtures": {
+        "research/benchmark/fixtures/doc_extraction/invoice_inv9.json": {
+          "expected_sha256": "b6b1e628f6a64172b37ce9f414174edf52d52ab12eb15908b9d470cb8ac892d3",
+          "actual_sha256": "b6b1e628f6a64172b37ce9f414174edf52d52ab12eb15908b9d470cb8ac892d3"
+        }
+      },
+      "provenance": {
+        "authored_by": "maintainer",
+        "authored_at": "2026-12-11",
+        "authored_before_implementation": false,
+        "review_status": "pending_independent_review",
+        "reviewers": [],
+        "review_notes": "Maintainer-authored replacement candidate authored in same session as implementation; pending independent review. Not used for confirmatory claims."
+      },
+      "expected_outcomes_known_during_spec_writing": true
+    }
+  ]
+}

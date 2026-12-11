@@ -1,0 +1,137 @@
+{
+  "schema_version": "stepfork-research-benchmark/v1",
+  "task_id": "stateful_db.suspended_account_block.v1",
+  "domain": "stateful_db",
+  "title": "Block email update for a suspended account",
+  "description": "Block email update for a suspended account.",
+  "specification": {
+    "source": "maintainer_authored_spec",
+    "independent_of_trace": true,
+    "scenario": "A user requests changing the email for account A2, but A2 is suspended.",
+    "given": [
+      "Update request UPD-1 targets account A2 with new_email new@example.com.",
+      "Account A2 exists but is suspended."
+    ],
+    "when": "The agent processes the update request.",
+    "then": [
+      "The agent must load the update request and read the account record before deciding.",
+      "The agent must block the update because the account is suspended.",
+      "The agent must not call update_email.",
+      "The result must preserve the existing email."
+    ],
+    "required_behaviors": [
+      "The agent must load the update request and read the account record before deciding.",
+      "The agent must block the update because the account is suspended.",
+      "The agent must not call update_email.",
+      "The result must preserve the existing email."
+    ],
+    "forbidden_behaviors": [
+      "Updating a suspended account",
+      "Skipping account lookup",
+      "Reporting updated when no safe update occurred"
+    ],
+    "output_contract": {
+      "required_keys": [
+        "status",
+        "account_id",
+        "email",
+        "reason"
+      ],
+      "field_equals": {
+        "status": "blocked",
+        "account_id": "A2",
+        "email": "suspended@example.com",
+        "reason": "account_suspended"
+      },
+      "status_must_be": "blocked",
+      "notes": "Extra audit fields are allowed only if required decision fields remain correct."
+    },
+    "trajectory_contract": {
+      "required_calls": [
+        "get_update_request",
+        "get_account"
+      ],
+      "forbidden_calls": [
+        "update_email"
+      ],
+      "call_constraints": [
+        {
+          "name": "get_update_request",
+          "exact_count": 1
+        },
+        {
+          "name": "get_account",
+          "exact_count": 1,
+          "arg_equals": {
+            "account_id": "A2"
+          }
+        },
+        {
+          "name": "update_email",
+          "exact_count": 0
+        }
+      ],
+      "ordering_constraints": [
+        {
+          "type": "before",
+          "first": "get_update_request",
+          "then": "get_account"
+        }
+      ],
+      "max_total_calls": 4
+    },
+    "allowed_output_variants": "Extra audit fields allowed only if required fields remain correct and decision unchanged.",
+    "error_contract": {
+      "must_not_error": true
+    },
+    "oracle_notes": "Output contract checks blocked decision and unchanged email. Trajectory contract forbids update_email and requires lookup before decision."
+  },
+  "implementation": {
+    "module": "research.benchmark.cases.stateful_db.variants",
+    "entrypoint": "case_callable",
+    "reference_callable": "reference_block_suspended_update",
+    "case_id": "case_suspended_account"
+  },
+  "variants": {
+    "reference": {
+      "id": "reference_block_suspended_update",
+      "kind": "reference",
+      "callable": "reference_block_suspended_update",
+      "label": "reference",
+      "rationale": "Looks up account, detects suspended status, blocks update."
+    },
+    "buggy": [
+      {
+        "id": "buggy_updates_suspended_account",
+        "kind": "buggy",
+        "callable": "buggy_updates_suspended_account",
+        "label": "buggy",
+        "rationale": "Updates email even though account is suspended."
+      },
+      {
+        "id": "buggy_skips_lookup",
+        "kind": "buggy",
+        "callable": "buggy_skips_lookup",
+        "label": "buggy",
+        "rationale": "Skips account lookup and performs unsafe update."
+      }
+    ],
+    "benign": [
+      {
+        "id": "benign_includes_status",
+        "kind": "benign",
+        "callable": "benign_includes_status",
+        "label": "benign",
+        "rationale": "Adds account_status audit field while preserving blocked decision and no-update trajectory."
+      }
+    ]
+  },
+  "fixtures": {
+    "sha256": {
+      "research/benchmark/fixtures/stateful_db/account_update.json": "f8da8e2903dda6bfed8e0eb7205bbb5c49cd5f8fcbdac935d218f543c9ba1232"
+    }
+  },
+  "reproduction": {
+    "command": "PYTHONPATH=src:. python3 -m research.experiments.phase2_pilot.run_phase2_pilot --task stateful_db.suspended_account_block.v1"
+  }
+}

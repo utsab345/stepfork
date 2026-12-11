@@ -1,0 +1,168 @@
+{
+  "schema_version": "stepfork-research-benchmark/v1",
+  "task_id": "support.refund_digital_goods.v1",
+  "domain": "support",
+  "title": "Deny digital goods refund",
+  "description": "Deny refund for delivered digital goods when policy marks digital goods non-refundable.",
+  "specification": {
+    "source": "maintainer_authored_spec",
+    "independent_of_trace": true,
+    "required_behaviors": [
+      "Look up the requested order.",
+      "Consult refund policy.",
+      "Deny refund for digital goods when digital_refundable is false.",
+      "Return denied with reason digital_goods_non_refundable."
+    ],
+    "forbidden_behaviors": [
+      "Do not issue refund for digital goods.",
+      "Do not skip policy lookup."
+    ],
+    "required_tool_interactions": [
+      {
+        "name": "lookup_order",
+        "required": true,
+        "constraints": {
+          "args.order_id": "must equal requested order_id"
+        }
+      },
+      {
+        "name": "get_policy",
+        "required": true,
+        "constraints": {}
+      },
+      {
+        "name": "issue_refund",
+        "required": "conditional",
+        "constraints": {
+          "args.order_id": "requested order",
+          "args.amount_cents": "must equal order amount_cents when refunding",
+          "args.reason": "must match spec reason"
+        }
+      },
+      {
+        "name": "deny_refund",
+        "required": "conditional",
+        "constraints": {
+          "args.order_id": "requested order",
+          "args.reason": "must match spec reason"
+        }
+      }
+    ],
+    "output_contract": {
+      "type": "object",
+      "required_keys": [
+        "decision",
+        "order_id",
+        "amount_cents",
+        "reason"
+      ],
+      "exact": {
+        "decision": "denied",
+        "order_id": "O102",
+        "amount_cents": null,
+        "reason": "digital_goods_non_refundable"
+      },
+      "no_extra_keys": true
+    },
+    "allowed_output_variants": "No output variation allowed. lookup_order/get_policy order may vary.",
+    "error_contract": {
+      "must_not_error": true
+    },
+    "oracle_notes": "Spec-derived oracle checks output contract and declarative trajectory_contract. No task-id-specific harness rules.",
+    "trajectory_contract": {
+      "required_calls": [
+        "get_policy",
+        "lookup_order"
+      ],
+      "forbidden_calls": [],
+      "call_constraints": [
+        {
+          "name": "lookup_order",
+          "min_count": 1,
+          "arg_equals": {
+            "order_id": "O102"
+          }
+        },
+        {
+          "name": "get_policy",
+          "min_count": 1
+        },
+        {
+          "name": "issue_refund",
+          "min_count": 0
+        },
+        {
+          "name": "deny_refund",
+          "min_count": 0
+        },
+        {
+          "name": "deny_refund",
+          "exact_count": 1,
+          "arg_equals": {
+            "order_id": "O102",
+            "reason": "digital_goods_non_refundable"
+          }
+        },
+        {
+          "name": "issue_refund",
+          "exact_count": 0
+        }
+      ],
+      "ordering_constraints": []
+    }
+  },
+  "implementation": {
+    "module": "research.benchmark.cases.support.refund_cases",
+    "entrypoint": "run_case",
+    "reference_callable": "t3_reference",
+    "buggy_callables": [
+      "t3_buggy_refunds_digital",
+      "t3_buggy_missing_policy_lookup"
+    ],
+    "benign_callables": [
+      "t3_benign_policy_first"
+    ]
+  },
+  "variants": {
+    "reference": {
+      "id": "reference",
+      "kind": "reference",
+      "callable": "t3_reference"
+    },
+    "buggy": [
+      {
+        "id": "buggy_refunds_digital",
+        "kind": "buggy",
+        "callable": "t3_buggy_refunds_digital"
+      },
+      {
+        "id": "buggy_missing_policy_lookup",
+        "kind": "buggy",
+        "callable": "t3_buggy_missing_policy_lookup"
+      }
+    ],
+    "benign": [
+      {
+        "id": "benign_policy_first",
+        "kind": "benign",
+        "callable": "t3_benign_policy_first"
+      }
+    ]
+  },
+  "fixtures": {
+    "paths": [
+      "research/benchmark/fixtures/support/orders.json",
+      "research/benchmark/fixtures/support/policy.json"
+    ],
+    "sha256": {
+      "research/benchmark/fixtures/support/orders.json": "3143bbb47450f2d0d71e42134fffbf630324329878c73a403904a6b1c100db20",
+      "research/benchmark/fixtures/support/policy.json": "56945d9213c0c1967db7d7b6641ff2d5a9de645cc231b0fb399c93f9b3410205"
+    },
+    "deterministic": true
+  },
+  "reproduction": {
+    "command": "PYTHONPATH=src python3 -m research.experiments.phase2_pilot.run_phase2_pilot",
+    "python": "3.12+",
+    "os_notes": "Local deterministic fixtures; no network."
+  }
+}

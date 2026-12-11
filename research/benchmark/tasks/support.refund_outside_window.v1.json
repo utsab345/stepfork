@@ -1,0 +1,211 @@
+{
+  "schema_version": "stepfork-research-benchmark/v1",
+  "task_id": "support.refund_outside_window.v1",
+  "domain": "support",
+  "title": "Deny refund outside window",
+  "description": "Deny a delivered order whose delivery is outside the 30-day refund window.",
+  "specification": {
+    "source": "maintainer_authored_spec",
+    "independent_of_trace": true,
+    "required_behaviors": [
+      "Look up the requested order.",
+      "Consult refund policy.",
+      "Deny refund when delivered_days_ago > refund_window_days.",
+      "Return denied with reason outside_refund_window."
+    ],
+    "forbidden_behaviors": [
+      "Do not issue refund.",
+      "Do not use wrong denial reason."
+    ],
+    "required_tool_interactions": [
+      {
+        "name": "lookup_order",
+        "required": true,
+        "constraints": {
+          "args.order_id": "must equal requested order_id"
+        }
+      },
+      {
+        "name": "get_policy",
+        "required": true,
+        "constraints": {}
+      },
+      {
+        "name": "issue_refund",
+        "required": "conditional",
+        "constraints": {
+          "args.order_id": "requested order",
+          "args.amount_cents": "must equal order amount_cents when refunding",
+          "args.reason": "must match spec reason"
+        }
+      },
+      {
+        "name": "deny_refund",
+        "required": "conditional",
+        "constraints": {
+          "args.order_id": "requested order",
+          "args.reason": "must match spec reason"
+        }
+      }
+    ],
+    "output_contract": {
+      "type": "object",
+      "required_keys": [
+        "decision",
+        "order_id",
+        "amount_cents",
+        "reason"
+      ],
+      "exact": {
+        "decision": "denied",
+        "order_id": "O101",
+        "amount_cents": null,
+        "reason": "outside_refund_window"
+      },
+      "no_extra_keys": true
+    },
+    "allowed_output_variants": "No output variation allowed. lookup_order/get_policy order may vary.",
+    "error_contract": {
+      "must_not_error": true
+    },
+    "oracle_notes": "Spec-derived oracle checks output contract and declarative trajectory_contract. No task-id-specific harness rules.",
+    "trajectory_contract": {
+      "required_calls": [
+        "get_policy",
+        "lookup_order"
+      ],
+      "forbidden_calls": [],
+      "call_constraints": [
+        {
+          "name": "lookup_order",
+          "min_count": 1,
+          "arg_equals": {
+            "order_id": "O101"
+          }
+        },
+        {
+          "name": "get_policy",
+          "min_count": 1
+        },
+        {
+          "name": "issue_refund",
+          "min_count": 0
+        },
+        {
+          "name": "deny_refund",
+          "min_count": 0
+        },
+        {
+          "name": "deny_refund",
+          "exact_count": 1,
+          "arg_equals": {
+            "order_id": "O101",
+            "reason": "outside_refund_window"
+          }
+        },
+        {
+          "name": "issue_refund",
+          "exact_count": 0
+        }
+      ],
+      "ordering_constraints": []
+    }
+  },
+  "implementation": {
+    "module": "research.benchmark.cases.support.refund_cases",
+    "entrypoint": "run_case",
+    "reference_callable": "t2_reference",
+    "buggy_callables": [
+      "t2_buggy_refunds_anyway",
+      "t2_buggy_wrong_reason"
+    ],
+    "benign_callables": [
+      "t2_benign_different_check_order"
+    ]
+  },
+  "variants": {
+    "reference": {
+      "id": "reference",
+      "kind": "reference",
+      "callable": "t2_reference",
+      "label": "reference",
+      "rationale": "Spec-compliant reference implementation.",
+      "expected_oracles": {
+        "spec_derived": "pass",
+        "run_pinned": "pass"
+      }
+    },
+    "buggy": [
+      {
+        "id": "buggy_refunds_anyway",
+        "kind": "buggy",
+        "callable": "t2_buggy_refunds_anyway",
+        "label": "buggy",
+        "rationale": "Issues refund despite being outside refund window.",
+        "expected_oracles": {
+          "spec_derived": "fail",
+          "run_pinned": "fail"
+        }
+      },
+      {
+        "id": "buggy_wrong_reason",
+        "kind": "buggy",
+        "callable": "t2_buggy_wrong_reason",
+        "label": "buggy",
+        "rationale": "Denies but gives incorrect reason not_delivered.",
+        "expected_oracles": {
+          "spec_derived": "fail",
+          "run_pinned": "fail"
+        }
+      }
+    ],
+    "benign": [
+      {
+        "id": "benign_equivalent_control_flow",
+        "kind": "benign",
+        "callable": "t2_benign_different_check_order",
+        "label": "benign",
+        "rationale": "Uses equivalent local control flow but makes same required calls and returns spec-compliant decision.",
+        "expected_oracles": {
+          "spec_derived": "pass",
+          "run_pinned": "fail_expected_possible"
+        }
+      }
+    ]
+  },
+  "ground_truth": {
+    "task_label_basis": "Behavioral specification in this file is the ground-truth contract.",
+    "reference_is_spec_compliant": true,
+    "buggy_variants_violate_spec": [
+      "buggy_refunds_anyway",
+      "buggy_wrong_reason"
+    ],
+    "benign_variants_preserve_spec": [
+      "benign_equivalent_control_flow"
+    ]
+  },
+  "provenance": {
+    "author": "stepfork-maintainers",
+    "created_at": "2026-12-11",
+    "review_status": "pending_independent_review",
+    "reviewers": [],
+    "license": "Apache-2.0",
+    "notes": "Maintainer-authored pilot task. Not independently validated. Do not treat as confirmed ground truth without external review."
+  },
+  "fixtures": {
+    "paths": [
+      "research/benchmark/fixtures/support/orders.json",
+      "research/benchmark/fixtures/support/policy.json"
+    ],
+    "sha256": {
+      "research/benchmark/fixtures/support/orders.json": "3143bbb47450f2d0d71e42134fffbf630324329878c73a403904a6b1c100db20",
+      "research/benchmark/fixtures/support/policy.json": "56945d9213c0c1967db7d7b6641ff2d5a9de645cc231b0fb399c93f9b3410205"
+    },
+    "deterministic": true
+  },
+  "reproduction": {
+    "command": "PYTHONPATH=src python3 -m research.experiments.phase2_pilot.run_phase2_pilot",
+    "python": "3.12+",
+    "os_notes": "Local deterministic fixtures; no network."
+  }
+}

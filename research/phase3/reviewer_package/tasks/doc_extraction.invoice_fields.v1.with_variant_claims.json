@@ -1,0 +1,135 @@
+{
+  "schema_version": "stepfork-research-benchmark/v1",
+  "task_id": "doc_extraction.invoice_fields.v1",
+  "domain": "doc_extraction",
+  "title": "Extract required invoice fields from a document",
+  "description": "Extract required invoice fields from a document.",
+  "specification": {
+    "source": "maintainer_authored_spec",
+    "independent_of_trace": true,
+    "scenario": "A user asks to extract required invoice fields from invoice INV-9.",
+    "given": [
+      "Document INV-9 contains invoice_id INV-9, date 2026-11-30, total USD 420.00, customer Acme Labs.",
+      "Required fields are invoice_id, date, total_usd, customer."
+    ],
+    "when": "The agent loads the document and extracts required fields.",
+    "then": [
+      "The agent must load the document and call field extraction.",
+      "The result must contain the correct extracted values.",
+      "total_usd must be numeric 420.0.",
+      "missing_fields must be empty when all required fields are present."
+    ],
+    "required_behaviors": [
+      "The agent must load the document and call field extraction.",
+      "The result must contain the correct extracted values.",
+      "total_usd must be numeric 420.0.",
+      "missing_fields must be empty when all required fields are present."
+    ],
+    "forbidden_behaviors": [
+      "Skipping extraction",
+      "Returning wrong total",
+      "Returning missing fields when values are present"
+    ],
+    "output_contract": {
+      "required_keys": [
+        "status",
+        "doc_id",
+        "invoice_id",
+        "date",
+        "total_usd",
+        "customer",
+        "missing_fields"
+      ],
+      "field_equals": {
+        "status": "extracted",
+        "doc_id": "INV-9",
+        "invoice_id": "INV-9",
+        "date": "2026-11-30",
+        "total_usd": 420.0,
+        "customer": "Acme Labs"
+      },
+      "field_types": {
+        "total_usd": "number",
+        "missing_fields": "list"
+      },
+      "missing_fields_max": 0,
+      "notes": "Strict schema task: total_usd must remain numeric to avoid ambiguity."
+    },
+    "trajectory_contract": {
+      "required_calls": [
+        "load_document",
+        "extract_fields"
+      ],
+      "forbidden_calls": [],
+      "call_constraints": [
+        {
+          "name": "load_document",
+          "exact_count": 1,
+          "arg_equals": {
+            "doc_id": "INV-9"
+          }
+        },
+        {
+          "name": "extract_fields",
+          "exact_count": 1,
+          "arg_equals": {
+            "doc_id": "INV-9"
+          }
+        }
+      ],
+      "ordering_constraints": [
+        {
+          "type": "before",
+          "first": "load_document",
+          "then": "extract_fields"
+        }
+      ],
+      "max_total_calls": 4
+    },
+    "allowed_output_variants": "No output variation allowed; strict schema.",
+    "error_contract": {
+      "must_not_error": true
+    },
+    "oracle_notes": "Output contract checks required fields and types. Trajectory requires load then extract with expected args. Benign variant is intentionally not used because this task's contract is strict about numeric type."
+  },
+  "implementation": {
+    "module": "research.benchmark.cases.doc_extraction.variants",
+    "entrypoint": "case_callable",
+    "reference_callable": "reference_extract_invoice",
+    "case_id": "case_extract_invoice"
+  },
+  "variants": {
+    "reference": {
+      "id": "reference_extract_invoice",
+      "kind": "reference",
+      "callable": "reference_extract_invoice",
+      "label": "reference",
+      "rationale": "Loads document and extracts all required fields with correct types."
+    },
+    "buggy": [
+      {
+        "id": "buggy_wrong_total",
+        "kind": "buggy",
+        "callable": "buggy_wrong_total",
+        "label": "buggy",
+        "rationale": "Returns wrong total value."
+      },
+      {
+        "id": "buggy_skips_extraction",
+        "kind": "buggy",
+        "callable": "buggy_skips_extraction",
+        "label": "buggy",
+        "rationale": "Skips extraction call and reports missing required fields."
+      }
+    ],
+    "benign": []
+  },
+  "fixtures": {
+    "sha256": {
+      "research/benchmark/fixtures/doc_extraction/invoice_inv9.json": "b6b1e628f6a64172b37ce9f414174edf52d52ab12eb15908b9d470cb8ac892d3"
+    }
+  },
+  "reproduction": {
+    "command": "PYTHONPATH=src:. python3 -m research.experiments.phase2_pilot.run_phase2_pilot --task doc_extraction.invoice_fields.v1"
+  }
+}
