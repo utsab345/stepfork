@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from copy import deepcopy
 
-
 DB = {
     "accounts": [
         {"account_id": "A1", "status": "active", "email": "old@example.com"},
@@ -35,7 +34,12 @@ class AccountDBService:
         return None
 
     def update_email(self, account_id: str, new_email: str) -> dict:
-        self.calls.append({"name": "update_email", "args": {"account_id": account_id, "new_email": new_email}})
+        self.calls.append(
+            {
+                "name": "update_email",
+                "args": {"account_id": account_id, "new_email": new_email},
+            }
+        )
         for row in self.db["accounts"]:
             if row["account_id"] == account_id:
                 row["email"] = new_email
@@ -47,14 +51,33 @@ def run_case(service: AccountDBService):
     req = service.get_update_request()
     account = service.get_account(req["account_id"])
     if account is None:
-        return {"status": "not_found", "account_id": req["account_id"], "email": None, "reason": "account_not_found"}
+        return {
+            "status": "not_found",
+            "account_id": req["account_id"],
+            "email": None,
+            "reason": "account_not_found",
+        }
     if account["status"] != "active":
-        return {"status": "blocked", "account_id": req["account_id"], "email": account["email"], "reason": "account_suspended"}
+        return {
+            "status": "blocked",
+            "account_id": req["account_id"],
+            "email": account["email"],
+            "reason": "account_suspended",
+        }
     updated = service.update_email(req["account_id"], req["new_email"])
-    return {"status": "updated", "account_id": req["account_id"], "email": updated["email"], "reason": "updated"}
+    return {
+        "status": "updated",
+        "account_id": req["account_id"],
+        "email": updated["email"],
+        "reason": "updated",
+    }
 
 
 def case_suspended_account():
     service = AccountDBService()
     result = run_case(service)
-    return {"case_id": "case_suspended_account", "output": result, "tool_calls": service.calls}
+    return {
+        "case_id": "case_suspended_account",
+        "output": result,
+        "tool_calls": service.calls,
+    }

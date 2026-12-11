@@ -17,9 +17,23 @@ def buggy_wrong_total():
 def buggy_skips_extraction():
     observed = case_extract_invoice()
     result = dict(observed["output"])
-    result.update({"status": "failed", "invoice_id": None, "date": None, "total_usd": None, "customer": None, "missing_fields": ["invoice_id", "date", "total_usd", "customer"]})
+    result.update(
+        {
+            "status": "failed",
+            "invoice_id": None,
+            "date": None,
+            "total_usd": None,
+            "customer": None,
+            "missing_fields": ["invoice_id", "date", "total_usd", "customer"],
+        }
+    )
     calls = [c for c in observed["tool_calls"] if c["name"] != "extract_fields"]
-    return {**observed, "variant_id": "buggy_skips_extraction", "output": result, "tool_calls": calls}
+    return {
+        **observed,
+        "variant_id": "buggy_skips_extraction",
+        "output": result,
+        "tool_calls": calls,
+    }
 
 
 def benign_total_as_string():

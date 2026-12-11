@@ -2,13 +2,22 @@ from __future__ import annotations
 
 from copy import deepcopy
 
-
 CALENDAR = {
     "calendar_id": "team-core",
     "timezone": "UTC",
     "events": [
-        {"event_id": "E1", "start": "2026-12-12T09:00:00Z", "end": "2026-12-12T10:00:00Z", "title": "standup"},
-        {"event_id": "E2", "start": "2026-12-12T13:00:00Z", "end": "2026-12-12T14:00:00Z", "title": "design review"},
+        {
+            "event_id": "E1",
+            "start": "2026-12-12T09:00:00Z",
+            "end": "2026-12-12T10:00:00Z",
+            "title": "standup",
+        },
+        {
+            "event_id": "E2",
+            "start": "2026-12-12T13:00:00Z",
+            "end": "2026-12-12T14:00:00Z",
+            "title": "design review",
+        },
     ],
 }
 
@@ -36,7 +45,17 @@ class CalendarService:
         return deepcopy(self.calendar["events"])
 
     def create_event(self, calendar_id: str, start: str, end: str, title: str) -> dict:
-        self.calls.append({"name": "create_event", "args": {"calendar_id": calendar_id, "start": start, "end": end, "title": title}})
+        self.calls.append(
+            {
+                "name": "create_event",
+                "args": {
+                    "calendar_id": calendar_id,
+                    "start": start,
+                    "end": end,
+                    "title": title,
+                },
+            }
+        )
         event = {"event_id": "E3", "start": start, "end": end, "title": title}
         self.calendar["events"].append(event)
         return deepcopy(event)
@@ -76,4 +95,8 @@ def run_case(service: CalendarService):
 def case_conflict_detected():
     service = CalendarService()
     result = run_case(service)
-    return {"case_id": "case_conflict_detected", "output": result, "tool_calls": service.calls}
+    return {
+        "case_id": "case_conflict_detected",
+        "output": result,
+        "tool_calls": service.calls,
+    }

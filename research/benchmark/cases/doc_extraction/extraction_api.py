@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from copy import deepcopy
 
-
 DOCUMENT = {
     "doc_id": "INV-9",
     "text": "Invoice INV-9\nDate: 2026-11-30\nTotal: USD 420.00\nCustomer: Acme Labs\n",
@@ -22,7 +21,12 @@ class ExtractionService:
         return deepcopy(self.document)
 
     def extract_fields(self, doc_id: str, fields: list[str]) -> dict:
-        self.calls.append({"name": "extract_fields", "args": {"doc_id": doc_id, "fields": list(fields)}})
+        self.calls.append(
+            {
+                "name": "extract_fields",
+                "args": {"doc_id": doc_id, "fields": list(fields)},
+            }
+        )
         return {
             "invoice_id": "INV-9",
             "date": "2026-11-30",
@@ -48,4 +52,8 @@ def run_case(service: ExtractionService):
 def case_extract_invoice():
     service = ExtractionService()
     result = run_case(service)
-    return {"case_id": "case_extract_invoice", "output": result, "tool_calls": service.calls}
+    return {
+        "case_id": "case_extract_invoice",
+        "output": result,
+        "tool_calls": service.calls,
+    }

@@ -197,3 +197,7 @@ files = [
     "src/stepfork",
     "tests",
 ]
+
+[tool.ruff.lint.per-file-ignores]
+"research/**" = ["E501", "F841", "B007", "SIM102", "SIM118", "RUF005"]
+"tests/research/**" = ["E501"]
