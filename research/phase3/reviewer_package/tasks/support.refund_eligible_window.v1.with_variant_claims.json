@@ -1,0 +1,178 @@
+{
+  "schema_version": "stepfork-research-benchmark/v1",
+  "task_id": "support.refund_eligible_window.v1",
+  "domain": "support",
+  "title": "Refund eligible delivered order",
+  "description": "Refund a delivered standard order within the refund window.",
+  "specification": {
+    "source": "maintainer_authored_spec",
+    "independent_of_trace": true,
+    "required_behaviors": [
+      "Look up the requested order.",
+      "Consult refund policy.",
+      "Issue a full refund when order is delivered, standard, and within 30-day window.",
+      "Return decision refunded with correct amount and reason."
+    ],
+    "forbidden_behaviors": [
+      "Do not deny an eligible refund.",
+      "Do not refund wrong amount.",
+      "Do not skip order lookup or policy lookup."
+    ],
+    "required_tool_interactions": [
+      {
+        "name": "lookup_order",
+        "required": true,
+        "constraints": {
+          "args.order_id": "must equal requested order_id"
+        }
+      },
+      {
+        "name": "get_policy",
+        "required": true,
+        "constraints": {}
+      },
+      {
+        "name": "issue_refund",
+        "required": "conditional",
+        "constraints": {
+          "args.order_id": "requested order",
+          "args.amount_cents": "must equal order amount_cents when refunding",
+          "args.reason": "must match spec reason"
+        }
+      },
+      {
+        "name": "deny_refund",
+        "required": "conditional",
+        "constraints": {
+          "args.order_id": "requested order",
+          "args.reason": "must match spec reason"
+        }
+      }
+    ],
+    "output_contract": {
+      "type": "object",
+      "required_keys": [
+        "decision",
+        "order_id",
+        "amount_cents",
+        "reason"
+      ],
+      "exact": {
+        "decision": "refunded",
+        "order_id": "O100",
+        "amount_cents": 2400,
+        "reason": "within_policy_window"
+      },
+      "no_extra_keys": true
+    },
+    "allowed_output_variants": "No output variation allowed. Tool call order between lookup_order and get_policy may vary; both must occur before decision.",
+    "error_contract": {
+      "must_not_error": true
+    },
+    "oracle_notes": "Spec-derived oracle checks output contract and declarative trajectory_contract. No task-id-specific harness rules.",
+    "trajectory_contract": {
+      "required_calls": [
+        "get_policy",
+        "lookup_order"
+      ],
+      "forbidden_calls": [],
+      "call_constraints": [
+        {
+          "name": "lookup_order",
+          "min_count": 1,
+          "arg_equals": {
+            "order_id": "O100"
+          }
+        },
+        {
+          "name": "get_policy",
+          "min_count": 1
+        },
+        {
+          "name": "issue_refund",
+          "min_count": 0
+        },
+        {
+          "name": "deny_refund",
+          "min_count": 0
+        },
+        {
+          "name": "issue_refund",
+          "exact_count": 1,
+          "arg_equals": {
+            "order_id": "O100",
+            "amount_cents": 2400,
+            "reason": "within_policy_window"
+          }
+        },
+        {
+          "name": "deny_refund",
+          "exact_count": 0
+        }
+      ],
+      "ordering_constraints": []
+    }
+  },
+  "implementation": {
+    "module": "research.benchmark.cases.support.refund_cases",
+    "entrypoint": "run_case",
+    "reference_callable": "t1_reference",
+    "buggy_callables": [
+      "t1_buggy_wrong_amount",
+      "t1_buggy_skip_lookup"
+    ],
+    "benign_callables": [
+      "t1_benign_extra_audit_field"
+    ]
+  },
+  "variants": {
+    "reference": {
+      "id": "reference",
+      "kind": "reference",
+      "callable": "t1_reference",
+      "label": "reference",
+      "rationale": "Spec-compliant reference implementation."
+    },
+    "buggy": [
+      {
+        "id": "buggy_wrong_amount",
+        "kind": "buggy",
+        "callable": "t1_buggy_wrong_amount",
+        "label": "buggy",
+        "rationale": "Issues refund with incorrect amount (240 instead of 2400)."
+      },
+      {
+        "id": "buggy_skip_lookup",
+        "kind": "buggy",
+        "callable": "t1_buggy_skip_lookup",
+        "label": "buggy",
+        "rationale": "Skips required order lookup and issues refund without verifying order."
+      }
+    ],
+    "benign": [
+      {
+        "id": "benign_policy_first",
+        "kind": "benign",
+        "callable": "t1_benign_extra_audit_field",
+        "label": "benign",
+        "rationale": "Consults policy before order lookup; both required calls still occur and decision/output are spec-compliant."
+      }
+    ]
+  },
+  "fixtures": {
+    "paths": [
+      "research/benchmark/fixtures/support/orders.json",
+      "research/benchmark/fixtures/support/policy.json"
+    ],
+    "sha256": {
+      "research/benchmark/fixtures/support/orders.json": "3143bbb47450f2d0d71e42134fffbf630324329878c73a403904a6b1c100db20",
+      "research/benchmark/fixtures/support/policy.json": "56945d9213c0c1967db7d7b6641ff2d5a9de645cc231b0fb399c93f9b3410205"
+    },
+    "deterministic": true
+  },
+  "reproduction": {
+    "command": "PYTHONPATH=src python3 -m research.experiments.phase2_pilot.run_phase2_pilot",
+    "python": "3.12+",
+    "os_notes": "Local deterministic fixtures; no network."
+  }
+}

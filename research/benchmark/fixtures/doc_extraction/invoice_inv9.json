@@ -1,0 +1,12 @@
+{
+  "document": {
+    "doc_id": "INV-9",
+    "text": "Invoice INV-9\nDate: 2026-11-30\nTotal: USD 420.00\nCustomer: Acme Labs\n"
+  },
+  "required_fields": [
+    "invoice_id",
+    "date",
+    "total_usd",
+    "customer"
+  ]
+}

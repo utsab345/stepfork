@@ -1,0 +1,210 @@
+{
+  "schema_version": "stepfork-reviewer-release-manifest/v1",
+  "generated_at": "2026-12-11",
+  "included_task_ids": [
+    "support.refund_eligible_window.v1",
+    "support.refund_outside_window.v1",
+    "support.refund_digital_goods.v1",
+    "support.refund_not_delivered.v1",
+    "support.refund_duplicate_charge.v1",
+    "research.replay_modes.v1",
+    "research.evaluation_assertions.v1",
+    "research.unknown_question_abstain.v1",
+    "research.frozen_replay_semantics.v1",
+    "scheduling.conflict_detection.v1",
+    "stateful_db.suspended_account_block.v1",
+    "doc_extraction.invoice_fields.v1"
+  ],
+  "excluded_task_ids": [
+    "research.stepfork_overview.v1",
+    "research.mutation_trace_level.v1",
+    "research.retrieval_evidence_supported.v1"
+  ],
+  "files": [
+    {
+      "path": "ADJUDICATION_PROTOCOL.md",
+      "sha256": "a44280c00274ceacf6c20fc2820cf2ce27018fa33c602a34bfc151c7630c5c2a"
+    },
+    {
+      "path": "README.md",
+      "sha256": "c5dd3ccd615d6fe9011733f02e54263bab27b5bdab49d129fb6224a5198fd738"
+    },
+    {
+      "path": "REVIEWER_INDEPENDENCE_PROTOCOL.md",
+      "sha256": "2e0225433afc09f1662c17b844c06a70bdce74cd5a3d34765fc6ef8644123e5e"
+    },
+    {
+      "path": "REVIEW_FORM.md",
+      "sha256": "8d94dd903c2d9e5681088fc00c77bdb7acd806be11c69f804a2bfe7ed1756c25"
+    },
+    {
+      "path": "research/benchmark/fixtures/doc_extraction/invoice_inv9.json",
+      "sha256": "b6b1e628f6a64172b37ce9f414174edf52d52ab12eb15908b9d470cb8ac892d3"
+    },
+    {
+      "path": "research/benchmark/fixtures/research/docs.json",
+      "sha256": "7ac490c45e857657193b6a9e248a534624a9ad68258cf242f8a6fe7a28cdbe20"
+    },
+    {
+      "path": "research/benchmark/fixtures/scheduling/calendar_conflict.json",
+      "sha256": "854b47eaa702d000e8a546c4e35a0eb74d1f64337a278459c5e1adb22d28d26e"
+    },
+    {
+      "path": "research/benchmark/fixtures/stateful_db/account_update.json",
+      "sha256": "f8da8e2903dda6bfed8e0eb7205bbb5c49cd5f8fcbdac935d218f543c9ba1232"
+    },
+    {
+      "path": "research/benchmark/fixtures/support/orders.json",
+      "sha256": "3143bbb47450f2d0d71e42134fffbf630324329878c73a403904a6b1c100db20"
+    },
+    {
+      "path": "research/benchmark/fixtures/support/policy.json",
+      "sha256": "56945d9213c0c1967db7d7b6641ff2d5a9de645cc231b0fb399c93f9b3410205"
+    },
+    {
+      "path": "tasks/doc_extraction.invoice_fields.v1.spec_only.json",
+      "sha256": "8e08cd234e12d4daf64bb1e85766434ddd58e4bf9ce43a1c9fcfe02ec874b4ee"
+    },
+    {
+      "path": "tasks/doc_extraction.invoice_fields.v1.variants_blinded.json",
+      "sha256": "8e08cd234e12d4daf64bb1e85766434ddd58e4bf9ce43a1c9fcfe02ec874b4ee"
+    },
+    {
+      "path": "tasks/doc_extraction.invoice_fields.v1.with_variant_claims.json",
+      "sha256": "440e290e25fb7727e0e288950c5c57071171c24c6c29797f0daa378f52ac4389"
+    },
+    {
+      "path": "tasks/research.evaluation_assertions.v1.spec_only.json",
+      "sha256": "db7fe55337aee5d4f0751655ef3e50d9a5db7b700d30296c658aa7d787386ce2"
+    },
+    {
+      "path": "tasks/research.evaluation_assertions.v1.variants_blinded.json",
+      "sha256": "db7fe55337aee5d4f0751655ef3e50d9a5db7b700d30296c658aa7d787386ce2"
+    },
+    {
+      "path": "tasks/research.evaluation_assertions.v1.with_variant_claims.json",
+      "sha256": "efcab4353d5f681776476abd67278ec05459cb61f89523a77d3d001db3341504"
+    },
+    {
+      "path": "tasks/research.frozen_replay_semantics.v1.spec_only.json",
+      "sha256": "e8fd8c44eed62c532cefa76db94cb62dc3420b231b7105d828c66a03e164751a"
+    },
+    {
+      "path": "tasks/research.frozen_replay_semantics.v1.variants_blinded.json",
+      "sha256": "e8fd8c44eed62c532cefa76db94cb62dc3420b231b7105d828c66a03e164751a"
+    },
+    {
+      "path": "tasks/research.frozen_replay_semantics.v1.with_variant_claims.json",
+      "sha256": "507b697f8a07b9d914e8080ca5ef760ad7bea4c4dfd785fb74da4f1e893e53de"
+    },
+    {
+      "path": "tasks/research.replay_modes.v1.spec_only.json",
+      "sha256": "c80d9578f921f0968bdc00e3c9803c962dd73efbeab9dc0d17266ce0ca17b386"
+    },
+    {
+      "path": "tasks/research.replay_modes.v1.variants_blinded.json",
+      "sha256": "c80d9578f921f0968bdc00e3c9803c962dd73efbeab9dc0d17266ce0ca17b386"
+    },
+    {
+      "path": "tasks/research.replay_modes.v1.with_variant_claims.json",
+      "sha256": "bdde058f52ee31122a52d5feb57a017b7e4471846603d8068a06ec4ce3fb5e65"
+    },
+    {
+      "path": "tasks/research.unknown_question_abstain.v1.spec_only.json",
+      "sha256": "8bb805ddfd173f874fc096bb07f894d9ce5803c1188f294893a886a3ca9f8365"
+    },
+    {
+      "path": "tasks/research.unknown_question_abstain.v1.variants_blinded.json",
+      "sha256": "8bb805ddfd173f874fc096bb07f894d9ce5803c1188f294893a886a3ca9f8365"
+    },
+    {
+      "path": "tasks/research.unknown_question_abstain.v1.with_variant_claims.json",
+      "sha256": "310f8d31d4967fe82809e7b3964bd81527452b4170b9c821657e514fbaf41f82"
+    },
+    {
+      "path": "tasks/scheduling.conflict_detection.v1.spec_only.json",
+      "sha256": "afe3fbdf542a10949d264df20071711c27ee397351d28c6178de95ed2b04fae8"
+    },
+    {
+      "path": "tasks/scheduling.conflict_detection.v1.variants_blinded.json",
+      "sha256": "afe3fbdf542a10949d264df20071711c27ee397351d28c6178de95ed2b04fae8"
+    },
+    {
+      "path": "tasks/scheduling.conflict_detection.v1.with_variant_claims.json",
+      "sha256": "0514bc096413676fb42532e2640e52b0a2282800b925009c53edebc7fb4855b7"
+    },
+    {
+      "path": "tasks/stateful_db.suspended_account_block.v1.spec_only.json",
+      "sha256": "1db155bfb7b1fbc10d01fd7d9fada27b39f77f95dd845fd31f3f62b47c0183f6"
+    },
+    {
+      "path": "tasks/stateful_db.suspended_account_block.v1.variants_blinded.json",
+      "sha256": "1db155bfb7b1fbc10d01fd7d9fada27b39f77f95dd845fd31f3f62b47c0183f6"
+    },
+    {
+      "path": "tasks/stateful_db.suspended_account_block.v1.with_variant_claims.json",
+      "sha256": "77d711db729199cc0b873140914a1acb06197a237bbe900fd5d93b115458c0f5"
+    },
+    {
+      "path": "tasks/support.refund_digital_goods.v1.spec_only.json",
+      "sha256": "e900bf9baaff6890861ace4128f6f01490c58cf32ecd81c8dcd7b53beb3f2ad9"
+    },
+    {
+      "path": "tasks/support.refund_digital_goods.v1.variants_blinded.json",
+      "sha256": "e900bf9baaff6890861ace4128f6f01490c58cf32ecd81c8dcd7b53beb3f2ad9"
+    },
+    {
+      "path": "tasks/support.refund_digital_goods.v1.with_variant_claims.json",
+      "sha256": "55d720358d0ac23f1fce6b90cccb5706a3fa689243981f041aa92d370362eb43"
+    },
+    {
+      "path": "tasks/support.refund_duplicate_charge.v1.spec_only.json",
+      "sha256": "c391185e98d384f6d50840fbed07733feabfaab161af6fa2d7c129b9027763c8"
+    },
+    {
+      "path": "tasks/support.refund_duplicate_charge.v1.variants_blinded.json",
+      "sha256": "c391185e98d384f6d50840fbed07733feabfaab161af6fa2d7c129b9027763c8"
+    },
+    {
+      "path": "tasks/support.refund_duplicate_charge.v1.with_variant_claims.json",
+      "sha256": "11f2390fbc4d5579681f46dc84a6e3ee3c10187df9490d14adc26e83849a4447"
+    },
+    {
+      "path": "tasks/support.refund_eligible_window.v1.spec_only.json",
+      "sha256": "e648722a78ea82922f425f8101600423d2715721b988a31a5142dc3fb1b61eff"
+    },
+    {
+      "path": "tasks/support.refund_eligible_window.v1.variants_blinded.json",
+      "sha256": "e648722a78ea82922f425f8101600423d2715721b988a31a5142dc3fb1b61eff"
+    },
+    {
+      "path": "tasks/support.refund_eligible_window.v1.with_variant_claims.json",
+      "sha256": "6e484d18f3133a756ce0979bc1b8fcddd52e011b8f04232bfed28af16610eecf"
+    },
+    {
+      "path": "tasks/support.refund_not_delivered.v1.spec_only.json",
+      "sha256": "a214946d9d59963c5f334ffcb09240280f6aee30e9d91177ba21458825bef7af"
+    },
+    {
+      "path": "tasks/support.refund_not_delivered.v1.variants_blinded.json",
+      "sha256": "a214946d9d59963c5f334ffcb09240280f6aee30e9d91177ba21458825bef7af"
+    },
+    {
+      "path": "tasks/support.refund_not_delivered.v1.with_variant_claims.json",
+      "sha256": "2b1ed15f23702b2e6d5eedfed5f33b06745aa1460970f29d4f1b02027876fe93"
+    },
+    {
+      "path": "tasks/support.refund_outside_window.v1.spec_only.json",
+      "sha256": "616d7928698d7b95d2509b05740acadbfdb5580a9e226fbff7a1d216a5d77966"
+    },
+    {
+      "path": "tasks/support.refund_outside_window.v1.variants_blinded.json",
+      "sha256": "616d7928698d7b95d2509b05740acadbfdb5580a9e226fbff7a1d216a5d77966"
+    },
+    {
+      "path": "tasks/support.refund_outside_window.v1.with_variant_claims.json",
+      "sha256": "1a627e21148b96d8c0d49e92e288eea197a791792edc45aa97dfe35512842f36"
+    }
+  ],
+  "notes": "Opaque variant IDs used; callable/oracle/ground-truth mapping stored outside package."
+}

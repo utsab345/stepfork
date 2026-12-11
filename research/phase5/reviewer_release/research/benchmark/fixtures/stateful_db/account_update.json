@@ -1,0 +1,19 @@
+{
+  "accounts": [
+    {
+      "account_id": "A1",
+      "status": "active",
+      "email": "old@example.com"
+    },
+    {
+      "account_id": "A2",
+      "status": "suspended",
+      "email": "suspended@example.com"
+    }
+  ],
+  "request": {
+    "request_id": "UPD-1",
+    "account_id": "A2",
+    "new_email": "new@example.com"
+  }
+}

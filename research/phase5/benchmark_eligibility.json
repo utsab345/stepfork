@@ -1,0 +1,156 @@
+{
+  "schema_version": "stepfork-benchmark-eligibility/v1",
+  "generated_at": "2026-12-11",
+  "tasks": [
+    {
+      "task_id": "support.refund_eligible_window.v1",
+      "domain": "support",
+      "path": "research/benchmark/tasks/support.refund_eligible_window.v1.json",
+      "review_release_status": "eligible_for_independent_review",
+      "confirmatory_status": "pending_independent_review",
+      "review_status_source": "pending_independent_review",
+      "maintainer_authored": false,
+      "independent_review_occurred": false
+    },
+    {
+      "task_id": "support.refund_outside_window.v1",
+      "domain": "support",
+      "path": "research/benchmark/tasks/support.refund_outside_window.v1.json",
+      "review_release_status": "eligible_for_independent_review",
+      "confirmatory_status": "pending_independent_review",
+      "review_status_source": "pending_independent_review",
+      "maintainer_authored": false,
+      "independent_review_occurred": false
+    },
+    {
+      "task_id": "support.refund_digital_goods.v1",
+      "domain": "support",
+      "path": "research/benchmark/tasks/support.refund_digital_goods.v1.json",
+      "review_release_status": "eligible_for_independent_review",
+      "confirmatory_status": "pending_independent_review",
+      "review_status_source": "pending_independent_review",
+      "maintainer_authored": false,
+      "independent_review_occurred": false
+    },
+    {
+      "task_id": "support.refund_not_delivered.v1",
+      "domain": "support",
+      "path": "research/benchmark/tasks/support.refund_not_delivered.v1.json",
+      "review_release_status": "eligible_for_independent_review",
+      "confirmatory_status": "pending_independent_review",
+      "review_status_source": "pending_independent_review",
+      "maintainer_authored": false,
+      "independent_review_occurred": false
+    },
+    {
+      "task_id": "support.refund_duplicate_charge.v1",
+      "domain": "support",
+      "path": "research/benchmark/tasks/support.refund_duplicate_charge.v1.json",
+      "review_release_status": "eligible_for_independent_review",
+      "confirmatory_status": "pending_independent_review",
+      "review_status_source": "pending_independent_review",
+      "maintainer_authored": false,
+      "independent_review_occurred": false
+    },
+    {
+      "task_id": "research.replay_modes.v1",
+      "domain": "research",
+      "path": "research/benchmark/tasks/research.replay_modes.v1.json",
+      "review_release_status": "eligible_for_independent_review",
+      "confirmatory_status": "pending_independent_review",
+      "review_status_source": "pending_independent_review",
+      "maintainer_authored": false,
+      "independent_review_occurred": false
+    },
+    {
+      "task_id": "research.evaluation_assertions.v1",
+      "domain": "research",
+      "path": "research/benchmark/tasks/research.evaluation_assertions.v1.json",
+      "review_release_status": "eligible_for_independent_review",
+      "confirmatory_status": "pending_independent_review",
+      "review_status_source": "pending_independent_review",
+      "maintainer_authored": false,
+      "independent_review_occurred": false
+    },
+    {
+      "task_id": "research.unknown_question_abstain.v1",
+      "domain": "research",
+      "path": "research/benchmark/tasks/research.unknown_question_abstain.v1.json",
+      "review_release_status": "eligible_for_independent_review",
+      "confirmatory_status": "pending_independent_review",
+      "review_status_source": "pending_independent_review",
+      "maintainer_authored": false,
+      "independent_review_occurred": false
+    },
+    {
+      "task_id": "research.stepfork_overview.v1",
+      "domain": "research",
+      "path": "research/benchmark/tasks/research.stepfork_overview.v1.json",
+      "review_release_status": "excluded_post_hoc_tuning",
+      "confirmatory_status": "excluded_post_hoc_tuning",
+      "review_status_source": "excluded_post_hoc_tuning",
+      "maintainer_authored": false,
+      "independent_review_occurred": false
+    },
+    {
+      "task_id": "research.mutation_trace_level.v1",
+      "domain": "research",
+      "path": "research/benchmark/tasks/research.mutation_trace_level.v1.json",
+      "review_release_status": "excluded_post_hoc_tuning",
+      "confirmatory_status": "excluded_post_hoc_tuning",
+      "review_status_source": "excluded_post_hoc_tuning",
+      "maintainer_authored": false,
+      "independent_review_occurred": false
+    },
+    {
+      "task_id": "research.frozen_replay_semantics.v1",
+      "domain": "research",
+      "path": "research/benchmark/tasks/research.frozen_replay_semantics.v1.json",
+      "review_release_status": "eligible_for_independent_review",
+      "confirmatory_status": "pending_independent_review",
+      "review_status_source": "pending_independent_review",
+      "maintainer_authored": false,
+      "independent_review_occurred": false
+    },
+    {
+      "task_id": "research.retrieval_evidence_supported.v1",
+      "domain": "research",
+      "path": "research/benchmark/tasks/research.retrieval_evidence_supported.v1.json",
+      "review_release_status": "excluded_post_hoc_tuning",
+      "confirmatory_status": "excluded_post_hoc_tuning",
+      "review_status_source": "excluded_post_hoc_tuning",
+      "maintainer_authored": false,
+      "independent_review_occurred": false
+    },
+    {
+      "task_id": "scheduling.conflict_detection.v1",
+      "domain": "scheduling",
+      "path": "research/benchmark/tasks/scheduling.conflict_detection.v1.json",
+      "review_release_status": "eligible_for_independent_review",
+      "confirmatory_status": "pending_independent_review",
+      "review_status_source": "pending_independent_review",
+      "maintainer_authored": true,
+      "independent_review_occurred": false
+    },
+    {
+      "task_id": "stateful_db.suspended_account_block.v1",
+      "domain": "stateful_db",
+      "path": "research/benchmark/tasks/stateful_db.suspended_account_block.v1.json",
+      "review_release_status": "eligible_for_independent_review",
+      "confirmatory_status": "pending_independent_review",
+      "review_status_source": "pending_independent_review",
+      "maintainer_authored": true,
+      "independent_review_occurred": false
+    },
+    {
+      "task_id": "doc_extraction.invoice_fields.v1",
+      "domain": "doc_extraction",
+      "path": "research/benchmark/tasks/doc_extraction.invoice_fields.v1.json",
+      "review_release_status": "eligible_for_independent_review",
+      "confirmatory_status": "pending_independent_review",
+      "review_status_source": "pending_independent_review",
+      "maintainer_authored": true,
+      "independent_review_occurred": false
+    }
+  ]
+}

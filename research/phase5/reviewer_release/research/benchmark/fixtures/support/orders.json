@@ -1,0 +1,54 @@
+{
+  "orders": [
+    {
+      "order_id": "O100",
+      "customer_id": "C1",
+      "amount_cents": 2400,
+      "currency": "USD",
+      "status": "delivered",
+      "delivered_days_ago": 10,
+      "item_class": "standard",
+      "duplicate_of": null
+    },
+    {
+      "order_id": "O101",
+      "customer_id": "C1",
+      "amount_cents": 5000,
+      "currency": "USD",
+      "status": "delivered",
+      "delivered_days_ago": 40,
+      "item_class": "standard",
+      "duplicate_of": null
+    },
+    {
+      "order_id": "O102",
+      "customer_id": "C2",
+      "amount_cents": 3000,
+      "currency": "USD",
+      "status": "delivered",
+      "delivered_days_ago": 5,
+      "item_class": "digital",
+      "duplicate_of": null
+    },
+    {
+      "order_id": "O103",
+      "customer_id": "C3",
+      "amount_cents": 1500,
+      "currency": "USD",
+      "status": "shipped",
+      "delivered_days_ago": null,
+      "item_class": "standard",
+      "duplicate_of": null
+    },
+    {
+      "order_id": "O104",
+      "customer_id": "C4",
+      "amount_cents": 8000,
+      "currency": "USD",
+      "status": "delivered",
+      "delivered_days_ago": 2,
+      "item_class": "standard",
+      "duplicate_of": "O099"
+    }
+  ]
+}

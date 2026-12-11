@@ -1,0 +1,6 @@
+{
+  "refund_window_days": 30,
+  "digital_refundable": false,
+  "duplicate_refundable": true,
+  "currency": "USD"
+}
