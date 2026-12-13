@@ -12,12 +12,14 @@ from contextvars import ContextVar, Token
 from dataclasses import dataclass, replace
 from pathlib import Path
 from types import TracebackType
-from typing import TYPE_CHECKING, Literal, Self
+from typing import TYPE_CHECKING, Literal, Self, cast
 
 if TYPE_CHECKING:
-    pass
+    from stepfork.dependency.graph import DependencyGraph
+    from stepfork.dependency.models import TraceDependencyMetadata
 from stepfork.replay.exceptions import (
     RecordedDependencyError,
+    ReplayDependencyError,
     ReplayError,
     ReplayExhaustedError,
     ReplayMismatchError,
@@ -167,7 +169,13 @@ class ReplaySession:
         live_llms: set[str] | frozenset[str] | None = None,
         allow_live_tools: set[str] | frozenset[str] | None = None,
         source_path: str | Path | None = None,
+        comparison: str = "strict",
+        dependency_metadata: TraceDependencyMetadata | None = None,
+        allow_unverified_dependency_metadata: bool = False,
     ) -> None:
+        if comparison not in {"strict", "dependency-aware"}:
+            raise ValueError("comparison must be 'strict' or 'dependency-aware'")
+        self.comparison = cast(Literal["strict", "dependency-aware"], comparison)
         self.trace = trace
         self.source_path = Path(source_path) if source_path is not None else None
         self.hybrid = mode == "hybrid"
@@ -184,6 +192,11 @@ class ReplaySession:
             raise ValueError("live_llms must contain non-empty provider/model labels")
         if allow_live_tools is not None and self.mode is not ReplayPolicy.LIVE:
             raise ValueError("allow_live_tools is only valid with mode='live'")
+        if self.comparison == "dependency-aware" and (
+            self.hybrid or self.mode is not ReplayPolicy.FROZEN
+        ):
+            raise ValueError("dependency-aware replay requires mode='frozen'")
+        self.allow_unverified_dependency_metadata = allow_unverified_dependency_metadata
         self.allow_live_tools = frozenset(allow_live_tools or ())
         if any(not isinstance(name, str) or not name for name in self.allow_live_tools):
             raise ValueError("allow_live_tools must contain non-empty tool names")
@@ -217,6 +230,11 @@ class ReplaySession:
             self.calls = _visible_frozen_calls(
                 trace, self.calls, live_llms=self.live_llms
             )
+        self._dependency_metadata: TraceDependencyMetadata | None = None
+        self._dependency_graph: DependencyGraph | None = None
+        if self.comparison == "dependency-aware":
+            self._init_dependency_aware(dependency_metadata)
+        self._consumed: set[int] = set()
         self._cursor = 0
         self._matched: list[MatchedCall] = []
         self._executed: list[ExecutedCall] = []
@@ -232,6 +250,9 @@ class ReplaySession:
         mode: ReplayPolicy | str = ReplayPolicy.FROZEN,
         live_llms: set[str] | frozenset[str] | None = None,
         allow_live_tools: set[str] | frozenset[str] | None = None,
+        comparison: str = "strict",
+        dependency_metadata: TraceDependencyMetadata | None = None,
+        allow_unverified_dependency_metadata: bool = False,
     ) -> ReplaySession:
         """Build a replay session from a `.sftrace` bundle or loaded trace."""
         source_path = None if isinstance(path, Trace) else Path(path)
@@ -242,6 +263,9 @@ class ReplaySession:
             live_llms=live_llms,
             allow_live_tools=allow_live_tools,
             source_path=source_path,
+            comparison=comparison,
+            dependency_metadata=dependency_metadata,
+            allow_unverified_dependency_metadata=(allow_unverified_dependency_metadata),
         )
 
     @property
@@ -252,6 +276,8 @@ class ReplaySession:
     @property
     def pending(self) -> int:
         """Number of recorded dependency calls not yet consumed."""
+        if self.comparison == "dependency-aware":
+            return len(self.calls) - len(self._consumed)
         return len(self.calls) - self._cursor
 
     @property
@@ -271,7 +297,7 @@ class ReplaySession:
         return ReplaySummary(
             mode="hybrid" if self.hybrid else ReplayPolicy(self.mode).value,
             matched=matched,
-            remaining=tuple(call.label for call in self.calls[self._cursor :]),
+            remaining=tuple(call.label for call in self._remaining_calls()),
             total=len(self.calls),
             diverged_at=getattr(self._divergence, "index", None),
             hybrid=self.hybrid,
@@ -404,9 +430,18 @@ class ReplaySession:
             return
         raise ReplayError(f"executed call not found: {call_event_id}")
 
+    def _remaining_calls(self) -> list[RecordedCall]:
+        if self.comparison == "dependency-aware":
+            return [
+                call
+                for index, call in enumerate(self.calls)
+                if index not in self._consumed
+            ]
+        return self.calls[self._cursor :]
+
     def verify_complete(self) -> None:
         """Raise if recorded dependency calls remain unconsumed."""
-        remaining = self.calls[self._cursor :]
+        remaining = self._remaining_calls()
         if not remaining:
             return
         labels = ", ".join(
@@ -463,16 +498,33 @@ class ReplaySession:
                 index=self._cursor,
             )
 
-        position = self._cursor
-        expected = self.calls[position]
-        self._match_identity(
-            expected,
-            kind=kind,
-            name=name,
-            model=model,
-            provider=provider,
-            position=position,
-        )
+        if self.comparison == "dependency-aware":
+            position, expected = self._select_dependency_aware(
+                kind=kind,
+                name=name,
+                model=model,
+                provider=provider,
+                input=input,
+            )
+            self._match_identity(
+                expected,
+                kind=kind,
+                name=name,
+                model=model,
+                provider=provider,
+                position=position,
+            )
+        else:
+            position = self._cursor
+            expected = self.calls[position]
+            self._match_identity(
+                expected,
+                kind=kind,
+                name=name,
+                model=model,
+                provider=provider,
+                position=position,
+            )
         live_llm = self.hybrid and kind == "llm" and expected.label in self.live_llms
         self._match_input(
             expected,
@@ -508,7 +560,7 @@ class ReplaySession:
                 f"pass allow_live_tools={{{expected.label!r}}}"
             )
 
-        self._cursor = position + 1
+        self._consume(position)
         evidence, stale_reason = self._evidence_for_call(expected, live_llm=live_llm)
         override = self._override_by_call_id.get(expected.call_event_id)
         matched = MatchedCall(
@@ -565,6 +617,171 @@ class ReplaySession:
             value=expected.output,
             matched=matched,
         )
+
+    def _consume(self, position: int) -> None:
+        self._consumed.add(position)
+        if self.comparison == "dependency-aware":
+            while self._cursor in self._consumed:
+                self._cursor += 1
+            return
+        self._cursor = position + 1
+
+    def _init_dependency_aware(
+        self,
+        metadata: TraceDependencyMetadata | None,
+    ) -> None:
+        from stepfork.dependency.graph import build_dependency_graph
+        from stepfork.dependency.metadata import (
+            load_dependency_metadata,
+            validate_dependency_metadata,
+        )
+        from stepfork.dependency.models import DependencyMetadataError
+
+        if metadata is None and self.source_path is not None:
+            metadata = load_dependency_metadata(
+                self.source_path,
+                allow_unverified=self.allow_unverified_dependency_metadata,
+            )
+        self._dependency_metadata = metadata
+
+        if metadata is not None:
+            issues = validate_dependency_metadata(self.trace, metadata)
+            if issues:
+                raise DependencyMetadataError(
+                    "dependency metadata is invalid: " + "; ".join(issues)
+                )
+            visible_ids = {call.call_event_id for call in self.calls}
+            hidden_edges = [
+                edge
+                for edge in metadata.dependencies
+                if edge.source_call_id not in visible_ids
+                or edge.target_call_id not in visible_ids
+            ]
+            if hidden_edges:
+                raise DependencyMetadataError(
+                    "dependency metadata contains an edge to a call hidden "
+                    "inside a frozen nested call; dependency-aware replay "
+                    "cannot validate that edge"
+                )
+
+        graph = build_dependency_graph(self.calls, metadata)
+        if graph.baseline_order_violations:
+            edge = graph.baseline_order_violations[0]
+            source = self.calls[graph.position(edge.source_call_id)]
+            target = self.calls[graph.position(edge.target_call_id)]
+            raise ReplayDependencyError(
+                "recorded baseline order contradicts a declared dependency: "
+                f"{source.label!r} must precede {target.label!r}"
+            )
+        self._dependency_graph = graph
+
+    def _select_dependency_aware(
+        self,
+        *,
+        kind: Literal["tool", "llm"],
+        name: str | None,
+        model: str | None,
+        provider: str | None,
+        input: JsonValue,
+    ) -> tuple[int, RecordedCall]:
+        from stepfork.dependency.models import Independence
+
+        graph = self._dependency_graph
+        if graph is None:
+            raise ReplayError("dependency graph is unavailable")
+
+        candidates = [
+            position
+            for position, expected in enumerate(self.calls)
+            if position not in self._consumed
+            and self._candidate_matches(
+                expected,
+                kind=kind,
+                name=name,
+                model=model,
+                provider=provider,
+                input=input,
+            )
+        ]
+        if not candidates:
+            position = self._cursor
+            expected = self.calls[position]
+            self._match_identity(
+                expected,
+                kind=kind,
+                name=name,
+                model=model,
+                provider=provider,
+                position=position,
+            )
+            self._match_input(expected, input=input, position=position)
+            raise ReplayMismatchError(
+                f"call #{position + 1}: no recorded call matches the live {kind} call",
+                index=position,
+            )
+
+        ready = [
+            position
+            for position in candidates
+            if graph.predecessors(position) <= self._consumed
+        ]
+        if not ready:
+            position = candidates[0]
+            missing = sorted(graph.predecessors(position) - self._consumed)
+            labels = ", ".join(
+                f"#{index + 1} {self.calls[index].label}" for index in missing
+            )
+            raise ReplayDependencyError(
+                f"call #{position + 1} {self.calls[position].label!r} requires "
+                f"unconsumed dependency call(s): {labels}",
+                index=position,
+            )
+
+        position = ready[0]
+        for skipped in range(position):
+            if skipped in self._consumed:
+                continue
+            verdict = graph.independence(skipped, position)
+            if verdict.status is Independence.INDEPENDENT:
+                continue
+            skipped_call = self.calls[skipped]
+            expected = self.calls[position]
+            qualifier = (
+                "violates a declared dependency"
+                if verdict.status is Independence.CONFLICT
+                else "cannot be proven independent"
+            )
+            raise ReplayDependencyError(
+                f"call #{position + 1} {expected.label!r} {qualifier} with "
+                f"unconsumed call #{skipped + 1} {skipped_call.label!r}: "
+                f"{verdict.reason}",
+                index=position,
+            )
+        return position, self.calls[position]
+
+    def _candidate_matches(
+        self,
+        expected: RecordedCall,
+        *,
+        kind: Literal["tool", "llm"],
+        name: str | None,
+        model: str | None,
+        provider: str | None,
+        input: JsonValue,
+    ) -> bool:
+        if expected.kind != kind:
+            return False
+        if kind == "tool":
+            if name != expected.name:
+                return False
+        elif model != expected.model or provider != expected.provider:
+            return False
+        try:
+            return canonical_json_bytes(
+                redact_json(input).value
+            ) == canonical_json_bytes(expected.input)
+        except TypeError:
+            return False
 
     def _match_identity(
         self,

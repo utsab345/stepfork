@@ -2,6 +2,7 @@
 
 from stepfork.replay.exceptions import (
     RecordedDependencyError,
+    ReplayDependencyError,
     ReplayError,
     ReplayExhaustedError,
     ReplayMismatchError,
@@ -25,6 +26,7 @@ __all__ = [
     "RecordedCall",
     "RecordedDependencyError",
     "ReplayDecision",
+    "ReplayDependencyError",
     "ReplayError",
     "ReplayExhaustedError",
     "ReplayMismatchError",

@@ -23,6 +23,7 @@ from stepfork.recorder import (
 )
 from stepfork.replay import (
     RecordedDependencyError,
+    ReplayDependencyError,
     ReplayError,
     ReplayExhaustedError,
     ReplayMismatchError,
@@ -42,6 +43,7 @@ __all__ = [
     "FailureInfo",
     "RecordedDependencyError",
     "RecordingSession",
+    "ReplayDependencyError",
     "ReplayError",
     "ReplayExhaustedError",
     "ReplayMismatchError",

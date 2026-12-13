@@ -35,6 +35,7 @@ EVENTS_FILE = "events.jsonl"
 REDACTIONS_FILE = "redactions.json"
 FORK_FILE = "fork.json"
 EVIDENCE_FILE = "evidence.json"
+DEPENDENCIES_FILE = "dependencies.json"
 REQUIRED_FILES = (MANIFEST_FILE, EVENTS_FILE, REDACTIONS_FILE)
 
 _event_adapter: TypeAdapter[Event] = TypeAdapter(Event)

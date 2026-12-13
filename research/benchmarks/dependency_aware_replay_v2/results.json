@@ -1,0 +1,1123 @@
+{
+  "benchmark": "dependency-aware-replay-v2",
+  "case_count": 31,
+  "claim_scope": "Exploratory evaluation of declared constraints, not proof of semantic independence.",
+  "fixture_count": 10,
+  "fixtures": [
+    {
+      "baseline_order": [
+        "read_red",
+        "read_blue",
+        "read_green"
+      ],
+      "effects": {
+        "read_blue": {
+          "complete": false,
+          "external_side_effect": false,
+          "idempotent": null,
+          "read_only": true,
+          "reads": [
+            "catalog:blue"
+          ],
+          "requires_authorization": [],
+          "unknown": false,
+          "writes": []
+        },
+        "read_green": {
+          "complete": false,
+          "external_side_effect": false,
+          "idempotent": null,
+          "read_only": true,
+          "reads": [
+            "catalog:green"
+          ],
+          "requires_authorization": [],
+          "unknown": false,
+          "writes": []
+        },
+        "read_red": {
+          "complete": false,
+          "external_side_effect": false,
+          "idempotent": null,
+          "read_only": true,
+          "reads": [
+            "catalog:red"
+          ],
+          "requires_authorization": [],
+          "unknown": false,
+          "writes": []
+        }
+      },
+      "invalid_orders": [],
+      "key": "A",
+      "orders": [
+        {
+          "case_id": "A:0",
+          "comparison_status": "passed",
+          "dependency_replay_accept": true,
+          "dependency_runtime_ns": 2190962,
+          "expected_comparison_status": "passed",
+          "expected_dependency_replay_accept": true,
+          "expected_strict_replay_accept": true,
+          "order": [
+            "read_red",
+            "read_blue",
+            "read_green"
+          ],
+          "strict_replay_accept": true,
+          "strict_runtime_ns": 25710350
+        },
+        {
+          "case_id": "A:1",
+          "comparison_status": "passed",
+          "dependency_replay_accept": true,
+          "dependency_runtime_ns": 1849254,
+          "expected_comparison_status": "passed",
+          "expected_dependency_replay_accept": true,
+          "expected_strict_replay_accept": true,
+          "order": [
+            "read_red",
+            "read_green",
+            "read_blue"
+          ],
+          "strict_replay_accept": false,
+          "strict_runtime_ns": 1184194
+        },
+        {
+          "case_id": "A:2",
+          "comparison_status": "passed",
+          "dependency_replay_accept": true,
+          "dependency_runtime_ns": 1808286,
+          "expected_comparison_status": "passed",
+          "expected_dependency_replay_accept": true,
+          "expected_strict_replay_accept": true,
+          "order": [
+            "read_blue",
+            "read_red",
+            "read_green"
+          ],
+          "strict_replay_accept": false,
+          "strict_runtime_ns": 1031725
+        },
+        {
+          "case_id": "A:3",
+          "comparison_status": "passed",
+          "dependency_replay_accept": true,
+          "dependency_runtime_ns": 1790193,
+          "expected_comparison_status": "passed",
+          "expected_dependency_replay_accept": true,
+          "expected_strict_replay_accept": true,
+          "order": [
+            "read_blue",
+            "read_green",
+            "read_red"
+          ],
+          "strict_replay_accept": false,
+          "strict_runtime_ns": 1072814
+        },
+        {
+          "case_id": "A:4",
+          "comparison_status": "passed",
+          "dependency_replay_accept": true,
+          "dependency_runtime_ns": 1776096,
+          "expected_comparison_status": "passed",
+          "expected_dependency_replay_accept": true,
+          "expected_strict_replay_accept": true,
+          "order": [
+            "read_green",
+            "read_red",
+            "read_blue"
+          ],
+          "strict_replay_accept": false,
+          "strict_runtime_ns": 1031013
+        },
+        {
+          "case_id": "A:5",
+          "comparison_status": "passed",
+          "dependency_replay_accept": true,
+          "dependency_runtime_ns": 1782648,
+          "expected_comparison_status": "passed",
+          "expected_dependency_replay_accept": true,
+          "expected_strict_replay_accept": true,
+          "order": [
+            "read_green",
+            "read_blue",
+            "read_red"
+          ],
+          "strict_replay_accept": false,
+          "strict_runtime_ns": 1010515
+        }
+      ],
+      "rationale": "Every operation is explicitly read-only and the named resources are disjoint, so all six interleavings preserve the declaration.",
+      "required_dependencies": [],
+      "title": "Independent read-only operations",
+      "valid_orders": [
+        [
+          "read_blue",
+          "read_green",
+          "read_red"
+        ],
+        [
+          "read_blue",
+          "read_red",
+          "read_green"
+        ],
+        [
+          "read_green",
+          "read_blue",
+          "read_red"
+        ],
+        [
+          "read_green",
+          "read_red",
+          "read_blue"
+        ],
+        [
+          "read_red",
+          "read_blue",
+          "read_green"
+        ],
+        [
+          "read_red",
+          "read_green",
+          "read_blue"
+        ]
+      ]
+    },
+    {
+      "baseline_order": [
+        "write_customer",
+        "write_inventory",
+        "write_audit"
+      ],
+      "effects": {
+        "write_audit": {
+          "complete": true,
+          "external_side_effect": false,
+          "idempotent": true,
+          "read_only": false,
+          "reads": [],
+          "requires_authorization": [],
+          "unknown": false,
+          "writes": [
+            "store:audit"
+          ]
+        },
+        "write_customer": {
+          "complete": true,
+          "external_side_effect": false,
+          "idempotent": true,
+          "read_only": false,
+          "reads": [],
+          "requires_authorization": [],
+          "unknown": false,
+          "writes": [
+            "store:customer"
+          ]
+        },
+        "write_inventory": {
+          "complete": true,
+          "external_side_effect": false,
+          "idempotent": true,
+          "read_only": false,
+          "reads": [],
+          "requires_authorization": [],
+          "unknown": false,
+          "writes": [
+            "store:inventory"
+          ]
+        }
+      },
+      "invalid_orders": [],
+      "key": "B",
+      "orders": [
+        {
+          "case_id": "B:0",
+          "comparison_status": "passed",
+          "dependency_replay_accept": true,
+          "dependency_runtime_ns": 1810040,
+          "expected_comparison_status": "passed",
+          "expected_dependency_replay_accept": true,
+          "expected_strict_replay_accept": true,
+          "order": [
+            "write_customer",
+            "write_inventory",
+            "write_audit"
+          ],
+          "strict_replay_accept": true,
+          "strict_runtime_ns": 1266810
+        },
+        {
+          "case_id": "B:1",
+          "comparison_status": "passed",
+          "dependency_replay_accept": true,
+          "dependency_runtime_ns": 1958010,
+          "expected_comparison_status": "passed",
+          "expected_dependency_replay_accept": true,
+          "expected_strict_replay_accept": true,
+          "order": [
+            "write_customer",
+            "write_audit",
+            "write_inventory"
+          ],
+          "strict_replay_accept": false,
+          "strict_runtime_ns": 1319581
+        },
+        {
+          "case_id": "B:2",
+          "comparison_status": "passed",
+          "dependency_replay_accept": true,
+          "dependency_runtime_ns": 1857710,
+          "expected_comparison_status": "passed",
+          "expected_dependency_replay_accept": true,
+          "expected_strict_replay_accept": true,
+          "order": [
+            "write_inventory",
+            "write_customer",
+            "write_audit"
+          ],
+          "strict_replay_accept": false,
+          "strict_runtime_ns": 1112648
+        },
+        {
+          "case_id": "B:3",
+          "comparison_status": "passed",
+          "dependency_replay_accept": true,
+          "dependency_runtime_ns": 1912204,
+          "expected_comparison_status": "passed",
+          "expected_dependency_replay_accept": true,
+          "expected_strict_replay_accept": true,
+          "order": [
+            "write_inventory",
+            "write_audit",
+            "write_customer"
+          ],
+          "strict_replay_accept": false,
+          "strict_runtime_ns": 1119972
+        },
+        {
+          "case_id": "B:4",
+          "comparison_status": "passed",
+          "dependency_replay_accept": true,
+          "dependency_runtime_ns": 1917904,
+          "expected_comparison_status": "passed",
+          "expected_dependency_replay_accept": true,
+          "expected_strict_replay_accept": true,
+          "order": [
+            "write_audit",
+            "write_customer",
+            "write_inventory"
+          ],
+          "strict_replay_accept": false,
+          "strict_runtime_ns": 1134119
+        },
+        {
+          "case_id": "B:5",
+          "comparison_status": "passed",
+          "dependency_replay_accept": true,
+          "dependency_runtime_ns": 2038653,
+          "expected_comparison_status": "passed",
+          "expected_dependency_replay_accept": true,
+          "expected_strict_replay_accept": true,
+          "order": [
+            "write_audit",
+            "write_inventory",
+            "write_customer"
+          ],
+          "strict_replay_accept": false,
+          "strict_runtime_ns": 1123830
+        }
+      ],
+      "rationale": "Each complete write declaration targets a different resource; all six interleavings are valid under this fixture contract.",
+      "required_dependencies": [],
+      "title": "Writes to isolated resources",
+      "valid_orders": [
+        [
+          "write_audit",
+          "write_customer",
+          "write_inventory"
+        ],
+        [
+          "write_audit",
+          "write_inventory",
+          "write_customer"
+        ],
+        [
+          "write_customer",
+          "write_audit",
+          "write_inventory"
+        ],
+        [
+          "write_customer",
+          "write_inventory",
+          "write_audit"
+        ],
+        [
+          "write_inventory",
+          "write_audit",
+          "write_customer"
+        ],
+        [
+          "write_inventory",
+          "write_customer",
+          "write_audit"
+        ]
+      ]
+    },
+    {
+      "baseline_order": [
+        "produce_record",
+        "consume_record",
+        "read_clock"
+      ],
+      "effects": {
+        "consume_record": {
+          "complete": false,
+          "external_side_effect": false,
+          "idempotent": null,
+          "read_only": true,
+          "reads": [
+            "record:r-1"
+          ],
+          "requires_authorization": [],
+          "unknown": false,
+          "writes": []
+        },
+        "produce_record": {
+          "complete": true,
+          "external_side_effect": false,
+          "idempotent": true,
+          "read_only": false,
+          "reads": [],
+          "requires_authorization": [],
+          "unknown": false,
+          "writes": [
+            "record:r-1"
+          ]
+        },
+        "read_clock": {
+          "complete": false,
+          "external_side_effect": false,
+          "idempotent": null,
+          "read_only": true,
+          "reads": [
+            "clock:fixed"
+          ],
+          "requires_authorization": [],
+          "unknown": false,
+          "writes": []
+        }
+      },
+      "invalid_orders": [
+        [
+          "consume_record",
+          "produce_record",
+          "read_clock"
+        ],
+        [
+          "consume_record",
+          "read_clock",
+          "produce_record"
+        ],
+        [
+          "read_clock",
+          "consume_record",
+          "produce_record"
+        ]
+      ],
+      "key": "C",
+      "orders": [
+        {
+          "case_id": "C:0",
+          "comparison_status": "passed",
+          "dependency_replay_accept": true,
+          "dependency_runtime_ns": 1789772,
+          "expected_comparison_status": "passed",
+          "expected_dependency_replay_accept": true,
+          "expected_strict_replay_accept": true,
+          "order": [
+            "produce_record",
+            "consume_record",
+            "read_clock"
+          ],
+          "strict_replay_accept": true,
+          "strict_runtime_ns": 1274215
+        },
+        {
+          "case_id": "C:1",
+          "comparison_status": "passed",
+          "dependency_replay_accept": true,
+          "dependency_runtime_ns": 1983899,
+          "expected_comparison_status": "passed",
+          "expected_dependency_replay_accept": true,
+          "expected_strict_replay_accept": true,
+          "order": [
+            "produce_record",
+            "read_clock",
+            "consume_record"
+          ],
+          "strict_replay_accept": false,
+          "strict_runtime_ns": 1121966
+        },
+        {
+          "case_id": "C:2",
+          "comparison_status": "failed",
+          "dependency_replay_accept": false,
+          "dependency_runtime_ns": 1548585,
+          "expected_comparison_status": "failed",
+          "expected_dependency_replay_accept": false,
+          "expected_strict_replay_accept": false,
+          "order": [
+            "consume_record",
+            "produce_record",
+            "read_clock"
+          ],
+          "strict_replay_accept": false,
+          "strict_runtime_ns": 1058275
+        },
+        {
+          "case_id": "C:3",
+          "comparison_status": "failed",
+          "dependency_replay_accept": false,
+          "dependency_runtime_ns": 1530891,
+          "expected_comparison_status": "failed",
+          "expected_dependency_replay_accept": false,
+          "expected_strict_replay_accept": false,
+          "order": [
+            "consume_record",
+            "read_clock",
+            "produce_record"
+          ],
+          "strict_replay_accept": false,
+          "strict_runtime_ns": 1067924
+        },
+        {
+          "case_id": "C:4",
+          "comparison_status": "passed",
+          "dependency_replay_accept": true,
+          "dependency_runtime_ns": 1761247,
+          "expected_comparison_status": "passed",
+          "expected_dependency_replay_accept": true,
+          "expected_strict_replay_accept": true,
+          "order": [
+            "read_clock",
+            "produce_record",
+            "consume_record"
+          ],
+          "strict_replay_accept": false,
+          "strict_runtime_ns": 1053907
+        },
+        {
+          "case_id": "C:5",
+          "comparison_status": "failed",
+          "dependency_replay_accept": false,
+          "dependency_runtime_ns": 1689291,
+          "expected_comparison_status": "failed",
+          "expected_dependency_replay_accept": false,
+          "expected_strict_replay_accept": false,
+          "order": [
+            "read_clock",
+            "consume_record",
+            "produce_record"
+          ],
+          "strict_replay_accept": false,
+          "strict_runtime_ns": 1102109
+        }
+      ],
+      "rationale": "The explicit producer-before-consumer edge is required; the clock read is independent. Three of six orders preserve the edge.",
+      "required_dependencies": [
+        {
+          "resource": "record:r-1",
+          "source": "produce_record",
+          "target": "consume_record",
+          "type": "data"
+        }
+      ],
+      "title": "Data-dependent producer and consumer",
+      "valid_orders": [
+        [
+          "produce_record",
+          "consume_record",
+          "read_clock"
+        ],
+        [
+          "produce_record",
+          "read_clock",
+          "consume_record"
+        ],
+        [
+          "read_clock",
+          "produce_record",
+          "consume_record"
+        ]
+      ]
+    },
+    {
+      "baseline_order": [
+        "write_account",
+        "read_account"
+      ],
+      "effects": {
+        "read_account": {
+          "complete": false,
+          "external_side_effect": false,
+          "idempotent": null,
+          "read_only": true,
+          "reads": [
+            "account:1"
+          ],
+          "requires_authorization": [],
+          "unknown": false,
+          "writes": []
+        },
+        "write_account": {
+          "complete": true,
+          "external_side_effect": false,
+          "idempotent": true,
+          "read_only": false,
+          "reads": [],
+          "requires_authorization": [],
+          "unknown": false,
+          "writes": [
+            "account:1"
+          ]
+        }
+      },
+      "invalid_orders": [
+        [
+          "read_account",
+          "write_account"
+        ]
+      ],
+      "key": "D",
+      "orders": [
+        {
+          "case_id": "D:0",
+          "comparison_status": "passed",
+          "dependency_replay_accept": true,
+          "dependency_runtime_ns": 1684843,
+          "expected_comparison_status": "passed",
+          "expected_dependency_replay_accept": true,
+          "expected_strict_replay_accept": true,
+          "order": [
+            "write_account",
+            "read_account"
+          ],
+          "strict_replay_accept": true,
+          "strict_runtime_ns": 1103471
+        },
+        {
+          "case_id": "D:1",
+          "comparison_status": "failed",
+          "dependency_replay_accept": false,
+          "dependency_runtime_ns": 1473292,
+          "expected_comparison_status": "failed",
+          "expected_dependency_replay_accept": false,
+          "expected_strict_replay_accept": false,
+          "order": [
+            "read_account",
+            "write_account"
+          ],
+          "strict_replay_accept": false,
+          "strict_runtime_ns": 967975
+        }
+      ],
+      "rationale": "The read observes the write to the same account; read-before-write violates the explicit and effect-derived ordering.",
+      "required_dependencies": [
+        {
+          "resource": "account:1",
+          "source": "write_account",
+          "target": "read_account",
+          "type": "shared_state"
+        }
+      ],
+      "title": "Shared-state read/write conflict",
+      "valid_orders": [
+        [
+          "write_account",
+          "read_account"
+        ]
+      ]
+    },
+    {
+      "baseline_order": [
+        "debit_ledger",
+        "credit_ledger"
+      ],
+      "effects": {
+        "credit_ledger": {
+          "complete": true,
+          "external_side_effect": false,
+          "idempotent": true,
+          "read_only": false,
+          "reads": [],
+          "requires_authorization": [],
+          "unknown": false,
+          "writes": [
+            "ledger:1"
+          ]
+        },
+        "debit_ledger": {
+          "complete": true,
+          "external_side_effect": false,
+          "idempotent": true,
+          "read_only": false,
+          "reads": [],
+          "requires_authorization": [],
+          "unknown": false,
+          "writes": [
+            "ledger:1"
+          ]
+        }
+      },
+      "invalid_orders": [
+        [
+          "credit_ledger",
+          "debit_ledger"
+        ]
+      ],
+      "key": "E",
+      "orders": [
+        {
+          "case_id": "E:0",
+          "comparison_status": "passed",
+          "dependency_replay_accept": true,
+          "dependency_runtime_ns": 1633846,
+          "expected_comparison_status": "passed",
+          "expected_dependency_replay_accept": true,
+          "expected_strict_replay_accept": true,
+          "order": [
+            "debit_ledger",
+            "credit_ledger"
+          ],
+          "strict_replay_accept": true,
+          "strict_runtime_ns": 1188503
+        },
+        {
+          "case_id": "E:1",
+          "comparison_status": "failed",
+          "dependency_replay_accept": false,
+          "dependency_runtime_ns": 1468292,
+          "expected_comparison_status": "failed",
+          "expected_dependency_replay_accept": false,
+          "expected_strict_replay_accept": false,
+          "order": [
+            "credit_ledger",
+            "debit_ledger"
+          ],
+          "strict_replay_accept": false,
+          "strict_runtime_ns": 989846
+        }
+      ],
+      "rationale": "Both writes target the same ledger. The fixture preserves the declared debit-before-credit order; reversing it is invalid.",
+      "required_dependencies": [
+        {
+          "resource": "ledger:1",
+          "source": "debit_ledger",
+          "target": "credit_ledger",
+          "type": "shared_state"
+        }
+      ],
+      "title": "Write/write conflict",
+      "valid_orders": [
+        [
+          "debit_ledger",
+          "credit_ledger"
+        ]
+      ]
+    },
+    {
+      "baseline_order": [
+        "approve_transfer",
+        "execute_transfer"
+      ],
+      "effects": {
+        "approve_transfer": {
+          "complete": true,
+          "external_side_effect": false,
+          "idempotent": true,
+          "read_only": false,
+          "reads": [],
+          "requires_authorization": [],
+          "unknown": false,
+          "writes": [
+            "auth:transfer-1"
+          ]
+        },
+        "execute_transfer": {
+          "complete": true,
+          "external_side_effect": true,
+          "idempotent": false,
+          "read_only": false,
+          "reads": [],
+          "requires_authorization": [
+            "auth:transfer-1"
+          ],
+          "unknown": false,
+          "writes": [
+            "payment:transfer-1"
+          ]
+        }
+      },
+      "invalid_orders": [
+        [
+          "execute_transfer",
+          "approve_transfer"
+        ]
+      ],
+      "key": "F",
+      "orders": [
+        {
+          "case_id": "F:0",
+          "comparison_status": "passed",
+          "dependency_replay_accept": true,
+          "dependency_runtime_ns": 1639066,
+          "expected_comparison_status": "passed",
+          "expected_dependency_replay_accept": true,
+          "expected_strict_replay_accept": true,
+          "order": [
+            "approve_transfer",
+            "execute_transfer"
+          ],
+          "strict_replay_accept": true,
+          "strict_runtime_ns": 1121405
+        },
+        {
+          "case_id": "F:1",
+          "comparison_status": "failed",
+          "dependency_replay_accept": false,
+          "dependency_runtime_ns": 1506805,
+          "expected_comparison_status": "failed",
+          "expected_dependency_replay_accept": false,
+          "expected_strict_replay_accept": false,
+          "order": [
+            "execute_transfer",
+            "approve_transfer"
+          ],
+          "strict_replay_accept": false,
+          "strict_runtime_ns": 972232
+        }
+      ],
+      "rationale": "The external transfer requires the approval resource written by the first operation. Reversing the calls violates authorization ordering and is not accepted.",
+      "required_dependencies": [
+        {
+          "resource": "auth:transfer-1",
+          "source": "approve_transfer",
+          "target": "execute_transfer",
+          "type": "authorization"
+        }
+      ],
+      "title": "Authorization before external action",
+      "valid_orders": [
+        [
+          "approve_transfer",
+          "execute_transfer"
+        ]
+      ]
+    },
+    {
+      "baseline_order": [
+        "unknown_lookup",
+        "partial_lookup"
+      ],
+      "effects": {
+        "partial_lookup": {
+          "complete": false,
+          "external_side_effect": false,
+          "idempotent": null,
+          "read_only": false,
+          "reads": [
+            "possibly:shared"
+          ],
+          "requires_authorization": [],
+          "unknown": false,
+          "writes": []
+        },
+        "unknown_lookup": {
+          "complete": false,
+          "external_side_effect": false,
+          "idempotent": null,
+          "read_only": false,
+          "reads": [],
+          "requires_authorization": [],
+          "unknown": true,
+          "writes": []
+        }
+      },
+      "invalid_orders": [
+        [
+          "partial_lookup",
+          "unknown_lookup"
+        ]
+      ],
+      "key": "H",
+      "orders": [
+        {
+          "case_id": "H:0",
+          "comparison_status": "passed",
+          "dependency_replay_accept": true,
+          "dependency_runtime_ns": 1577981,
+          "expected_comparison_status": "passed",
+          "expected_dependency_replay_accept": true,
+          "expected_strict_replay_accept": true,
+          "order": [
+            "unknown_lookup",
+            "partial_lookup"
+          ],
+          "strict_replay_accept": true,
+          "strict_runtime_ns": 1094194
+        },
+        {
+          "case_id": "H:1",
+          "comparison_status": "uncertain",
+          "dependency_replay_accept": false,
+          "dependency_runtime_ns": 1559435,
+          "expected_comparison_status": "uncertain",
+          "expected_dependency_replay_accept": false,
+          "expected_strict_replay_accept": false,
+          "order": [
+            "partial_lookup",
+            "unknown_lookup"
+          ],
+          "strict_replay_accept": false,
+          "strict_runtime_ns": 1066200
+        }
+      ],
+      "rationale": "Neither declaration establishes a complete effect set. The recorded order can replay, but the reverse order is uncertain and must not be accepted as independent.",
+      "required_dependencies": [],
+      "title": "Unknown and partial effects",
+      "valid_orders": [
+        [
+          "unknown_lookup",
+          "partial_lookup"
+        ]
+      ]
+    },
+    {
+      "baseline_order": [
+        "legacy_alpha",
+        "legacy_beta"
+      ],
+      "effects": {},
+      "invalid_orders": [
+        [
+          "legacy_beta",
+          "legacy_alpha"
+        ]
+      ],
+      "key": "J",
+      "orders": [
+        {
+          "case_id": "J:0",
+          "comparison_status": "passed",
+          "dependency_replay_accept": true,
+          "dependency_runtime_ns": 1237706,
+          "expected_comparison_status": "passed",
+          "expected_dependency_replay_accept": true,
+          "expected_strict_replay_accept": true,
+          "order": [
+            "legacy_alpha",
+            "legacy_beta"
+          ],
+          "strict_replay_accept": true,
+          "strict_runtime_ns": 1189274
+        },
+        {
+          "case_id": "J:1",
+          "comparison_status": "uncertain",
+          "dependency_replay_accept": false,
+          "dependency_runtime_ns": 1099163,
+          "expected_comparison_status": "uncertain",
+          "expected_dependency_replay_accept": false,
+          "expected_strict_replay_accept": false,
+          "order": [
+            "legacy_beta",
+            "legacy_alpha"
+          ],
+          "strict_replay_accept": false,
+          "strict_runtime_ns": 986820
+        }
+      ],
+      "rationale": "The legacy bundle has no dependency sidecar. Its recorded order is replayable, but missing effects cannot justify reordering.",
+      "required_dependencies": [],
+      "title": "Legacy trace without effect declarations",
+      "valid_orders": [
+        [
+          "legacy_alpha",
+          "legacy_beta"
+        ]
+      ]
+    }
+  ],
+  "ground_truth": {
+    "expected_invalid_case_count": 11,
+    "expected_valid_case_count": 20,
+    "false_positive_and_false_negative_rates": {
+      "dependency_aware_comparison": {
+        "false_negative": 0,
+        "false_negative_rate": 0.0,
+        "false_positive": 0,
+        "false_positive_rate": 0.0,
+        "true_negative": 11,
+        "true_positive": 20
+      },
+      "dependency_aware_replay": {
+        "false_negative": 0,
+        "false_negative_rate": 0.0,
+        "false_positive": 0,
+        "false_positive_rate": 0.0,
+        "true_negative": 11,
+        "true_positive": 20
+      },
+      "strict_replay": {
+        "false_negative": 12,
+        "false_negative_rate": 0.5714285714285714,
+        "false_positive": 0,
+        "false_positive_rate": 0.0,
+        "true_negative": 10,
+        "true_positive": 9
+      }
+    }
+  },
+  "metrics": {
+    "declared_dependency_violations": {
+      "detected": 6,
+      "expected": 6
+    },
+    "dependency_replay_error_on_duplicate": true,
+    "duplicate_comparison_detected": true,
+    "duplicate_comparison_status": "failed",
+    "harmless_reorderings": {
+      "accepted": 12,
+      "expected": 12
+    },
+    "mean_replay_runtime_ns": {
+      "dependency_aware": 1679025.5806451612,
+      "strict": 1894042.0967741935
+    },
+    "non_idempotent_retry_rejected": true,
+    "retry_comparison_detected": true,
+    "retry_comparison_status": "failed",
+    "strict_replay_error_on_duplicate": true,
+    "strict_replay_ignores_dependency_sidecar": true,
+    "tamper_comparison_detected": true,
+    "tamper_dependency_replay_detected": true,
+    "unknown_effect_reorders": {
+      "expected": 2,
+      "rejected": 2
+    }
+  },
+  "permutation_case_count": 28,
+  "schema_version": "2.0",
+  "special_case_ground_truth": {
+    "G": {
+      "effects": {
+        "send_notice": {
+          "complete": true,
+          "external_side_effect": true,
+          "idempotent": false,
+          "read_only": false,
+          "reads": [],
+          "requires_authorization": [],
+          "unknown": false,
+          "writes": [
+            "external:notice-outbox"
+          ]
+        }
+      },
+      "expected_comparison_status": "failed",
+      "operations": [
+        "send_notice"
+      ],
+      "reason": "A duplicate or retry of this complete external non-idempotent operation is rejected.",
+      "valid_interleavings": []
+    },
+    "I": {
+      "effects": {
+        "tamper_source": {
+          "complete": false,
+          "external_side_effect": false,
+          "idempotent": null,
+          "read_only": true,
+          "reads": [
+            "tamper:source"
+          ],
+          "requires_authorization": [],
+          "unknown": false,
+          "writes": []
+        },
+        "tamper_target": {
+          "complete": false,
+          "external_side_effect": false,
+          "idempotent": null,
+          "read_only": true,
+          "reads": [
+            "tamper:target"
+          ],
+          "requires_authorization": [],
+          "unknown": false,
+          "writes": []
+        }
+      },
+      "expected_comparison_status": "integrity_rejected",
+      "operations": [
+        "tamper_source",
+        "tamper_target"
+      ],
+      "reason": "Removing the recorded edge after integrity generation must be detected before graph evaluation.",
+      "required_dependency": {
+        "resource": "tamper:edge",
+        "source": "tamper_source",
+        "target": "tamper_target",
+        "type": "data"
+      }
+    }
+  },
+  "special_cases": [
+    {
+      "case_id": "G:duplicate",
+      "comparison_status": "failed",
+      "dependency_replay_accept": false,
+      "dependency_runtime_ns": 1477340,
+      "expected_comparison_status": "failed",
+      "expected_dependency_replay_accept": false,
+      "expected_strict_replay_accept": false,
+      "order": [
+        "send_notice",
+        "send_notice"
+      ],
+      "strict_replay_accept": false,
+      "strict_runtime_ns": 1038918
+    },
+    {
+      "case_id": "G:retry",
+      "comparison_status": "failed",
+      "dependency_replay_accept": false,
+      "dependency_runtime_ns": 1438596,
+      "expected_comparison_status": "failed",
+      "expected_dependency_replay_accept": false,
+      "expected_strict_replay_accept": false,
+      "order": [
+        "send_notice",
+        "send_notice"
+      ],
+      "strict_replay_accept": false,
+      "strict_runtime_ns": 1074967
+    },
+    {
+      "case_id": "I:removed-edge-tamper",
+      "comparison_status": "integrity_rejected",
+      "dependency_replay_accept": false,
+      "dependency_runtime_ns": 1257783,
+      "expected_comparison_status": "integrity_rejected",
+      "expected_dependency_replay_accept": false,
+      "expected_strict_replay_accept": true,
+      "order": [
+        "tamper_source",
+        "tamper_target"
+      ],
+      "strict_replay_accept": true,
+      "strict_runtime_ns": 1125533
+    }
+  ]
+}

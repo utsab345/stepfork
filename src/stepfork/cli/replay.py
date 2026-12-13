@@ -65,6 +65,27 @@ def replay_command(
             help="Authorize one named tool to execute in live mode; repeat per tool.",
         ),
     ] = None,
+    comparison: Annotated[
+        str,
+        typer.Option(
+            "--comparison",
+            help=(
+                "Replay comparison strategy. 'strict' preserves recorded call "
+                "order; 'dependency-aware' is experimental, requires frozen "
+                "mode, and reads dependencies.json from the bundle."
+            ),
+        ),
+    ] = "strict",
+    allow_unverified_dependency_metadata: Annotated[
+        bool,
+        typer.Option(
+            "--allow-unverified-dependency-metadata",
+            help=(
+                "Accept dependencies.json from a trusted legacy bundle without "
+                "integrity verification. Do not use for untrusted traces."
+            ),
+        ),
+    ] = False,
     verbose: Annotated[
         bool,
         typer.Option("--verbose", help="Show full replay fingerprints."),
@@ -86,6 +107,14 @@ def replay_command(
         raise typer.Exit(2) from None
     if allow_live_tool and mode != "live":
         console.print("[red]--allow-live-tool requires --mode live.[/red]")
+        raise typer.Exit(2)
+    if comparison not in {"strict", "dependency-aware"}:
+        console.print("[red]--comparison must be 'strict' or 'dependency-aware'.[/red]")
+        raise typer.Exit(2)
+    if comparison == "dependency-aware" and mode != "frozen":
+        console.print(
+            "[red]--comparison dependency-aware requires --mode frozen.[/red]"
+        )
         raise typer.Exit(2)
 
     try:
@@ -111,6 +140,8 @@ def replay_command(
             path,
             mode=mode,
             allow_live_tools=set(allow_live_tool) if allow_live_tool else None,
+            comparison=comparison,
+            allow_unverified_dependency_metadata=(allow_unverified_dependency_metadata),
         ) as replay:
             try:
                 if inspect.iscoroutinefunction(entry):
