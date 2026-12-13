@@ -19,6 +19,15 @@ class ReplayExhaustedError(ReplayMismatchError):
     """A dependency call was made after every recorded call was consumed."""
 
 
+class ReplayDependencyError(ReplayMismatchError):
+    """Dependency-aware replay cannot safely consume the current call.
+
+    The live call may still match a recorded call, but reordering it would
+    violate a declared dependency or an ordering whose safety cannot be
+    established.
+    """
+
+
 class ReplayPolicyError(ReplayError):
     """A replay policy forbids handling the dependency call automatically."""
 

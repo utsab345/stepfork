@@ -10,6 +10,13 @@ from typing import Annotated, Any
 import typer
 from rich.console import Console
 
+from stepfork.dependency import (
+    ComparisonMode,
+    ComparisonStatus,
+    DependencyComparisonResult,
+    DependencyMetadataError,
+    compare_traces_dependency_aware,
+)
 from stepfork.diff import DiffResult, FieldChange, StepDiff, diff_traces
 from stepfork.trace import TraceStorageError
 from stepfork.trace.redaction import redact_json
@@ -44,12 +51,45 @@ def diff_command(
         bool,
         typer.Option("--json", help="Emit machine-readable JSON (no Rich markup)."),
     ] = False,
+    comparison: Annotated[
+        ComparisonMode,
+        typer.Option(
+            "--comparison",
+            help=(
+                "Comparison strategy. 'strict' preserves recorded call order; "
+                "'dependency-aware' is experimental and allows reordering only "
+                "when declared tool effects establish independence."
+            ),
+            case_sensitive=False,
+        ),
+    ] = ComparisonMode.STRICT,
+    allow_unverified_dependency_metadata: Annotated[
+        bool,
+        typer.Option(
+            "--allow-unverified-dependency-metadata",
+            help=(
+                "Accept dependencies.json from a trusted legacy bundle without "
+                "integrity verification. Do not use for untrusted traces."
+            ),
+        ),
+    ] = False,
 ) -> None:
     """Compare the behavior of two recorded agent runs.
 
-    Exit codes: 0 behavior equivalent, 1 meaningful behavioral difference,
-    2 invalid or unreadable input.
+    Exit codes: 0 behavior equivalent, 1 meaningful behavioral difference or
+    an uncertain dependency-aware comparison, 2 invalid or unreadable input.
     """
+    if comparison is ComparisonMode.DEPENDENCY_AWARE:
+        _run_dependency_aware(
+            baseline,
+            candidate,
+            json_output=json_output,
+            allow_unverified_dependency_metadata=(
+                allow_unverified_dependency_metadata
+            ),
+        )
+        return
+
     try:
         result = diff_traces(baseline, candidate)
     except (TraceStorageError, OSError) as exc:
@@ -72,6 +112,100 @@ def diff_command(
 
     print_diff(result)
     raise typer.Exit(0 if result.equivalent else 1)
+
+
+def _run_dependency_aware(
+    baseline: Path,
+    candidate: Path,
+    *,
+    json_output: bool,
+    allow_unverified_dependency_metadata: bool,
+) -> None:
+    try:
+        result = compare_traces_dependency_aware(
+            baseline,
+            candidate,
+            allow_unverified_dependency_metadata=(
+                allow_unverified_dependency_metadata
+            ),
+        )
+    except (TraceStorageError, DependencyMetadataError, OSError) as exc:
+        message = _sanitize_text(str(exc))
+        if json_output:
+            _write_json({"error": "invalid_dependency_comparison", "message": message})
+        else:
+            console.print("[red]Unable to run dependency-aware comparison.[/red]")
+            console.print(message)
+        raise typer.Exit(2) from exc
+
+    if json_output:
+        sys.stdout.write(result.model_dump_json())
+        sys.stdout.write("\n")
+        raise typer.Exit(0 if result.status is ComparisonStatus.PASSED else 1)
+
+    print_dependency_diff(result)
+    raise typer.Exit(0 if result.status is ComparisonStatus.PASSED else 1)
+
+
+def print_dependency_diff(result: DependencyComparisonResult) -> None:
+    console.print(
+        "[bold]Stepfork Dependency-Aware Diff[/bold] [dim](experimental)[/dim]"
+    )
+    console.print()
+    console.print(f"Baseline:  {result.baseline_calls} recorded call(s)")
+    console.print(f"Candidate: {result.candidate_calls} recorded call(s)")
+    console.print(f"Matched:   {len(result.matched)} call(s)")
+    console.print()
+
+    for call in result.reordered:
+        verdict = "allowed" if call.allowed else "blocked"
+        colour = "green" if call.allowed else "red"
+        console.print(
+            f"[{colour}]~[/{colour}] {call.label} "
+            f"({verdict}: {_sanitize_text(call.reason)})"
+        )
+
+    edge_count = len(result.validated_edges)
+    if result.violated_edges or result.unresolved_edges or edge_count:
+        console.print()
+        console.print(
+            f"Dependency edges: {edge_count} validated, "
+            f"{len(result.violated_edges)} violated, "
+            f"{len(result.unresolved_edges)} unresolved"
+        )
+
+    for issue in [
+        *result.missing_calls,
+        *result.unexpected_calls,
+        *result.duplicate_calls,
+        *result.changed_calls,
+    ]:
+        console.print(f"[red]FAIL[/red] {_sanitize_text(issue.message)}")
+
+    for finding in result.retry_findings:
+        verdict = "allowed" if finding.allowed else "rejected"
+        console.print(
+            f"Retry {finding.label}: {verdict} ({_sanitize_text(finding.reason)})"
+        )
+
+    if result.unknown_effects:
+        console.print()
+        console.print(
+            "Unknown effects: " + ", ".join(result.unknown_effects)
+        )
+
+    diagnostics = result.format_diagnostics()
+    if diagnostics:
+        console.print()
+        console.print(diagnostics)
+
+    console.print()
+    colour = {
+        ComparisonStatus.PASSED: "green",
+        ComparisonStatus.FAILED: "red",
+        ComparisonStatus.UNCERTAIN: "yellow",
+    }[result.status]
+    console.print(f"[{colour}]Result: {result.status.value.upper()}[/{colour}]")
 
 
 def print_diff(result: DiffResult) -> None:

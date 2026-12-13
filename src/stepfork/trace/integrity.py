@@ -13,6 +13,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from stepfork.trace.storage import (
+    DEPENDENCIES_FILE,
     EVENTS_FILE,
     EVIDENCE_FILE,
     FORK_FILE,
@@ -27,7 +28,7 @@ INTEGRITY_FILES = (MANIFEST_FILE, EVENTS_FILE, REDACTIONS_FILE)
 # present, so provenance written alongside a trace is covered by the same
 # record, while a bundle written before they existed still verifies: the
 # required set above is what a record must carry a digest for.
-OPTIONAL_INTEGRITY_FILES = (FORK_FILE, EVIDENCE_FILE)
+OPTIONAL_INTEGRITY_FILES = (FORK_FILE, EVIDENCE_FILE, DEPENDENCIES_FILE)
 # Everything a record may name. The keys are turned into paths inside the
 # bundle, so this set is what keeps a record from claiming a file that is not
 # part of the bundle at all.

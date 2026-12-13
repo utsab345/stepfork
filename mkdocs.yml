@@ -25,6 +25,7 @@ nav:
           - Replay: replay.md
           - Hybrid replay: hybrid.md
           - Diff: diff.md
+          - Dependency-aware comparison: dependency-aware.md
           - Pytest export: pytest-export.md
           - Baselines: baselines.md
           - Baseline example: baseline-example.md
