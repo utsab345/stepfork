@@ -83,9 +83,7 @@ def load_dependency_metadata(
             f"{DEPENDENCIES_FILE} is not valid JSON: {exc}"
         ) from exc
     if not isinstance(payload, dict):
-        raise DependencyMetadataError(
-            f"{DEPENDENCIES_FILE} must contain a JSON object"
-        )
+        raise DependencyMetadataError(f"{DEPENDENCIES_FILE} must contain a JSON object")
     try:
         return TraceDependencyMetadata.model_validate(payload)
     except ValidationError as exc:
@@ -154,23 +152,16 @@ def validate_dependency_metadata(
             )
     for call_id in metadata.effects:
         if call_id not in call_ids:
-            issues.append(
-                f"tool effect references unknown call {call_id!r}"
-            )
+            issues.append(f"tool effect references unknown call {call_id!r}")
     for call_id, retry in metadata.retries.items():
         if call_id not in call_ids:
-            issues.append(
-                f"retry metadata references unknown call {call_id!r}"
-            )
+            issues.append(f"retry metadata references unknown call {call_id!r}")
         if retry.retry_of is not None and retry.retry_of not in call_ids:
             issues.append(
-                f"retry for {call_id!r} references unknown call "
-                f"{retry.retry_of!r}"
+                f"retry for {call_id!r} references unknown call {retry.retry_of!r}"
             )
         if retry.retry_of == call_id:
-            issues.append(
-                f"retry for {call_id!r} cannot reference itself"
-            )
+            issues.append(f"retry for {call_id!r} cannot reference itself")
     retry_targets = {
         call_id: retry.retry_of
         for call_id, retry in metadata.retries.items()
@@ -181,9 +172,7 @@ def validate_dependency_metadata(
         current: str | None = call_id
         while current is not None and current in retry_targets:
             if current in visited:
-                issues.append(
-                    f"retry metadata contains a cycle involving {current!r}"
-                )
+                issues.append(f"retry metadata contains a cycle involving {current!r}")
                 break
             visited.add(current)
             current = retry_targets[current]

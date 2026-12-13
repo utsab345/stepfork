@@ -9,6 +9,7 @@ from stepfork import record, trace_tool
 from stepfork.dependency import (
     DependencyEdge,
     DependencyMetadataError,
+    DependencyProvenance,
     DependencyType,
     RetryInfo,
     ToolEffect,
@@ -143,11 +144,7 @@ def test_tampered_sidecar_is_rejected(tmp_path: Path) -> None:
     write_dependency_metadata(
         path,
         TraceDependencyMetadata(
-            effects={
-                call.call_event_id: ToolEffect(
-                    reads=("account",), read_only=True
-                )
-            }
+            effects={call.call_event_id: ToolEffect(reads=("account",), read_only=True)}
         ),
     )
     sidecar = path / DEPENDENCIES_FILE
@@ -174,9 +171,7 @@ def test_any_dependency_sidecar_tampering_is_rejected(
     calls = extract_recorded_calls(Trace.load(path))
     metadata = TraceDependencyMetadata(
         effects={
-            calls[0].call_event_id: ToolEffect(
-                reads=("account",), read_only=True
-            )
+            calls[0].call_event_id: ToolEffect(reads=("account",), read_only=True)
         },
         dependencies=[
             DependencyEdge(
@@ -239,11 +234,7 @@ def test_legacy_opt_in_never_ignores_integrity_mismatch(tmp_path: Path) -> None:
     write_dependency_metadata(
         path,
         TraceDependencyMetadata(
-            effects={
-                call.call_event_id: ToolEffect(
-                    reads=("account",), read_only=True
-                )
-            }
+            effects={call.call_event_id: ToolEffect(reads=("account",), read_only=True)}
         ),
     )
     sidecar = path / DEPENDENCIES_FILE
@@ -263,11 +254,7 @@ def test_write_creates_integrity_for_legacy_bundle(tmp_path: Path) -> None:
     write_dependency_metadata(
         path,
         TraceDependencyMetadata(
-            effects={
-                call.call_event_id: ToolEffect(
-                    reads=("account",), read_only=True
-                )
-            }
+            effects={call.call_event_id: ToolEffect(reads=("account",), read_only=True)}
         ),
     )
 
@@ -304,7 +291,7 @@ def test_validation_rejects_serialized_effect_derived_provenance(
                 source_call_id=calls[0].call_event_id,
                 target_call_id=calls[1].call_event_id,
                 dependency_type=DependencyType.SHARED_STATE,
-                provenance="effect_derived",
+                provenance=DependencyProvenance.EFFECT_DERIVED,
             )
         ]
     )

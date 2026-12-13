@@ -109,9 +109,7 @@ def replay_command(
         console.print("[red]--allow-live-tool requires --mode live.[/red]")
         raise typer.Exit(2)
     if comparison not in {"strict", "dependency-aware"}:
-        console.print(
-            "[red]--comparison must be 'strict' or 'dependency-aware'.[/red]"
-        )
+        console.print("[red]--comparison must be 'strict' or 'dependency-aware'.[/red]")
         raise typer.Exit(2)
     if comparison == "dependency-aware" and mode != "frozen":
         console.print(
@@ -143,9 +141,7 @@ def replay_command(
             mode=mode,
             allow_live_tools=set(allow_live_tool) if allow_live_tool else None,
             comparison=comparison,
-            allow_unverified_dependency_metadata=(
-                allow_unverified_dependency_metadata
-            ),
+            allow_unverified_dependency_metadata=(allow_unverified_dependency_metadata),
         ) as replay:
             try:
                 if inspect.iscoroutinefunction(entry):

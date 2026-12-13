@@ -114,9 +114,7 @@ class ToolEffect(BaseModel):
 
     @field_validator("reads", "writes", "requires_authorization")
     @classmethod
-    def _resources_must_be_non_empty(
-        cls, value: tuple[str, ...]
-    ) -> tuple[str, ...]:
+    def _resources_must_be_non_empty(cls, value: tuple[str, ...]) -> tuple[str, ...]:
         for resource in value:
             if not isinstance(resource, str) or not resource:
                 raise ValueError("effect resources must be non-empty strings")
@@ -135,9 +133,7 @@ class ToolEffect(BaseModel):
                     "external side effect"
                 )
             if self.requires_authorization:
-                raise ValueError(
-                    "a read-only ToolEffect cannot require authorization"
-                )
+                raise ValueError("a read-only ToolEffect cannot require authorization")
             if self.idempotent is False:
                 raise ValueError(
                     "a read-only ToolEffect cannot declare idempotent=false"
@@ -206,16 +202,12 @@ def reconcile_tool_effects(
         missing_reads = set(baseline.reads) - set(candidate.reads)
         if missing_reads:
             notes.append(
-                prefix
-                + "omits baseline read(s): "
-                + ", ".join(sorted(missing_reads))
+                prefix + "omits baseline read(s): " + ", ".join(sorted(missing_reads))
             )
         missing_writes = set(baseline.writes) - set(candidate.writes)
         if missing_writes:
             notes.append(
-                prefix
-                + "omits baseline write(s): "
-                + ", ".join(sorted(missing_writes))
+                prefix + "omits baseline write(s): " + ", ".join(sorted(missing_writes))
             )
         missing_auth = set(baseline.requires_authorization) - set(
             candidate.requires_authorization
@@ -227,17 +219,14 @@ def reconcile_tool_effects(
                 + ", ".join(sorted(missing_auth))
             )
         if baseline.external_side_effect and not candidate.external_side_effect:
-            notes.append(
-                prefix + "omits a baseline external side effect declaration"
-            )
+            notes.append(prefix + "omits a baseline external side effect declaration")
         if (
             baseline.idempotent is not None
             and candidate.idempotent is not None
             and baseline.idempotent is not candidate.idempotent
         ):
             notes.append(
-                prefix
-                + "conflicts with the baseline idempotency declaration; "
+                prefix + "conflicts with the baseline idempotency declaration; "
                 "non-idempotency is retained"
             )
         elif baseline.idempotent is False and candidate.idempotent is not False:
@@ -248,8 +237,7 @@ def reconcile_tool_effects(
             or baseline.requires_authorization
         ):
             notes.append(
-                prefix
-                + "claims read-only while the baseline declares side effects; "
+                prefix + "claims read-only while the baseline declares side effects; "
                 "baseline constraints are retained"
             )
 
@@ -257,8 +245,7 @@ def reconcile_tool_effects(
     writes = tuple(sorted(set(baseline.writes) | set(candidate.writes)))
     authorization = tuple(
         sorted(
-            set(baseline.requires_authorization)
-            | set(candidate.requires_authorization)
+            set(baseline.requires_authorization) | set(candidate.requires_authorization)
         )
     )
     external = baseline.external_side_effect or candidate.external_side_effect
@@ -271,9 +258,8 @@ def reconcile_tool_effects(
 
     if baseline.idempotent is False or candidate.idempotent is False:
         idempotent: bool | None = False
-    elif (
-        (baseline.idempotent is True or baseline.is_read_only)
-        and (candidate.idempotent is True or candidate.is_read_only)
+    elif (baseline.idempotent is True or baseline.is_read_only) and (
+        candidate.idempotent is True or candidate.is_read_only
     ):
         idempotent = True
     else:
@@ -349,9 +335,7 @@ class TraceDependencyMetadata(BaseModel):
             seen.add(key)
         return self
 
-    def effect_for(
-        self, *, call_event_id: str, tool_name: str
-    ) -> ToolEffect | None:
+    def effect_for(self, *, call_event_id: str, tool_name: str) -> ToolEffect | None:
         """Resolve a call-specific effect, then a tool-name default."""
         specific = self.effects.get(call_event_id)
         if specific is not None:

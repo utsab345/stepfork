@@ -139,9 +139,7 @@ def test_reconcile_keeps_baseline_hazards() -> None:
     )
     candidate = ToolEffect(reads=("account",), read_only=True)
 
-    merged, notes = reconcile_tool_effects(
-        baseline, candidate, label="update_account"
-    )
+    merged, notes = reconcile_tool_effects(baseline, candidate, label="update_account")
 
     assert merged.writes == ("account",)
     assert merged.external_side_effect

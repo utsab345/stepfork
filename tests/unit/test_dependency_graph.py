@@ -143,8 +143,7 @@ def test_authorization_edge_is_intrinsic_to_declared_requirement(
     graph = build_dependency_graph(calls, metadata)
 
     assert any(
-        edge.dependency_type is DependencyType.AUTHORIZATION
-        for edge in graph.edges
+        edge.dependency_type is DependencyType.AUTHORIZATION for edge in graph.edges
     )
     assert graph.baseline_order_violations
 

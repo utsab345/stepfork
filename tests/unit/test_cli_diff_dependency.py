@@ -234,17 +234,11 @@ def test_dependency_aware_cli_legacy_flag(tmp_path: Path) -> None:
         calls = extract_recorded_calls(Trace.load(path))
         payload = TraceDependencyMetadata(
             effects={
-                calls[0].call_event_id: ToolEffect(
-                    reads=("a",), read_only=True
-                ),
-                calls[1].call_event_id: ToolEffect(
-                    reads=("b",), read_only=True
-                ),
+                calls[0].call_event_id: ToolEffect(reads=("a",), read_only=True),
+                calls[1].call_event_id: ToolEffect(reads=("b",), read_only=True),
             }
         ).model_dump(mode="json", exclude_none=True)
-        (path / DEPENDENCIES_FILE).write_text(
-            json.dumps(payload), encoding="utf-8"
-        )
+        (path / DEPENDENCIES_FILE).write_text(json.dumps(payload), encoding="utf-8")
         (path / INTEGRITY_FILE).unlink()
 
     blocked = runner.invoke(

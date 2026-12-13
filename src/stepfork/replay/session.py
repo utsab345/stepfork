@@ -174,12 +174,8 @@ class ReplaySession:
         allow_unverified_dependency_metadata: bool = False,
     ) -> None:
         if comparison not in {"strict", "dependency-aware"}:
-            raise ValueError(
-                "comparison must be 'strict' or 'dependency-aware'"
-            )
-        self.comparison = cast(
-            Literal["strict", "dependency-aware"], comparison
-        )
+            raise ValueError("comparison must be 'strict' or 'dependency-aware'")
+        self.comparison = cast(Literal["strict", "dependency-aware"], comparison)
         self.trace = trace
         self.source_path = Path(source_path) if source_path is not None else None
         self.hybrid = mode == "hybrid"
@@ -199,12 +195,8 @@ class ReplaySession:
         if self.comparison == "dependency-aware" and (
             self.hybrid or self.mode is not ReplayPolicy.FROZEN
         ):
-            raise ValueError(
-                "dependency-aware replay requires mode='frozen'"
-            )
-        self.allow_unverified_dependency_metadata = (
-            allow_unverified_dependency_metadata
-        )
+            raise ValueError("dependency-aware replay requires mode='frozen'")
+        self.allow_unverified_dependency_metadata = allow_unverified_dependency_metadata
         self.allow_live_tools = frozenset(allow_live_tools or ())
         if any(not isinstance(name, str) or not name for name in self.allow_live_tools):
             raise ValueError("allow_live_tools must contain non-empty tool names")
@@ -273,9 +265,7 @@ class ReplaySession:
             source_path=source_path,
             comparison=comparison,
             dependency_metadata=dependency_metadata,
-            allow_unverified_dependency_metadata=(
-                allow_unverified_dependency_metadata
-            ),
+            allow_unverified_dependency_metadata=(allow_unverified_dependency_metadata),
         )
 
     @property
@@ -726,8 +716,7 @@ class ReplaySession:
             )
             self._match_input(expected, input=input, position=position)
             raise ReplayMismatchError(
-                f"call #{position + 1}: no recorded call matches the live "
-                f"{kind} call",
+                f"call #{position + 1}: no recorded call matches the live {kind} call",
                 index=position,
             )
 

@@ -20,9 +20,7 @@ def _trace(labels: Sequence[str]) -> Trace:
     trace = Trace(agent_name="property-dependency-agent")
     for label in labels:
         call = trace.add(ToolCall(name=label, input={"label": label}))
-        trace.add(
-            ToolResult(name=label, output={"label": label}, parent_id=call.id)
-        )
+        trace.add(ToolResult(name=label, output={"label": label}, parent_id=call.id))
     return trace
 
 

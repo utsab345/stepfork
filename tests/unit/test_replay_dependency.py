@@ -268,9 +268,7 @@ def _write_targets(directory: Path) -> None:
     package = directory / "dependency_targetpkg"
     package.mkdir(parents=True, exist_ok=True)
     (package / "__init__.py").write_text("", encoding="utf-8")
-    (package / "targets.py").write_text(
-        textwrap.dedent(_TARGETS), encoding="utf-8"
-    )
+    (package / "targets.py").write_text(textwrap.dedent(_TARGETS), encoding="utf-8")
 
 
 def test_replay_cli_dependency_aware_allows_independent_reordering(

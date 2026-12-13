@@ -112,9 +112,7 @@ class DependencyGraph:
         second_reads = set(second_effect.reads)
         second_writes = set(second_effect.writes)
 
-        read_after_write = (first_writes & second_reads) | (
-            second_writes & first_reads
-        )
+        read_after_write = (first_writes & second_reads) | (second_writes & first_reads)
         if read_after_write:
             resource = sorted(read_after_write)[0]
             return IndependenceVerdict(
@@ -193,13 +191,11 @@ def build_dependency_graph(
     for edge in metadata.dependencies if metadata is not None else []:
         if edge.source_call_id not in index_by_id:
             raise DependencyGraphError(
-                "dependency source references unknown call "
-                f"{edge.source_call_id!r}"
+                f"dependency source references unknown call {edge.source_call_id!r}"
             )
         if edge.target_call_id not in index_by_id:
             raise DependencyGraphError(
-                "dependency target references unknown call "
-                f"{edge.target_call_id!r}"
+                f"dependency target references unknown call {edge.target_call_id!r}"
             )
         edges.append(edge)
     edges.extend(_derive_effect_edges(calls, effects))
@@ -363,9 +359,7 @@ def _reject_cycles(graph: DependencyGraph) -> None:
         return
 
     cycle_indexes = sorted(index for index, degree in indegree.items() if degree > 0)
-    cycle_labels = ", ".join(
-        repr(graph.calls[index].label) for index in cycle_indexes
-    )
+    cycle_labels = ", ".join(repr(graph.calls[index].label) for index in cycle_indexes)
     raise DependencyGraphError(
         f"dependency graph contains a cycle involving: {cycle_labels}"
     )

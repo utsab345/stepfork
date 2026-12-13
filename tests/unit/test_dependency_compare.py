@@ -6,6 +6,7 @@ from pathlib import Path
 from stepfork import record, trace_tool
 from stepfork.dependency import (
     ComparisonStatus,
+    DependencyComparisonResult,
     DependencyEdge,
     DependencyType,
     RetryInfo,
@@ -91,9 +92,7 @@ def _calls(trace: Trace) -> list[RecordedCall]:
 
 def _effects(trace: Trace, effects: dict[str, ToolEffect]) -> TraceDependencyMetadata:
     return TraceDependencyMetadata(
-        effects={
-            call.call_event_id: effects[call.label] for call in _calls(trace)
-        }
+        effects={call.call_event_id: effects[call.label] for call in _calls(trace)}
     )
 
 
@@ -104,7 +103,7 @@ def _compare(
     effects: dict[str, ToolEffect] | None = None,
     candidate_metadata: TraceDependencyMetadata | None = None,
     baseline_metadata: TraceDependencyMetadata | None = None,
-):
+) -> DependencyComparisonResult:
     if baseline_metadata is None and effects is not None:
         baseline_metadata = _effects(baseline, effects)
     return compare_traces_dependency_aware(
@@ -169,9 +168,7 @@ def test_data_dependency_reordering_fails(tmp_path: Path) -> None:
 
 
 def test_shared_state_effect_reordering_fails(tmp_path: Path) -> None:
-    baseline = _record(
-        tmp_path, "baseline", lambda: (update_account(), read_account())
-    )
+    baseline = _record(tmp_path, "baseline", lambda: (update_account(), read_account()))
     candidate = _record(
         tmp_path, "candidate", lambda: (read_account(), update_account())
     )
@@ -191,9 +188,7 @@ def test_shared_state_effect_reordering_fails(tmp_path: Path) -> None:
 def test_read_then_write_reordering_fails_without_derived_edge(
     tmp_path: Path,
 ) -> None:
-    baseline = _record(
-        tmp_path, "baseline", lambda: (read_account(), update_account())
-    )
+    baseline = _record(tmp_path, "baseline", lambda: (read_account(), update_account()))
     candidate = _record(
         tmp_path, "candidate", lambda: (update_account(), read_account())
     )
@@ -213,12 +208,8 @@ def test_read_then_write_reordering_fails_without_derived_edge(
 
 
 def test_authorization_requirement_reordering_fails(tmp_path: Path) -> None:
-    baseline = _record(
-        tmp_path, "baseline", lambda: (approve_order(), charge_card())
-    )
-    candidate = _record(
-        tmp_path, "candidate", lambda: (charge_card(), approve_order())
-    )
+    baseline = _record(tmp_path, "baseline", lambda: (approve_order(), charge_card()))
+    candidate = _record(tmp_path, "candidate", lambda: (charge_card(), approve_order()))
     effects = {
         "approve_order": ToolEffect(writes=("order-1",), complete=True),
         "charge_card": ToolEffect(
@@ -444,9 +435,7 @@ def test_retry_with_changed_arguments_fails(tmp_path: Path) -> None:
         return {"amount": amount}
 
     baseline = _record(tmp_path, "baseline", lambda: transfer(10))
-    candidate = _record(
-        tmp_path, "candidate", lambda: (transfer(10), transfer(20))
-    )
+    candidate = _record(tmp_path, "candidate", lambda: (transfer(10), transfer(20)))
     candidate_calls = _calls(candidate)
     candidate_metadata = TraceDependencyMetadata(
         retries={
@@ -464,8 +453,7 @@ def test_retry_with_changed_arguments_fails(tmp_path: Path) -> None:
 
     assert result.status is ComparisonStatus.FAILED
     assert any(
-        "retry changed arguments" in finding.reason
-        for finding in result.retry_findings
+        "retry changed arguments" in finding.reason for finding in result.retry_findings
     )
 
 
@@ -606,9 +594,7 @@ def test_unknown_metadata_call_reference_fails_closed(tmp_path: Path) -> None:
 
 
 def test_candidate_cannot_remove_baseline_write(tmp_path: Path) -> None:
-    baseline = _record(
-        tmp_path, "baseline", lambda: (update_account(), read_account())
-    )
+    baseline = _record(tmp_path, "baseline", lambda: (update_account(), read_account()))
     candidate = _record(
         tmp_path, "candidate", lambda: (read_account(), update_account())
     )
@@ -691,9 +677,7 @@ def test_candidate_only_effects_cannot_establish_baseline_independence(
 
 def test_candidate_cannot_remove_baseline_retry_hazard(tmp_path: Path) -> None:
     baseline = _record(tmp_path, "baseline", lambda: send_email())
-    candidate = _record(
-        tmp_path, "candidate", lambda: (send_email(), send_email())
-    )
+    candidate = _record(tmp_path, "candidate", lambda: (send_email(), send_email()))
     baseline_effects = {
         "send_email": ToolEffect(
             writes=("outbox",),
@@ -702,9 +686,7 @@ def test_candidate_cannot_remove_baseline_retry_hazard(tmp_path: Path) -> None:
             complete=True,
         )
     }
-    candidate_effects = {
-        "send_email": ToolEffect(reads=("outbox",), read_only=True)
-    }
+    candidate_effects = {"send_email": ToolEffect(reads=("outbox",), read_only=True)}
 
     result = _compare(
         baseline,
@@ -721,12 +703,8 @@ def test_candidate_cannot_remove_baseline_retry_hazard(tmp_path: Path) -> None:
 def test_candidate_omitting_effects_cannot_remove_baseline_write_edge(
     tmp_path: Path,
 ) -> None:
-    baseline = _record(
-        tmp_path, "baseline", lambda: (send_email(), alpha())
-    )
-    candidate = _record(
-        tmp_path, "candidate", lambda: (alpha(), send_email())
-    )
+    baseline = _record(tmp_path, "baseline", lambda: (send_email(), alpha()))
+    candidate = _record(tmp_path, "candidate", lambda: (alpha(), send_email()))
     baseline_metadata = _effects(
         baseline,
         {
@@ -749,20 +727,14 @@ def test_candidate_omitting_effects_cannot_remove_baseline_write_edge(
 
     assert result.status is ComparisonStatus.FAILED
     assert result.violated_edges
-    assert any(
-        edge.edge.resource == "outbox" for edge in result.violated_edges
-    )
+    assert any(edge.edge.resource == "outbox" for edge in result.violated_edges)
 
 
 def test_candidate_missing_metadata_cannot_remove_authorization_edge(
     tmp_path: Path,
 ) -> None:
-    baseline = _record(
-        tmp_path, "baseline", lambda: (approve_order(), charge_card())
-    )
-    candidate = _record(
-        tmp_path, "candidate", lambda: (charge_card(), approve_order())
-    )
+    baseline = _record(tmp_path, "baseline", lambda: (approve_order(), charge_card()))
+    candidate = _record(tmp_path, "candidate", lambda: (charge_card(), approve_order()))
     baseline_effects = {
         "approve_order": ToolEffect(writes=("order-1",), complete=True),
         "charge_card": ToolEffect(

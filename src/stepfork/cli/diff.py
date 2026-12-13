@@ -84,9 +84,7 @@ def diff_command(
             baseline,
             candidate,
             json_output=json_output,
-            allow_unverified_dependency_metadata=(
-                allow_unverified_dependency_metadata
-            ),
+            allow_unverified_dependency_metadata=(allow_unverified_dependency_metadata),
         )
         return
 
@@ -125,9 +123,7 @@ def _run_dependency_aware(
         result = compare_traces_dependency_aware(
             baseline,
             candidate,
-            allow_unverified_dependency_metadata=(
-                allow_unverified_dependency_metadata
-            ),
+            allow_unverified_dependency_metadata=(allow_unverified_dependency_metadata),
         )
     except (TraceStorageError, DependencyMetadataError, OSError) as exc:
         message = _sanitize_text(str(exc))
@@ -190,9 +186,7 @@ def print_dependency_diff(result: DependencyComparisonResult) -> None:
 
     if result.unknown_effects:
         console.print()
-        console.print(
-            "Unknown effects: " + ", ".join(result.unknown_effects)
-        )
+        console.print("Unknown effects: " + ", ".join(result.unknown_effects))
 
     diagnostics = result.format_diagnostics()
     if diagnostics:

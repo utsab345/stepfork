@@ -181,9 +181,7 @@ def evaluate_scenario(
         candidate = root / f"{name}-candidate-{index}.sftrace"
         _record(candidate, order, tools)
         _write_metadata(candidate, effects, edge=edge)
-        strict_replay = _attempt_replay(
-            baseline, order, tools, comparison="strict"
-        )
+        strict_replay = _attempt_replay(baseline, order, tools, comparison="strict")
         dependency_replay = _attempt_replay(
             baseline, order, tools, comparison="dependency-aware"
         )
@@ -204,9 +202,7 @@ def evaluate_scenario(
         name=name,
         baseline_order=baseline_order,
         orders=tuple(results),
-        strict_replay_accepted=sum(
-            item.strict_replay == "passed" for item in results
-        ),
+        strict_replay_accepted=sum(item.strict_replay == "passed" for item in results),
         dependency_replay_accepted=sum(
             item.dependency_replay == "passed" for item in results
         ),

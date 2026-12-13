@@ -69,9 +69,7 @@ def compare_traces_dependency_aware(
     candidate_calls = extract_recorded_calls(candidate_trace)
 
     graph_errors: list[str] = []
-    graph_errors.extend(
-        validate_dependency_metadata(baseline_trace, baseline_metadata)
-    )
+    graph_errors.extend(validate_dependency_metadata(baseline_trace, baseline_metadata))
     graph_errors.extend(
         validate_dependency_metadata(candidate_trace, candidate_metadata)
     )
@@ -220,8 +218,7 @@ class _ComparisonBuilder:
                 (
                     baseline_index
                     for baseline_index in sorted(unmatched_baseline)
-                    if _shape_signature(self.baseline_calls[baseline_index])
-                    == shape
+                    if _shape_signature(self.baseline_calls[baseline_index]) == shape
                 ),
                 None,
             )
@@ -345,8 +342,7 @@ class _ComparisonBuilder:
                         allowed=False,
                         uncertain=True,
                         reason=(
-                            "retry metadata is present but idempotency is not "
-                            "declared"
+                            "retry metadata is present but idempotency is not declared"
                         ),
                     )
                 )
@@ -693,9 +689,7 @@ class _ComparisonBuilder:
                 return baseline_index
         return None
 
-    def _retry_target(
-        self, candidate: RecordedCall, retry: RetryInfo
-    ) -> int | None:
+    def _retry_target(self, candidate: RecordedCall, retry: RetryInfo) -> int | None:
         if retry.retry_of is not None:
             for index, prior in enumerate(self.candidate_calls):
                 if prior.call_event_id == retry.retry_of:
@@ -776,8 +770,7 @@ class _ComparisonBuilder:
             return []
 
         candidate_indexes = {
-            call.call_event_id: index
-            for index, call in enumerate(self.candidate_calls)
+            call.call_event_id: index for index, call in enumerate(self.candidate_calls)
         }
         edges: list[DependencyEdge] = []
         for edge in self.candidate_metadata.dependencies:
@@ -875,9 +868,7 @@ class _ComparisonBuilder:
     ) -> DependencyEdgeReport:
         report = DependencyEdgeReport(
             edge=edge,
-            status="unresolved"
-            if bucket is self.unresolved_edges
-            else "violated",
+            status="unresolved" if bucket is self.unresolved_edges else "violated",
             source_index=source_index,
             target_index=target_index,
             candidate_source_index=candidate_source,
