@@ -1,0 +1,178 @@
+{
+  "benchmark": "dependency-aware-replay",
+  "scenarios": [
+    {
+      "baseline_order": [
+        "read_alpha",
+        "read_beta",
+        "read_gamma"
+      ],
+      "dependency_diff_passed": 6,
+      "dependency_replay_accepted": 6,
+      "name": "independent",
+      "orders": [
+        {
+          "dependency_diff_equivalent": true,
+          "dependency_diff_status": "passed",
+          "dependency_replay": "passed",
+          "order": [
+            "read_alpha",
+            "read_beta",
+            "read_gamma"
+          ],
+          "strict_diff_equivalent": true,
+          "strict_replay": "passed"
+        },
+        {
+          "dependency_diff_equivalent": true,
+          "dependency_diff_status": "passed",
+          "dependency_replay": "passed",
+          "order": [
+            "read_alpha",
+            "read_gamma",
+            "read_beta"
+          ],
+          "strict_diff_equivalent": false,
+          "strict_replay": "rejected"
+        },
+        {
+          "dependency_diff_equivalent": true,
+          "dependency_diff_status": "passed",
+          "dependency_replay": "passed",
+          "order": [
+            "read_beta",
+            "read_alpha",
+            "read_gamma"
+          ],
+          "strict_diff_equivalent": false,
+          "strict_replay": "rejected"
+        },
+        {
+          "dependency_diff_equivalent": true,
+          "dependency_diff_status": "passed",
+          "dependency_replay": "passed",
+          "order": [
+            "read_beta",
+            "read_gamma",
+            "read_alpha"
+          ],
+          "strict_diff_equivalent": false,
+          "strict_replay": "rejected"
+        },
+        {
+          "dependency_diff_equivalent": true,
+          "dependency_diff_status": "passed",
+          "dependency_replay": "passed",
+          "order": [
+            "read_gamma",
+            "read_alpha",
+            "read_beta"
+          ],
+          "strict_diff_equivalent": false,
+          "strict_replay": "rejected"
+        },
+        {
+          "dependency_diff_equivalent": true,
+          "dependency_diff_status": "passed",
+          "dependency_replay": "passed",
+          "order": [
+            "read_gamma",
+            "read_beta",
+            "read_alpha"
+          ],
+          "strict_diff_equivalent": false,
+          "strict_replay": "rejected"
+        }
+      ],
+      "strict_diff_equivalent": 1,
+      "strict_replay_accepted": 1
+    },
+    {
+      "baseline_order": [
+        "write_record",
+        "read_record",
+        "read_gamma"
+      ],
+      "dependency_diff_passed": 3,
+      "dependency_replay_accepted": 3,
+      "name": "dependent",
+      "orders": [
+        {
+          "dependency_diff_equivalent": true,
+          "dependency_diff_status": "passed",
+          "dependency_replay": "passed",
+          "order": [
+            "write_record",
+            "read_record",
+            "read_gamma"
+          ],
+          "strict_diff_equivalent": true,
+          "strict_replay": "passed"
+        },
+        {
+          "dependency_diff_equivalent": true,
+          "dependency_diff_status": "passed",
+          "dependency_replay": "passed",
+          "order": [
+            "write_record",
+            "read_gamma",
+            "read_record"
+          ],
+          "strict_diff_equivalent": false,
+          "strict_replay": "rejected"
+        },
+        {
+          "dependency_diff_equivalent": false,
+          "dependency_diff_status": "failed",
+          "dependency_replay": "rejected",
+          "order": [
+            "read_record",
+            "write_record",
+            "read_gamma"
+          ],
+          "strict_diff_equivalent": false,
+          "strict_replay": "rejected"
+        },
+        {
+          "dependency_diff_equivalent": false,
+          "dependency_diff_status": "failed",
+          "dependency_replay": "rejected",
+          "order": [
+            "read_record",
+            "read_gamma",
+            "write_record"
+          ],
+          "strict_diff_equivalent": false,
+          "strict_replay": "rejected"
+        },
+        {
+          "dependency_diff_equivalent": true,
+          "dependency_diff_status": "passed",
+          "dependency_replay": "passed",
+          "order": [
+            "read_gamma",
+            "write_record",
+            "read_record"
+          ],
+          "strict_diff_equivalent": false,
+          "strict_replay": "rejected"
+        },
+        {
+          "dependency_diff_equivalent": false,
+          "dependency_diff_status": "failed",
+          "dependency_replay": "rejected",
+          "order": [
+            "read_gamma",
+            "read_record",
+            "write_record"
+          ],
+          "strict_diff_equivalent": false,
+          "strict_replay": "rejected"
+        }
+      ],
+      "strict_diff_equivalent": 1,
+      "strict_replay_accepted": 1
+    }
+  ],
+  "schema_version": "0.1"
+}
