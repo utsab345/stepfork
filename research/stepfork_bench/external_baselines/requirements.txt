@@ -1,2 +1,2 @@
 deepeval==4.3.7
-inspect-ai==0.3.295
+inspect-ai==0.3.297
