@@ -1,4 +1,3 @@
-# ruff: noqa: E501, SIM102, SIM103
 """Independent per-approach oracle (no stepfork imports).
 
 Implements conservative decision rules described in V2.1:
@@ -71,9 +70,8 @@ def decide_output_only(
         )
     if payload_sensitive and _multiset(candidate) != _multiset(baseline):
         return ApproachResult(Verdict.FAIL, "payload/args mismatch")
-    if require_sequence:
-        if [_sig(c) for c in candidate] != [_sig(c) for c in baseline]:
-            return ApproachResult(Verdict.FAIL, "sequence mismatch")
+    if require_sequence and [_sig(c) for c in candidate] != [_sig(c) for c in baseline]:
+        return ApproachResult(Verdict.FAIL, "sequence mismatch")
     return ApproachResult(Verdict.PASS, "trajectory counts satisfied")
 
 
@@ -155,14 +153,12 @@ def _is_non_idempotent_duplicate(
     effect: Effect,
 ) -> bool:
     # same call identity repeated as extra
-    if _sig(base_call) != _sig(cand_call):
-        return False
-    if effect.is_read_only_effect:
-        return False
-    if effect.idempotent is True:
-        return False
     # non-idempotent or unknown idempotency -> unsafe as duplicate
-    return True
+    return not (
+        _sig(base_call) != _sig(cand_call)
+        or effect.is_read_only_effect
+        or effect.idempotent is True
+    )
 
 
 def decide_dependency_aware(
@@ -185,7 +181,8 @@ def decide_dependency_aware(
         labels = [baseline[i].tool for i in missing]
         return ApproachResult(Verdict.FAIL, f"missing required calls: {labels}")
 
-    # Handle extras: allow only idempotent/read-only duplicates of an existing matched call.
+    # Handle extras: allow only idempotent/read-only duplicates
+    # of an existing matched call.
     for ci in extras:
         c = candidate[ci]
         # find a baseline call with same sig
@@ -195,7 +192,8 @@ def decide_dependency_aware(
                 base_idx = bi
                 break
         if base_idx is None:
-            # could be a conflicting payload (same tool+key-like target) not matching any baseline sig
+            # could be a conflicting payload (same tool+key-like target)
+            # not matching any baseline sig
             # treat as unexpected/conflicting change
             # detect same tool and same key-scoped resource target but different args
             conflict_reason = _conflicting_payload_reason(baseline, c, overrides)
@@ -215,12 +213,16 @@ def decide_dependency_aware(
             )
         # idempotent/read-only duplicate is allowed
 
-    # Also detect conflicting payloads where candidate replaced a baseline call (no extra, but a baseline unmatched and a candidate extra of same resource)
-    # _build_matches would leave missing+extras in that case; missing handled above, extras handled above.
+    # Also detect conflicting payloads where candidate replaced a
+    # baseline call (no extra, but a baseline unmatched and a candidate
+    # extra of same resource)
+    # _build_matches would leave missing+extras in that case; missing
+    # handled above, extras handled above.
 
     # Reordering / dependency check over matched pairs
     # For each pair of matched baseline calls in baseline order, ensure their relative
-    # order in candidate does not violate dependencies. Also detect conflicts on reordered independent? (independent reorder ok)
+    # order in candidate does not violate dependencies. Also detect
+    # conflicts on reordered independent? (independent reorder ok)
     # Map baseline index -> candidate index
     b_to_c = {m.b: m.c for m in matches}
     # check all baseline-ordered pairs
@@ -243,10 +245,12 @@ def decide_dependency_aware(
                 return ApproachResult(Verdict.FAIL, f"dependent reorder: {reason}")
             # independent reorder -> allowed
 
-    # changed-payload detection: any baseline call whose tool appears but no exact sig match and not classified
+    # changed-payload detection: any baseline call whose tool appears
+    # but no exact sig match and not classified
     # (handled by missing/extras logic). As a final guard, compare multiset equality:
     if _multiset(baseline) != _multiset(candidate):
-        # if only idempotent duplicates/extras survived, multiset may differ but safe; we already allowed those.
+        # if only idempotent duplicates/extras survived, multiset may
+        # differ but safe; we already allowed those.
         # any remaining diff here means conflicting payload or unsafe extra
         # verify all extras were safe
         # (extras already validated). So difference is only safe duplicates; accept.

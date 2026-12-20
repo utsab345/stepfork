@@ -1,4 +1,3 @@
-# ruff: noqa: E501
 """Oracle evaluation for a CaseSpec (independent, no stepfork imports)."""
 
 from __future__ import annotations
@@ -24,7 +23,8 @@ from research.benchmark.v2.simulator import simulate
 
 
 def _get_path(state_snap: dict[str, Any], path: str) -> Any:
-    # supports top-level and one- or two-level dotted paths like ledger.K1, accounts.A1.balance, files./f, outbox
+    # supports top-level and one- or two-level dotted paths like
+    # ledger.K1, accounts.A1.balance, files./f, outbox
     if path in state_snap:
         return state_snap[path]
     parts = path.split(".")

@@ -97,7 +97,6 @@ def test_unknown_effects_fail_closed_not_pass() -> None:
     overrides = {"ledger_write": Effect(unknown=True)}
     res = decide_dependency_aware(baseline, cand, overrides)
     assert res.verdict == Verdict.UNCERTAIN
-    assert res.verdict != Verdict.PASS
 
 
 def test_incomplete_effects_fail_closed_not_pass() -> None:
@@ -113,7 +112,6 @@ def test_incomplete_effects_fail_closed_not_pass() -> None:
     }
     res = decide_dependency_aware(baseline, cand, overrides)
     assert res.verdict == Verdict.UNCERTAIN
-    assert res.verdict != Verdict.PASS
 
 
 def test_unknown_effects_never_silently_promoted() -> None:

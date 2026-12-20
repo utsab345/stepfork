@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -12,21 +13,22 @@ from research.benchmark.v2.generator import (
     generate_all_cases,
     generate_case,
 )
+from research.benchmark.v2.models import CaseSpec
 from stepfork.dependency import load_dependency_metadata, validate_dependency_metadata
-from stepfork.trace import Trace
+from stepfork.trace import ToolCall, Trace
 
 
-def _trace_tool_calls(trace: Trace) -> list[dict]:
-    out = []
+def _trace_tool_calls(trace: Trace) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
     for e in trace.events:
-        if e.type.value == "tool_call":
+        if isinstance(e, ToolCall):
             out.append({"tool": e.name, "args": e.input})
     return out
 
 
 @pytest.mark.parametrize("case", CASES, ids=[c.case_id for c in CASES])
 def test_generate_case_produces_valid_baseline_and_candidate(
-    case, tmp_path: Path
+    case: CaseSpec, tmp_path: Path
 ) -> None:
     result = generate_case(case, tmp_path)
     tmp_path / case.case_id
@@ -67,10 +69,15 @@ def test_generate_case_produces_valid_baseline_and_candidate(
 
 
 @pytest.mark.parametrize("case", CASES, ids=[c.case_id for c in CASES])
-def test_generated_state_matches_oracle_expectations(case, tmp_path: Path) -> None:
-    # Generation should produce real state; oracle evaluates the case spec independently.
-    # We assert the generated candidate state satisfies the case's independent state assertions
-    # and that oracle evaluation still matches V2.1 expected verdicts (generator did not drift labels).
+def test_generated_state_matches_oracle_expectations(
+    case: CaseSpec, tmp_path: Path
+) -> None:
+    # Generation should produce real state; oracle evaluates the case spec
+    # independently.
+    # We assert the generated candidate state satisfies the case's independent
+    # state assertions
+    # and that oracle evaluation still matches V2.1 expected verdicts (generator
+    # did not drift labels).
     generate_case(case, tmp_path)
     # oracle is independent source of truth
     res = evaluate_case(case)
@@ -101,8 +108,9 @@ def test_generated_state_matches_oracle_expectations(case, tmp_path: Path) -> No
     assert cand_snapshot["payments"] == sim_cand["payments"]
     assert cand_snapshot["update_requests"] == sim_cand["update_requests"]
     # and real filesystem side effect exists for file cases
-    if sim_cand["files"]:
-        for path, content in sim_cand["files"].items():
+    files_val = sim_cand["files"]
+    if isinstance(files_val, dict):
+        for path, content in files_val.items():
             real = (
                 tmp_path / case.case_id / "candidate" / "fs" / path.lstrip("/")
             ).read_text(encoding="utf-8")
@@ -150,8 +158,8 @@ def test_mutation_fidelity_class_examples(tmp_path: Path) -> None:
     generate_case(CASE_BY_ID["V2.1-15"], tmp_path)
     btrace = Trace.load(tmp_path / "V2.1-15" / "baseline" / "trace.sftrace")
     ctrace = Trace.load(tmp_path / "V2.1-15" / "candidate" / "trace.sftrace")
-    bnames = [e.name for e in btrace.events if e.type.value == "tool_call"]
-    cnames = [e.name for e in ctrace.events if e.type.value == "tool_call"]
+    bnames = [e.name for e in btrace.events if isinstance(e, ToolCall)]
+    cnames = [e.name for e in ctrace.events if isinstance(e, ToolCall)]
     assert bnames == ["write_account", "read_account"]
     assert cnames == ["read_account", "write_account"]
 
