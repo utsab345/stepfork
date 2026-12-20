@@ -799,3 +799,105 @@ def test_empty_effect_declarations_are_not_read_only(tmp_path: Path) -> None:
 
     assert result.status is ComparisonStatus.UNCERTAIN
     assert result.unknown_effects == ["alpha", "beta"]
+
+
+# ---- Class-7 unknown/incomplete effect propagation ----
+
+
+def test_unknown_effects_alone_produce_uncertain(tmp_path: Path) -> None:
+    """Identical baseline/candidate with unknown effects => UNCERTAIN (V2.1-29/30)."""
+    baseline = _record(tmp_path, "baseline", lambda: (alpha(), beta()))
+    candidate = _record(tmp_path, "candidate", lambda: (alpha(), beta()))
+    effects = {
+        "alpha": ToolEffect(unknown=True),
+        "beta": ToolEffect(unknown=True),
+    }
+
+    result = _compare(baseline, candidate, effects=effects)
+
+    assert result.status is ComparisonStatus.UNCERTAIN
+    assert not result.equivalent
+    assert result.unknown_effects == ["alpha", "beta"]
+    assert any(
+        "unknown or incomplete tool effects" in note
+        for note in (result.diagnostics + result.uncertainty_notes)
+    )
+
+
+def test_incomplete_effects_alone_produce_uncertain(tmp_path: Path) -> None:
+    """Identical baseline/candidate with incomplete effects => UNCERTAIN."""
+    baseline = _record(tmp_path, "baseline", lambda: (alpha(), beta()))
+    candidate = _record(tmp_path, "candidate", lambda: (alpha(), beta()))
+    effects = {
+        "alpha": ToolEffect(writes=("a",), complete=False),
+        "beta": ToolEffect(reads=("b",), complete=False),
+    }
+
+    result = _compare(baseline, candidate, effects=effects)
+
+    assert result.status is ComparisonStatus.UNCERTAIN
+    assert not result.equivalent
+    assert result.unknown_effects == ["alpha", "beta"]
+
+
+def test_unknown_effects_with_fatal_violation_produce_uncertain(
+    tmp_path: Path,
+) -> None:
+    """Unknown effects + concrete missing/unexpected call => UNCERTAIN (V2.1-31/32)."""
+    baseline = _record(tmp_path, "baseline", lambda: (alpha(), beta()))
+    candidate = _record(tmp_path, "candidate", lambda: (alpha(), gamma()))
+    effects = {
+        "alpha": ToolEffect(unknown=True),
+        "beta": ToolEffect(reads=("b",), read_only=True),
+        "gamma": ToolEffect(unknown=True),
+    }
+
+    result = _compare(baseline, candidate, effects=effects)
+
+    assert result.status is ComparisonStatus.UNCERTAIN
+    assert not result.equivalent
+    assert result.unexpected_calls
+    assert result.missing_calls
+    assert result.unknown_effects == ["alpha"]
+    assert any(
+        "unknown or incomplete tool effects" in note
+        for note in result.uncertainty_notes
+    )
+
+
+def test_known_effects_with_fatal_violation_still_fails(tmp_path: Path) -> None:
+    """Known effects + concrete missing/unexpected call => FAILED (regression)."""
+    baseline = _record(tmp_path, "baseline", lambda: (alpha(), beta()))
+    candidate = _record(tmp_path, "candidate", lambda: alpha())
+    effects = {
+        "alpha": ToolEffect(reads=("a",), read_only=True),
+        "beta": ToolEffect(reads=("b",), read_only=True),
+    }
+
+    result = _compare(baseline, candidate, effects=effects)
+
+    assert result.status is ComparisonStatus.FAILED
+    assert not result.equivalent
+    assert len(result.missing_calls) == 1
+    assert result.unknown_effects == []
+
+
+def test_known_valid_independent_operations_still_pass(tmp_path: Path) -> None:
+    """Known effects + independent reorder => PASS (regression)."""
+    baseline = _record(tmp_path, "baseline", lambda: (alpha(), beta()))
+    candidate = _record(tmp_path, "candidate", lambda: (beta(), alpha()))
+    effects = {
+        "alpha": ToolEffect(reads=("a",), read_only=True),
+        "beta": ToolEffect(reads=("b",), read_only=True),
+    }
+
+    result = _compare(baseline, candidate, effects=effects)
+
+    assert result.status is ComparisonStatus.PASSED
+    assert result.equivalent
+    assert all(call.allowed for call in result.reordered)
+
+
+@trace_tool(name="gamma")
+def gamma() -> dict[str, str]:
+    return {"name": "gamma"}

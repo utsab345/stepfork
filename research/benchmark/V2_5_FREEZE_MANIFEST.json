@@ -1,0 +1,173 @@
+{
+  "schema": "stepfork/v2.5-freeze-manifest",
+  "manifest_version": "v2.5-freeze",
+  "created_at": "2026-12-20T14:06:45Z",
+  "git": {
+    "original_historical_commit": "61f83d66231270be89e524c7f8f61a4417f69a19",
+    "original_historical_commit_message": "style: format replay hardening changes",
+    "original_historical_commit_contains_v2_5_fix": false,
+    "v2_5_implementation_revision": "working-tree-with-fix (uncommitted)",
+    "v2_5_implementation_revision_description": "HEAD 61f83d66 + src/stepfork/dependency/compare.py class-7 fail-closed fix + tests/unit/test_dependency_compare.py class-7 regression tests",
+    "benchmark_generation_revision": "same as v2_5_implementation_revision",
+    "working_tree_dirty": true,
+    "dirty_files": [
+      "CHANGELOG.md",
+      "PRODUCT_ROADMAP.md",
+      "docs/architecture.md",
+      "docs/cli.md",
+      "docs/development.md",
+      "docs/diff.md",
+      "docs/integrations.md",
+      "docs/replay.md",
+      "docs/trace-format.md",
+      "mkdocs.yml",
+      "research/PAPER_DRAFT.md",
+      "src/stepfork/dependency/compare.py",
+      "tests/unit/test_dependency_compare.py"
+    ],
+    "unrelated_dirty_files": [
+      "CHANGELOG.md",
+      "PRODUCT_ROADMAP.md",
+      "docs/architecture.md",
+      "docs/cli.md",
+      "docs/development.md",
+      "docs/diff.md",
+      "docs/integrations.md",
+      "docs/replay.md",
+      "docs/trace-format.md",
+      "mkdocs.yml",
+      "research/PAPER_DRAFT.md"
+    ],
+    "benchmark_relevant_changes": [
+      "src/stepfork/dependency/compare.py",
+      "tests/unit/test_dependency_compare.py"
+    ],
+    "commit_sha_for_compare_py_at_head": "61297fb323f5a1b299008ea5c020a99ba1a6851506affca60481a60fa7e5590c",
+    "compare_py_working_tree_hash": "968d13e05116cac6198f4c44e72e4c234a829c060285669197b5d72c714afbff",
+    "test_dependency_compare_py_working_tree_hash": "2c4080340b9125b470d7e001d8860cd168c2d241facac0fe1645379cc1c96216"
+  },
+  "environment": {
+    "python": "3.12.14",
+    "platform": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+    "stepfork_version": "0.3.0",
+    "pydantic": "2.14.4",
+    "ruff": "0.16.10",
+    "mypy": "2.4.0"
+  },
+  "benchmark": {
+    "generator_version": "v2.3-dev-generator",
+    "generator_seed": 20260319,
+    "runner_version": "v2.4-evaluation-runner",
+    "case_count": 36,
+    "observation_count": 144,
+    "split": "DEV_VISIBLE_ONLY",
+    "held_out": false,
+    "cases_sha256": "c7e0b488de6b215da53700cdd589a5a1cfea5eb9344a94e575a3f23a5192a567"
+  },
+  "validation_results": {
+    "full_test_suite": {
+      "command": "PYTHONPATH=. .venv/bin/python -m pytest tests/ -q",
+      "result": "1295 passed",
+      "status": "passed"
+    },
+    "v2_benchmark_tests": {
+      "command": "PYTHONPATH=. .venv/bin/python -m pytest tests/unit/benchmark_v2 -q",
+      "result": "174 passed",
+      "status": "passed"
+    },
+    "v1_regression_tests": {
+      "command": "PYTHONPATH=. .venv/bin/python -m pytest tests/unit/test_integrated_behavioral_benchmark.py -q",
+      "result": "38 passed",
+      "status": "passed"
+    },
+    "v2_5_dependency_compare_tests": {
+      "command": "PYTHONPATH=. .venv/bin/python -m pytest tests/unit/test_dependency_compare.py -q",
+      "result": "37 passed",
+      "status": "passed"
+    },
+    "ruff_check": {
+      "command": ".venv/bin/ruff check src/stepfork/dependency/compare.py research/benchmark/v2/ tests/unit/benchmark_v2/ tests/unit/test_dependency_compare.py",
+      "result": "All checks passed for benchmark-relevant files",
+      "status": "passed",
+      "note": "3 pre-existing E501 errors in tests/unit/benchmark_v2/test_generator.py (unmodified, out of scope)"
+    },
+    "ruff_format": {
+      "command": ".venv/bin/ruff format --check src/stepfork/dependency/compare.py research/benchmark/v2/ tests/unit/benchmark_v2/ tests/unit/test_dependency_compare.py",
+      "result": "22 files already formatted",
+      "status": "passed"
+    },
+    "mypy_strict": {
+      "command": ".venv/bin/mypy --strict src/stepfork/dependency/compare.py research/benchmark/v2/ tests/unit/benchmark_v2/ tests/unit/test_dependency_compare.py",
+      "result": "No issues found",
+      "status": "passed"
+    }
+  },
+  "v2_5_results": {
+    "results_path": "research/benchmark/V2_5_EVALUATION_RESULTS.json",
+    "results_sha256": "18b6e548ef16e86edb263e2c025ba78e08a8f1a31dd40e6840abb24b5aba6317",
+    "expectation_mismatches": 0,
+    "determinism_verified": true,
+    "class_7_fail_closed_rate": 1.0,
+    "class_7_false_accept_rate": 0.0,
+    "class_7_over_reject_rate": 0.0
+  },
+  "v2_4_results_preserved": {
+    "results_path": "research/benchmark/V2_EVALUATION_RESULTS.json",
+    "results_sha256": "16f2cca03373f79b84a482a906ea3e5c71a740ce547d23440494e8aef3bc13fd",
+    "expectation_mismatches": 4,
+    "class_7_fail_closed_rate": 0.0
+  },
+  "reproducibility": {
+    "clean_environment_revision": "git worktree at HEAD 61f83d66 + compare.py fix + test_dependency_compare.py fix + research/benchmark/v2/ (untracked benchmark code)",
+    "repro_results_path": "research/benchmark/V2_5_REPRO_CHECK.json (generated in clean environment, not in this repo)",
+    "repro_results_sha256": "2fc7dbfe2f0e9a77691376ba4d991e2dda2a237f22c95f733690f7b7d55fe4ed",
+    "repro_results_sha256_note": "Differs from original only in generated_at timestamp; metrics content is identical",
+    "metrics_content_identical": true,
+    "observation_count": 144,
+    "expectation_mismatches": 0,
+    "class_7_fail_closed_rate": 1.0,
+    "determinism_verified": true,
+    "determinism_run_count": 2,
+    "determinism_mismatch_count": 0,
+    "non_class_7_observations_unchanged": true,
+    "v2_5_results_reproducible": true
+  },
+  "artifact_hashes": {
+    "src/stepfork/dependency/compare.py": "968d13e05116cac6198f4c44e72e4c234a829c060285669197b5d72c714afbff",
+    "research/benchmark/v2/runner.py": "70b54dd41bbe44515e198a8e6e8cb3525f3296519445bea2531db1f035d2a520",
+    "research/benchmark/v2/metrics.py": "8fc7d15a59f3f3d293abfd2065d75f5fc1c9595286ef55ca352b49f0540526fc",
+    "research/benchmark/v2/generator.py": "eb3d874925a2ec2edcb944e554e593f894904871b23bc6c9300a01e00b7bfb02",
+    "research/benchmark/v2/oracle.py": "d2d11c7c6a2c57ac634467df1dc2f85983f75932b1cd88143deca3db5117e315",
+    "research/benchmark/v2/simulator.py": "91bb36f2fdaf503f43b8c5c7f08906fd32568ba13e716c40ffd84f13a0c52374",
+    "research/benchmark/v2/effects.py": "d38fd8e6a5a15657fb86ce93ba69eb7830b478cea80ec8167cc2928209af7e5d",
+    "research/benchmark/v2/assertions.py": "5026c0ec7e018a7bb80c78097c597fad35db36ab0464e4a2550322d89665bf62",
+    "research/benchmark/v2/evaluate.py": "d94f5e00a3c4233034a12eedbbd3472fe8184bf93a5d4099592d62217dfcf44e",
+    "research/benchmark/v2/models.py": "33e4dd04ddc090f04cded8640d64a0a0f4d3d4b57d5e4ef7bd895c692852d5ec",
+    "research/benchmark/v2/cases.py": "c5c3c58a62309bfe10f55d5d07d75bc348b46f246e5c98be53a7ccc3063f6a82",
+    "tests/unit/test_dependency_compare.py": "2c4080340b9125b470d7e001d8860cd168c2d241facac0fe1645379cc1c96216",
+    "tests/unit/benchmark_v2/test_runner.py": "5025ab452d92a7c971d422d463b8e6b2987359ee4747c69df91b08ef850193e4",
+    "tests/unit/benchmark_v2/test_metrics.py": "13d75f68007b2443c1cdce539b73a4c0b6d9faa6ba8fa0a0239d02afbf6e6b69",
+    "tests/unit/benchmark_v2/test_import_boundary.py": "6faf37508ac3212ce444a25ad59b1e92858269f932707d28dcf89d4e606895b0"
+  },
+  "design_documents": {
+    "V2_IMPLEMENTATION_DESIGN_V2_1.md": "b8a8fb7453536ed3550efe6e6f873bd80940565f75d29b0bba95f105fdd60010",
+    "V2_ORACLE_IMPLEMENTATION_REPORT.md": "2045a863a92a37e0ec795b4d58bff97dc858a5605e7ebae3ca9c3b7127a753f5",
+    "V2_GENERATOR_IMPLEMENTATION_REPORT.md": "8c0f07f31ee12852906c22bb03a0e58adc65b55f578da4aae8496e628be941d6",
+    "V2_EVALUATION_REPORT.md": "0a5553f0703e8d6a78e2ba5dace45027bcd898ec6a684ab2bfa799b82fc119f1",
+    "V2_CLASS7_ROOT_CAUSE_REPORT.md": "427a87334b56d5f0fc19bfbb35d12939264881d376d996db114ee22bdf9",
+    "V2_5_REMEDIATION_REPORT.md": "3a4d6e2a0b5bf68c156a6c974ac1952f118fbd267ba60dea1f673804e3d4de47"
+  },
+  "freeze_status": "frozen",
+  "notes": [
+    "No src/ files were modified except src/stepfork/dependency/compare.py (V2.5 remediation).",
+    "No V1, Phase 6, or historical results were modified.",
+    "No V2.1 case labels or oracle semantics were changed.",
+    "No held-out cases were generated or evaluated.",
+    "No commits or pushes were made.",
+    "CRITICAL: The original historical commit 61f83d66 does NOT contain the V2.5 class-7 fail-closed fix. The fix exists only in the working tree (uncommitted). Checking out 61f83d66 alone would reproduce V2.4 behavior (4 mismatches, class-7 fail-closed rate 0.0), not V2.5 results.",
+    "The freeze manifest artifact hashes record the FIXED (working tree) version of compare.py, not the committed version.",
+    "Working tree is dirty due to unrelated pre-existing modifications (CHANGELOG.md, PRODUCT_ROADMAP.md, docs/, mkdocs.yml, research/PAPER_DRAFT.md); benchmark-relevant changes are limited to compare.py and test_dependency_compare.py.",
+    "V2.5 results ARE reproducible from HEAD 61f83d66 + the compare.py fix + test_dependency_compare.py fix (verified in clean isolated environment).",
+    "research/benchmark/v2/ benchmark code is entirely untracked (not in git history) and must be included in any freeze revision."
+  ]
+}

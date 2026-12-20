@@ -147,10 +147,10 @@ class _ComparisonBuilder:
                 self.diagnostics.append(f"FAIL: {message}")
 
         status = ComparisonStatus.PASSED
-        if self._fatal:
-            status = ComparisonStatus.FAILED
-        elif self._uncertain:
+        if self._uncertain:
             status = ComparisonStatus.UNCERTAIN
+        elif self._fatal:
+            status = ComparisonStatus.FAILED
 
         return DependencyComparisonResult(
             mode=ComparisonMode.DEPENDENCY_AWARE,
@@ -1124,15 +1124,19 @@ class _ComparisonBuilder:
 
     def _note_unknown_effects(self) -> None:
         labels: set[str] = set()
+        unknown_labels: set[str] = set()
         for index, call in enumerate(self.baseline_calls):
             effect = self._resolve_effect(index)
-            if effect is None or effect.has_unknown_effects:
+            if effect is None:
                 labels.add(call.label)
+            elif effect.has_unknown_effects:
+                labels.add(call.label)
+                unknown_labels.add(call.label)
         self.unknown_effects = sorted(labels)
-        if self.unknown_effects:
-            self.uncertainty_notes.append(
-                "UNCERTAIN: unknown or incomplete tool effects for "
-                + ", ".join(repr(label) for label in self.unknown_effects)
+        if unknown_labels:
+            self._uncertainty(
+                "unknown or incomplete tool effects for "
+                + ", ".join(repr(label) for label in sorted(unknown_labels))
                 + ". These calls are never assumed independent; their recorded "
                 "relative order must be preserved."
             )
