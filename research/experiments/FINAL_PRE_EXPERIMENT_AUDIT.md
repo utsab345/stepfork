@@ -34,7 +34,7 @@
 | 5. Runner tests / missing coverage | **NONE.** No runner/integration tests exist. Missing coverage: 24-cell vs prereg parse; exit codes 0/2; fail-closed setup; result ordering/schema/manifest hashes; C8/B conformance; aggregation/tie; practical-arm effects matrix; no-historical-writes; retry behavior. | P5/P6 gap; add tests |
 | 6. Naive comparator semantics / 20 tests | **SEMANTICS MATCH PREREG 3.3; 20/20 PASS.** `decide_naive_output_only` calls `decide_output_only` with `require_sequence=False`, `payload_sensitive=True`, `required_counts=None` (`test_naive_comparator.py:77-90`; prereg `VARIANT_STUDY_PREREGISTRATION.md:183-188`). It compares `(tool,args)` multisets and ignores runtime outputs by design; “output-only” is therefore a misnomer. Coverage gaps: empty tool implemented but untested; bool/int, 1 vs 1.0, dict key order, tuple args, NaN/Infinity, and case sensitivity untested. | P6 adequate for prereg semantics; terminology/coverage risks |
 | 7. Results directory empty | **VERIFIED.** `research/experiments/variant_study_results/` contains only `.gitkeep`; no `raw/results.jsonl`, `raw/summary.json`, or `manifest.json`. Historical `research/experiments/results/` was not modified by this audit; runner was not executed. | P10 directory complete; no results |
-| 8. Reproducibility commit files | **IDENTIFIED, NOT COMMITTED.** See Section 7 below. P11 pending. | Outstanding blocker |
+| 8. Reproducibility commit files | **COMPLETE.** Commit `2ae7a4aa977e83f38afbb7e745b525483b9e7b28` on `main` contains the minimal approved experiment artifact set (see Section 7). Readiness updated and committed at `0edace59139d708ba6a8a219134debbf4504ed50`. Explicit pathspecs used; unrelated staged/unstaged modifications excluded; no push. P11 satisfied as a commit-preparation gate. `2313dc5` not used as baseline. | P11 satisfied (commit only; still NO-GO overall) |
 | 9. Unrelated modifications/commit hygiene | **IDENTIFIED.** Staged unrelated changes: `CHANGELOG.md` (UU + unstaged), `PRODUCT_ROADMAP.md`, `docs/architecture.md`, `docs/cli.md`, `docs/development.md`, `docs/diff.md`, `docs/integrations.md`, `docs/replay.md`, `docs/trace-format.md`, `mkdocs.yml`, `research/PAPER_DRAFT.md`. Many unrelated untracked root/research artifacts exist. Commit must use explicit pathspecs only and never `git add -A`; exclude historical `research/experiments/results/`, caches, and generated outputs. No commit/push performed. | Commit hygiene requirement |
 | 10. Readiness update | **UPDATED.** `VARIANT_STUDY_READINESS.md` now records P5 as NOT run-ready, P2/P4 as not met, P4 exact review file absent, P11 pending, P6 naive-only with gaps, P10 empty, NO-GO retained. | Complete |
 
@@ -187,8 +187,33 @@ Commit rule: never `git add -A`; use explicit pathspecs limited to Section 9 inc
 
 ---
 
+## 13. Gate-by-gate report
+
+| Gate | Prerequisite | Evidence / exact artifact | Verdict | Blocker? |
+|---|---|---|---|---|
+| P1 | Remediated design complete | `VARIANT_STUDY_DESIGN.md` (SHA `24f9c39c...`), addresses F1-F12 | Complete | No |
+| P2 | Independent design review by non-implementer | No reviewer identity, attestation, or signature. `VARIANT_STUDY_FINAL_REVIEW.md` records REJECT; all review-chain documents self-authored. | **Outstanding** | **Yes** |
+| P3 | Pre-registered labels (8 scenarios × 3 approaches) | `VARIANT_STUDY_PREREGISTRATION.md` v1.0, SHA `26b63b72b0ed703c983cd097792dd301423de8e81c3064e526b4a9f34ca0172b`, frozen before execution | Complete | No |
+| P3a | Label independence audit | Preregistration Sections 0 & 5.4; no comparator/oracle/execution used | Complete | No |
+| P4-pkg | P4 label-review package prepared | `P4_INDEPENDENT_LABEL_REVIEW_PACKAGE.md` (SHA `c90560ac...`); author-prepared, blank 24-cell template | Complete (package only) | No |
+| P4 | Independent label review + signature | File `P4_INDEPENDENT_LABEL_REVIEW.md` absent; 24-cell dispositions blank; no independence attestation or signature; cannot be fabricated by author | **Outstanding** | **Yes** |
+| P5 | Re-runnable experiment script | `run_variant_study.py` created; py_compile/CLI OK; **fatal conformance defect** at line 1086, no retries, per-run conformance dropped, no runner tests; not executed | Not run-ready | Yes |
+| P6 | Naive comparator reference | `test_naive_comparator.py`; 20/20 pass; semantics match prereg 3.3 | Complete (tests only) | No |
+| P7 | Environment pinned | Python 3.12.14, uv.lock | Complete | No |
+| P8 | Historical artifacts backed up | Hashes verified in `POST_MERGE_VERIFICATION.md` | Complete | No |
+| P9 | No production source modifications | None made; existing APIs only | Complete | No |
+| P10 | Separate results directory | `variant_study_results/` contains only `.gitkeep`; no results generated | Complete | No |
+| P11 | Reproducibility commit | Commit `2ae7a4aa977e83f38afbb7e745b525483b9e7b28` on `main`; readiness committed at `0edace59139d708ba6a8a219134debbf4504ed50`; explicit pathspecs; unrelated changes excluded; no push | Complete | No |
+
+### Outstanding conditions blocking GO
+1. **P2** — genuinely independent, non-implementing design reviewer must provide identity, attestation, and signature. The author cannot supply this.
+2. **P4** — genuinely independent label reviewer must create `P4_INDEPENDENT_LABEL_REVIEW.md`, complete all 24-cell dispositions (including precedence-dependent C8-B and definitional C3/C8), complete Section 13 declaration, and sign/date. The author cannot fabricate dispositions, attestation, or signature.
+3. **P5** — runner is not run-ready: fatal `RepetitionResult` conformance TypeError (`run_variant_study.py:1086`), no retry behavior per prereg 7.2, dropped per-run conformance (`:1212`, `:1319`), hardcoded expected outcomes, no runner tests. Must be fixed and tested before any execution (execution remains unauthorized regardless).
+
 ## 12. Final decision
 
 **NO-GO.**
 
-The experiment is not authorized and has not been run. Outstanding conditions: P2 not met; P4 not performed (no 24-cell dispositions, independence attestation, or signature; exact review file absent); P5 runner not run-ready (fatal conformance defect at `run_variant_study.py:1086`, no retries, per-run conformance dropped, no runner tests); P11 reproducibility commit not identified. P3 preregistration exists and its SHA is verified; P6 naive-comparator tests pass (20/20); P10 results directory is separate and empty. These implementation items do not satisfy independent review or execution authorization.
+The experiment is not authorized and has not been run. P3 preregistration exists with verified SHA; P6 naive-comparator tests pass (20/20); P10 results directory is separate and empty; P11 reproducibility commit prepared (`2ae7a4aa977e83f38afbb7e745b525483b9e7b28`). However, GO requires independent review gates that cannot be satisfied by the implementation author: **P2 is not met** (self-review only, no independent sign-off) and **P4 is not performed** (no 24-cell dispositions, no independence attestation, no signature, exact review file absent). P5 is also not run-ready. No third-party approval is claimed and none is fabricated.
+
+**Path to GO:** complete P2 and P4 with a genuinely independent reviewer (identity/attestation/dispositions/signature); remediate P5 (fix conformance defect, add retries, persist per-run conformance, add runner tests); re-assess and issue a fresh GO/NO-GO; obtain separate execution authorization. Until then: NO-GO.
