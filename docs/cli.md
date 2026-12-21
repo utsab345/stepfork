@@ -25,6 +25,8 @@ Commands:
 - [minimize](#minimize)
 - [fork](#fork)
 - [score](#score)
+- [evaluate](#evaluate)
+- [mutate](#mutate)
 - [diff](#diff)
 - [export](#export)
 - [run](#run)
@@ -373,6 +375,7 @@ Options:
 | `--entrypoint <str>` | Trusted local `MODULE:FUNCTION` to execute under replay. Required. |
 | `--mode <str>` | Replay mode: `frozen`, `live`, `forbidden`, or `manual`. Default `frozen`. |
 | `--allow-live-tool <name>` | Authorize a named tool to execute in `live` mode. Repeat for each tool. |
+| `--comparison <str>` | `strict` (default) or experimental `dependency-aware`. Dependency-aware requires `frozen` mode and reads `dependencies.json`. |
 | `--verbose` | Show full diagnostic fingerprints instead of abbreviated ones. |
 | `--help` | Show command help and exit. |
 
@@ -529,8 +532,9 @@ Compare the behavior of two recorded agent runs.
 Usage: stepfork diff [OPTIONS] BASELINE CANDIDATE
 ```
 
-Exit codes: `0` behavior equivalent, `1` meaningful behavioral difference,
-`2` invalid or unreadable input.
+Exit codes: `0` behavior equivalent, `1` meaningful behavioral difference (or
+an uncertain dependency-aware comparison), `2` invalid or unreadable input or
+invalid dependency metadata.
 
 Arguments:
 
@@ -544,6 +548,7 @@ Options:
 | Option | Description |
 |---|---|
 | `--json` | Emit machine-readable JSON (no Rich markup). |
+| `--comparison <str>` | `strict` (default) or experimental `dependency-aware`. The latter reads `dependencies.json` and allows reordering only when declared effects prove independence. |
 | `--help` | Show command help and exit. |
 
 Human output lists each changed location with its old and new value:
@@ -879,6 +884,41 @@ value. Those still read as `failed`. Resolving `ENTRYPOINT` before the launch,
 the way the bundle is resolved, is the follow-up that would move them too.
 
 ---
+
+## evaluate
+
+Evaluate a recorded run against a JSON evaluation spec. This command does not
+execute the agent unless `--entrypoint` is supplied.
+
+```text
+stepfork evaluate TRACE --spec FILE [--entrypoint MODULE:FUNCTION]
+  [--mode frozen|live|forbidden|manual] [--fail-under FLOAT]
+  [--json] [--output FILE]
+```
+
+The report contains per-check results, weighted score, trace summary, and
+execution/divergence details when replay is requested. Exit `0` means all
+required checks passed and the score met `--fail-under` (default `1.0`); exit
+`1` means an evaluation failed; exit `2` means invalid input or execution
+configuration. `--allow-live-tool NAME` can be repeated for authorized live
+tools. See [Deterministic evaluation](evaluation.md).
+
+## mutate
+
+Measure whether a passing evaluation spec detects controlled changes to the
+trace.
+
+```text
+stepfork mutate TRACE --spec FILE [--max N] [--kind KIND]
+  [--json] [--output FILE]
+```
+
+`--kind` is repeatable and accepts `tool_arguments`, `missing_tool_call`,
+`altered_tool_response`, `reordered_calls`, `changed_output`, or
+`missing_retrieval_evidence`. Exit `0` means every valid mutation was detected;
+exit `1` means at least one survived; exit `2` means invalid input or a
+baseline trace that does not pass the spec. Invalid mutations are reported and
+excluded from the score. See [Mutation testing](mutation-testing.md).
 
 ## Error handling
 

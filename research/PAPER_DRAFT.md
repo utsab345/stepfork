@@ -1,126 +1,236 @@
-# Does Your Agent Regression Test Test the Specification or the Accident? Measuring Behavioral Test Effectiveness in AI Agents
+# Does Your Agent Regression Test Test the Specification or the Accident?
 
-**Full exploratory paper draft — not peer reviewed; no independent dataset review**
-**Artifact:** Stepfork-Bench executable dataset v1, 15 maintainer-authored tasks.
+*An Exploratory Benchmark for Behavioral Regression Testing in AI Agents*
 
-## Abstract
+**Status:** Exploratory manuscript draft. The v1 dataset is maintainer-authored and awaiting independent review.
 
-Agent regression tests can preserve an observed execution, even when that execution contains details absent from the task specification. We present an offline, deterministic benchmark artifact for inspecting how output-only, trajectory, run-pinned, and claim-pinned assertions respond to controlled trace mutations and a benign output variation. The executable suite contains 15 synthetic tasks across tool use, retrieval-augmented generation, customer support, multi-step workflows, and MCP, with three predeclared mutations and one benign alternative per task. Across 45 valid trace mutations, output-only assertions detected 0, trajectory assertions detected 15, run-pinned assertions detected 45, and claim-pinned assertions detected 45. Each strategy was evaluated on 15 telemetry-addition alternatives: run-pinned checks rejected all 15, while the other three accepted all 15. Frozen replay was exercised as a control and is not assigned mutation-detection rates. These results are descriptive outcomes of a maintainer-authored convenience dataset. The task claims, fixture values, mutants, and evaluation mappings share an author; the claim evaluator partially restates fixture values; mutations alter recorded traces rather than independently implemented agents. We also ran a narrow external-scorer conformance experiment, not a broad baseline comparison. The results do not establish comparative effectiveness, independent ground truth, or generalization. We publish the fixtures, runner, raw per-case JSON, methodology, and an external-comparison protocol to enable inspection and independent review.
+## 1. Abstract
 
-## 1. Introduction
+Agent regression tests can preserve details of one recorded execution without establishing that those details express the task specification. We present Stepfork-Bench v1, an offline, deterministic fixture benchmark for examining four assertion strategies: output-only, trajectory, run-pinned, and claim-pinned. Its 15 synthetic tasks cover tool use, retrieval-augmented generation, customer support, multi-step workflows, and MCP. Across 45 valid recorded-output perturbations, the strategies rejected 0/45, 15/45, 45/45, and 45/45, respectively. On the 15 designed benign alternatives, run-pinned assertions rejected 15/15, while the other strategies rejected 0/15. These are descriptive outcomes of a convenience dataset, not estimates of general test quality. The task fixtures, claims, mutation labels, and evaluator mappings share maintainer authorship; the claim evaluator is fixture-derived, and the perturbations do not execute independently mutated agent implementations. We also report a narrow deterministic JSON-subset conformance experiment in DeepEval, Promptfoo, and Inspect AI on one task and three precomputed outputs. The frameworks made the same decisions in that experiment, which does not compare their broader capabilities. This exploratory artifact exposes evaluator leakage and task-semantic limitations rather than establishing superiority or independent ground truth. Its fixtures, runner, raw results, audit, and protocols are provided for scrutiny and future independent review.
 
-Agent executions combine model decisions, tool calls, retrieval, application state, and orchestration. Tests at different boundaries answer different questions. Frozen replay can make dependency responses reproducible. Output checks can constrain a final response. Trajectory assertions can constrain selected calls. Run-pinned assertions can preserve a captured execution. Claim-pinned checks can encode task-level requirements. A test may be reproducible yet still encode accidental details; a correct final answer can also conceal a harmful tool interaction.
+## 2. Introduction
 
-This work asks: **Does an agent regression test validate the intended specification or merely reproduce an accidental execution?** We provide an executable artifact that compares deterministic assertion styles on synthetic traces, controlled trace transformations, and benign output variation. The artifact is designed to expose method and dataset behavior rather than to claim broad efficacy.
+Agent executions combine model decisions, tool calls, retrieved evidence, application state, and orchestration. Output checks, trajectory checks, and dependency replay therefore answer different questions. A reproducible replay can help isolate changed behavior, but it does not establish that the recorded behavior is correct. Conversely, a plausible final answer can conceal an unsafe or unnecessary tool interaction.
 
-The current dataset has 15 executable tasks, three per category. Every task is authored by the project maintainer, and all independent-review fields are pending. Task contracts, fixture values, mutation rationales, and labels have not been independently adjudicated. The benchmark is therefore not yet a validated scientific dataset. We make no novelty or superiority claim.
+This is a form of the classical test-oracle problem: a test must decide whether an observed result is acceptable, and producing an expected result does not by itself establish that the expectation is correct (Barr et al., 2015). Regression testing and mutation analysis can probe whether tests react to changes, but a score is only informative about the faults and expectations actually encoded (Jia and Harman, 2011). Agent testing adds further questions about nondeterministic boundaries, external side effects, and alternative valid trajectories.
 
-## 2. Related work
+This paper asks whether agent regression tests check a task specification or merely reproduce details of one execution. It makes three bounded contributions:
 
-Agent capability benchmarks study task success in interactive environments. AgentBench evaluates language models across environments ([Liu et al., 2023; ICLR 2024](https://arxiv.org/abs/2308.03688)); τ-bench studies tool-agent-user interaction under domain rules ([Yao et al., 2024](https://arxiv.org/abs/2406.12045)); BrowserGym provides web-agent tasks and infrastructure ([Le Sellier De Chezelles et al., 2024](https://arxiv.org/abs/2412.05467)). They are relevant sources of task-design considerations, but their main estimands differ from regression-test oracle adequacy.
+1. It describes an executable, offline benchmark artifact with 15 synthetic tasks and four assertion strategies.
+2. It reports the checked-in outcomes for three repeated recorded-trace transformation operators and one designed benign output variation per task, while auditing the evaluator's shared provenance and task semantics.
+3. It records a narrow conformance experiment in which DeepEval, Promptfoo, and Inspect AI evaluate the same deterministic JSON subset.
 
-Chronicle studies record/replay and regression testing of LLM agents ([Chawla and Koul, 2026](https://arxiv.org/abs/2609.20625)). AgentCheck provides a reproduction and intervention workbench for MCP agents ([Mazumder and Lia, 2026](https://arxiv.org/abs/2607.11098)). MCP-Injector studies protocol-aware fault injection ([Iannillo et al., 2026](https://arxiv.org/abs/2610.32555)). These works are close in motivation. We do not claim that replay-based agent testing, MCP fault injection, or mutation testing for agents is novel.
+The study is exploratory. All benchmark tasks and expected labels are maintainer-authored, no independent oracle review has occurred, and the fixture runner does not execute mutated agent implementations. The findings do not establish real-world agent correctness or general framework performance.
 
-General evaluation systems have potentially compatible deterministic capabilities. Promptfoo documents output assertions and trace-related assertions ([deterministic metrics](https://www.promptfoo.dev/docs/configuration/expected-outputs/deterministic/)). DeepEval supports custom metrics, including metrics that do not use an LLM ([custom metrics](https://deepeval.com/docs/metrics-custom)). Inspect AI scores task samples with configurable scorers ([standard scorers](https://inspect.aisi.org.uk/standard-scorers.html)). A small output-only conformance run is described below; broader trajectory, retrieval, mutation, and usability equivalence remains unexecuted. The [comparison protocol](EXTERNAL_COMPARISON_PROTOCOL.md) defines an equivalence gate before any external score comparison.
+The exploratory research questions are:
 
-## 3. Research questions
+- **RQ1:** How do different assertion strategies respond to controlled changes in recorded agent execution outcomes?
+- **RQ2:** How do assertion strategies respond to the benchmark's designed benign execution variations?
+- **RQ3:** Can external agent evaluation frameworks express equivalent deterministic JSON-oracle behavior under a controlled conformance protocol?
 
-- **RQ1:** How do four deterministic assertion styles respond to the suite's predeclared trace mutations?
-- **RQ2:** How often do they reject the suite's benign telemetry alternative?
-- **RQ3:** Can a local runner produce inspectable, repeatable per-task and aggregate outcomes without paid APIs or network access?
-- **RQ4 (future):** Do results hold for independently authored task contracts, live buggy agents, diverse valid trajectories, and external testing systems?
+Section 3 positions the work among software testing and agent evaluation research. Sections 4 through 7 define the task, strategies, and experimental method. Sections 8 and 9 report the benchmark and external-framework outcomes. Sections 10 through 14 discuss interpretation, validity, limitations, conclusions, and artifact availability.
 
-RQ1–RQ3 are answered only descriptively for the checked-in fixture set. RQ4 is unanswered. No inferential hypotheses or significance tests are made.
+## 3. Related Work
 
-## 4. Benchmark design and methodology
+### Classical testing, regression, and test oracles
 
-### 4.1 Tasks and fixtures
+Regression testing checks whether changes preserve expected behavior. Capture-and-replay approaches can help construct executable regression tests, as illustrated by KeYGenU (Beckert et al., 2011), while systems such as rr provide deterministic process-level replay for debugging (O'Callahan et al., 2017). Delta debugging reduces failure-inducing inputs under a repeatable oracle (Zeller and Hildebrandt, 2002). These systems operate at different boundaries from agent traces, but they underscore that replay, reduction, and regression testing are established ideas.
 
-Dataset v1 contains 15 JSON fixtures: three each for tool use, RAG, customer support, multi-step workflows, and MCP. Each includes a request, written specification, deterministic baseline tool sequence and results, expected output, claim fields, three mutations, and one benign output variation. RAG tasks attach local deterministic evidence metadata. MCP tasks represent interactions as captured tool events; they do not start an MCP server. Individual Markdown task cards summarize the contracts.
+The test-oracle problem is directly relevant: oracle quality and availability constrain what automated tests can establish (Barr et al., 2015). Mutation analysis evaluates whether tests reject seeded changes, subject to the design and representativeness of those changes (Jia and Harman, 2011). A high rejection count over maintainer-authored trace perturbations is not evidence that the underlying expectations are correct.
 
-Task IDs, categories, fixture paths, and quotas are in `research/stepfork_bench/dataset/manifest.json`. The runner checks manifest consistency, task uniqueness, category counts, provenance, baseline trace validity, and baseline acceptance. Fixture SHA-256 digests and experiment-config hash are included in the raw result. Execution uses fixed timestamps and local data; no model, network service, GPU, paid API, or external tool is required.
+### Agent evaluation and regression systems
 
-### 4.2 Provenance and review
+AgentBench evaluates language models across interactive environments (Liu et al., 2024). Tau-bench studies tool-agent-user interactions under domain rules (Yao et al., 2024). BrowserGym provides an ecosystem for web-agent tasks and experiments (Le Sellier De Chezelles et al., 2024). These benchmarks inform task design, but their principal outcomes concern agent task performance rather than the adequacy of regression-test oracles.
 
-The author field is `project_maintainer`; reviewer is null and status is `pending_independent_review` for all tasks. We do not represent the tasks as independently authored. Mutation rationales and expected outcomes are predeclared, but share the same author as the task and evaluation mapping. They are hypotheses awaiting independent review, not independently established ground truth.
+Chronicle studies record and replay for regression testing of LLM agents (Chawla and Koul, 2026). AgentCheck provides a reproduction and intervention workbench for agents using MCP tools (Mazumder and Lia, 2026). MCP-Injector studies protocol-aware fault injection for tool-calling agents (Iannillo et al., 2026). These works overlap with the motivation for reproducible agent testing. Stepfork-Bench does not claim that agent replay, fault injection, or mutation analysis is novel.
 
-### 4.3 Strategies
+### Evaluation frameworks
 
-1. **Frozen replay control:** executes the baseline calls through a saved Stepfork trace, verifies completion, and checks that live tool bodies do not execute. It has no mutation detection score because replay substitutes dependency outputs but does not classify task correctness without an assertion oracle.
-2. **Output-only:** checks the task-relevant `message` or `answer` subset.
-3. **Trajectory:** checks the ordered tool-name sequence.
-4. **Run-pinned:** checks exact final output, call order, tool arguments, and tool results from the recorded baseline.
-5. **Claim-pinned:** checks the structured task output, required call sequence, arguments, results, and retrieval evidence when required.
+DeepEval supports user-defined metrics, Promptfoo supports deterministic output assertions, and Inspect AI supports custom scorers. These systems can express deterministic checks, but a shared output oracle does not compare their native task formats, tracing, trajectory support, or broader evaluation capabilities. Section 9 reports only the checked-in JSON-subset conformance experiment.
 
-The strategy mapping is not an isolated experiment. Claim-pinned checks are generated from `claims` fields colocated with the baseline fixture and assert exact baseline tool values. On the chosen mutations, they are therefore close to run-pinned checks. The perfect claim-pinned score is partly a consequence of construction and should not be read as evidence of superior oracle quality.
+## 4. Problem Formulation
 
-### 4.4 Mutations and benign alternative
+Let a task fixture specify a request, a recorded baseline trace, a final output, and a set of fixture-derived claims. An assertion strategy maps the recorded observation to accept or reject. The benchmark applies predeclared transformations to the recorded trace and evaluates each transformed observation against each strategy. It also evaluates a designed benign output variation.
 
-Each task has three trace-level mutations: alter one required argument, alter one required tool response, and remove one required tool call together with its paired response. Each mutation has a stable ID, rationale, `spec_violation` label, and expected claim-pinned rejection. A mutant must remain structurally valid; invalid cases are tracked separately and excluded from detection and survival rates. The present 45 candidates were all valid.
+The unit represented in the v1 aggregate is a task-transformation-strategy case. The 45 transformed traces are 15 tasks crossed with three repeated transformation operators. They are not 45 independent fault designs. The 15 benign cases are one repeated type of alternative per task. The study is a fixed convenience dataset and does not sample a population of tasks or implementations.
 
-Each task has one benign alternative that adds `_debug_ref` output metadata while retaining the stated result and tool behavior. It is accepted by output, trajectory, and claim-pinned checks, and rejected by exact run-pinned output equality. This is a designed single type of alternative, not a representative sample of valid behavior.
+Terminology is intentionally narrow:
 
-### 4.5 Metrics and analysis
+- **Detection of predeclared trace mutations** means rejection of these authored recorded-trace perturbations by a particular evaluator.
+- **Survival rate of predeclared mutations** means the proportion of those perturbations accepted by that evaluator.
+- **Rejection rate of the designed benign alternative** is the proportion of the 15 `_debug_ref` additions rejected by an evaluator.
+- **Claim-pinned fixture sensitivity** is the claim-pinned evaluator's response to perturbations selected to change fixture values that its claims check.
+- **Fixture-derived expectation evaluator** describes the provenance of the claim evaluator. It is not an independent specification oracle.
 
-For `k` killed, `s` survived, and `i` invalid cases, detection is `k/(k+s)`, survival is `s/(k+s)`, and invalid rate is `i/(k+s+i)`. Survival of a pre-labeled violation is also the false-negative rate. Rejection of a benign case is a false positive. Invalid mutations do not enter kill/survival denominators. Results are reported per task and mutation kind as well as aggregated.
+These terms distinguish outcomes in this harness from evidence about real implementation faults, general valid behavior, or specification correctness.
 
-The fixed suite is a convenience dataset, not a random sample. Mutations are nested within tasks, and task fixtures share an author and compact trace representation. We report descriptive counts and proportions without confidence intervals. Repeated evaluator decisions test determinism; they are not independent observations. Timing uses `time.perf_counter_ns`, is host-dependent, and is excluded from deterministic result comparisons.
+## 5. Stepfork-Bench Design
 
-## 5. Experimental results
+### 5.1 Tasks and fixtures
 
-The checked-in raw output is `research/stepfork_bench/dataset/results.json`. It contains 15 tasks, 45 valid mutants, 180 task-mutation-strategy rows, 60 benign-alternative outcomes, and one frozen-replay control summary for each task. There were no invalid mutations.
+Dataset v1 contains 15 JSON fixtures, with three tasks in each of five categories: tool use, RAG, customer support, multi-step workflows, and MCP. Fixtures contain a request, written task specification, deterministic tool calls and responses, final output, structured claims, three predeclared trace transformations, and one designed benign output alternative. Task cards accompany the fixtures.
 
-| Strategy | Killed / 45 | Survived | Detection | Survival / false-negative | Benign rejected / 15 |
-|---|---:|---:|---:|---:|---:|
-| Output-only | 0 | 45 | 0% | 100% | 0 (0%) |
-| Trajectory | 15 | 30 | 33.3% | 66.7% | 0 (0%) |
-| Run-pinned | 45 | 0 | 100% | 0% | 15 (100%) |
-| Claim-pinned | 45 | 0 | 100% | 0% | 0 (0%) |
-| Frozen replay | Not applicable | Not applicable | Not defined | Not defined | Not an assertion strategy |
+The runner constructs traces from fixture data. It does not invoke an LLM, network service, GPU, external MCP server, or independently implemented agent. RAG evidence is deterministic local metadata. MCP interactions are represented as trace events, not live protocol sessions.
 
-By mutation class, trajectory assertions detected all 15 missing-call mutations and none of the 15 argument changes or 15 tool-response changes. Output-only assertions detected none of these three classes. Run-pinned and claim-pinned assertions detected all 15 in each class. These perfect results are explained by evaluator construction: both specs constrain the exact values changed by these operators. The outcomes demonstrate expected sensitivity in the implemented harness, not independent behavioral correctness. Per-task values, timings, environment metadata, and exact decisions are available in JSON.
+### 5.2 Provenance and evaluator independence
 
-The earlier one-task pilot under `research/stepfork_bench/results.json` is a separate experiment with six different mutation classes and is not pooled with this dataset. DeepEval, Promptfoo, and Inspect AI were each run only on the one-task, three-output conformance experiment described in Section 6; no broader baseline detection comparison was run.
+The dataset manifest and provenance record identify all 15 tasks as maintainer-authored and awaiting independent review. There are no independent task authors or reviewers recorded. The task text, fixture values, claims, transformation rationales, expected labels, and scoring mappings therefore share a source.
 
-## 6. External scorer comparison
+The claim evaluator checks values derived from the same fixture construction process. In several cases, the perturbations change fields that the evaluator explicitly checks. Agreement between the evaluator and the authored labels is consequently a circular consistency check, not independent evidence that the task specification is correct. Claim-pinned fixture sensitivity must not be interpreted as oracle quality or general behavioral correctness.
 
-We ran a deliberately small conformance comparison on the same three precomputed outputs for `rag.numeric_citation.v1`. DeepEval 4.3.7 used a custom `BaseMetric`; Inspect AI 0.3.295 used a custom scorer; Promptfoo 0.126.0 used its local echo provider and a JavaScript assertion. All checked the same two-field JSON subset (`answer`, `citation`) and allowed additional fields. Python was 3.12.14 on Linux x86_64; the Promptfoo run used the locally installed Node.js runtime. The exact environment, configuration, commands, outputs, and timings are recorded in `external_baselines/comparison_results.json` and `external_baselines/raw/`.
+The audit also identified gaps between some scenario descriptions and the state transitions actually represented. For example, the shipping task records `approved: true` in a purchase argument but has no separate approval interaction; the duplicate-charge task records one refund response but does not check a ledger state; and the rollback task records a `rolled_back` result without independently checking post-rollback state. These fixtures do not fully exercise the corresponding scenario contracts.
 
-All three adapters accepted the baseline, rejected the changed numeric answer, and accepted the benign extra telemetry field. DeepEval and Inspect exited successfully with 2/3 cases accepted and one expected rejection. Promptfoo likewise reported 2 passed and 1 failed assertion, and returned its expected nonzero test-failure exit status (100); the runner verified that the case-level decision matched the fixture label. Per-case scorer medians were 17.0 μs for DeepEval and 291.9 μs for Inspect in this run; Promptfoo reported 18 ms aggregate provider latency. These are single-run measurements with different boundaries and are not performance comparisons. Whole-process runtimes also include framework startup and JSON reporting.
+### 5.3 Recorded trace transformations
 
-This experiment establishes that each chosen extension point can express this tiny deterministic output oracle. It does not compare the frameworks' native task formats, usability, trajectory support, tracing, mutation generation, runtime performance, or agent quality. The oracle and case labels remain maintainer-authored, and the comparison is not independent ground truth. Promptfoo 0.126.0 was pinned because the available Node runtime in the experiment environment did not satisfy the newer package's declared runtime range. No broader score or superiority claim is made. The [external comparison protocol](EXTERNAL_COMPARISON_PROTOCOL.md) describes the scope and reproduction process.
+Each task has one transformation from each of three reused operator families:
 
-## 7. Threats to validity
+1. Change a tool argument.
+2. Change a tool response.
+3. Remove a required tool call and its paired response.
 
-- **Oracle circularity:** one maintainer wrote task statements, baseline fixtures, claims, mutation labels, and evaluator mapping. Claim checks partially restate baseline values.
-- **Mutation validity:** trace-field changes do not demonstrate that a real agent can produce, or would be affected by, the altered behavior.
-- **Task diversity:** the scenarios differ in domain and behavior, but all use a compact event-fixture interface and share three mutation templates. Independent similarity review has not occurred.
-- **Ground truth:** no independent reviewer has adjudicated specifications, mutations, or benign alternatives.
-- **False positives:** one telemetry addition type per task is too narrow to estimate general false-positive behavior.
-- **Treatment confounding:** the assertion strategies constrain different dimensions; claim-pinned and run-pinned both cover the changed values.
-- **Implementation coupling:** Stepfork's evaluator and trace models implement the measured assertions.
-- **External validity:** no production tasks, independently authored agent implementations, paid-model variability, or independently reviewed tasks were evaluated. The three external frameworks were exercised only as deterministic output scorers on one task's three outputs.
-- **Statistical conclusion:** fixed convenience tasks and within-task mutations do not support population confidence intervals or significance tests.
-- **Performance:** local evaluation and replay timings depend on machine, interpreter, filesystem, and load.
+The runner alters recorded trace data. It does not change application source, execute a faulty agent implementation, or demonstrate that a live agent would generate the altered behavior. All 45 transformed traces in the checked-in dataset were valid according to the runner.
 
-## 8. Limitations and next steps
+The term *expectation-leaf perturbation* refers to a different capability in Stepfork's export scoring utilities. Those utilities derive value-level cases from expectation data and score supplied outcomes; they are not the source of the 45 v1 transformations and do not execute a modified agent. *Actual implementation mutation* would modify executable agent or application logic and run that changed program. The v1 experiment does not do this.
 
-The dataset meets the requested count and category quota but not independent authorship or review. The internal adversarial report `stepfork_bench/INDEPENDENT_AUDIT.md` identifies circular label checks, evaluator leakage from baseline fields, repeated mutation templates, narrowly synthetic benign variants, and task-specific semantic gaps. The challenge packet is a submission format only: because the current scorer is public, an actually blind round requires a separate custodian to keep a new task's scorer private. The three adoption pilots demonstrate red/green regression examples over local fixtures; they do not establish production deployment or broad framework coverage. The external scorer experiment found equivalent decisions on the shared micro-case but cannot compare whole platforms. It is not yet a benchmark for comparing systems. The claim-pinned score in particular should be treated as a harness check, not as evidence that specification-pinned testing is 100% effective. Mutation candidates are hand-authored trace changes rather than actual buggy programs. The original pilot and 15-task suite have different configurations and estimands and remain separate.
+### 5.4 Designed benign alternative
 
-Before a confirmatory study, recruit independent authors and reviewers, test similarity and task ambiguity, pre-register claims before trace construction, add multiple genuinely valid trajectories, implement live deterministic agents with controlled faults, blind evaluators to outcomes, establish inter-rater agreement, and extend external comparisons only after a conformance gate. A larger independently sampled task collection should then use task-clustered analysis and publish exclusions and adapter failures.
+The v1 benign alternative adds a `_debug_ref` field to the final output while leaving the recorded tool calls and results unchanged. It is one repeated, fixture-authored alternative, not a sample of arbitrary valid implementations, reordered trajectories, or naturally occurring telemetry. Its observed results support claims only about this exact addition.
 
-## 9. Conclusion
+## 6. Assertion Strategies
 
-We provide a runnable 15-task offline artifact and transparent per-case outcomes. In this constructed suite, run-pinned and claim-pinned evaluators reject all selected trace mutations, while only run-pinned rejects the selected benign telemetry changes. Because the same maintainer authored the tasks, fixtures, labels, and evaluator mapping, and because the claims constrain the mutated fixture values, these results cannot establish comparative test effectiveness. The main contribution at this stage is inspectable benchmark infrastructure and an explicit path toward independent review, not a scientific conclusion.
+The benchmark compares four evaluators and one control:
+
+1. **Output-only:** checks the `answer` field when present, otherwise the `message` field. If neither field exists, the constructed output subset is empty.
+2. **Trajectory:** checks the ordered tool-name sequence. Exact sequence requirements may reject a valid alternative ordering; v1 does not test such reorderings.
+3. **Run-pinned:** checks the recorded final output, call order, arguments, and tool results.
+4. **Claim-pinned:** checks structured output, required call sequence, arguments, results, and retrieval evidence when specified. These claims are colocated with the fixture and are not independently authored.
+5. **Frozen replay control:** replays recorded dependency outputs and verifies replay completion without executing live dependency bodies. It is an environment control, not an assertion strategy and has no trace-mutation score.
+
+Run-pinned and claim-pinned evaluators overlap on the selected perturbations because both constrain fields changed by the transformations. Their outcomes should not be read as a comparison between an independent specification oracle and exact trace matching.
+
+## 7. Experimental Methodology
+
+### 7.1 Execution and outcomes
+
+The reproducible runner is `research/stepfork_bench/run_dataset.py`. It validates the task manifest, fixture structure, provenance, baseline traces, and baseline evaluator outcomes before applying the predeclared transformations. Experiment configuration records five evaluator repetitions per case and five frozen-replay repetitions per task. Repetitions are used to inspect determinism, not as independent observations.
+
+The fixed experiment uses local data, fixed timestamps, and no model or network access. The raw output records fixture digests, configuration metadata, outcomes, and timing from `time.perf_counter_ns`. Timing depends on the host and is not used to compare deterministic evaluator outcomes.
+
+### 7.2 Outcome summaries
+
+For each strategy, the report gives the number of predeclared trace mutations rejected and accepted, out of 45. It separately gives the number of designed benign alternatives rejected, out of 15. Invalid transformations are reported separately and excluded from these denominators; the checked-in v1 dataset has none.
+
+No confidence intervals or significance tests are computed. The tasks are a maintainer-authored convenience set, the transformations repeat three operator families, and evaluator repetitions do not create independent task samples.
+
+### 7.3 Figure specifications
+
+Figure 1 depicts the fixture-to-trace-to-evaluator workflow and makes the shared fixture and claim provenance visible. Figure 2 compares strategy outcomes for trace perturbations and the designed benign alternative. Figure 3 breaks trace-perturbation outcomes down by the three operator families. Figure 4 shows accepted and rejected benign alternatives. Figures 2 through 4 are generated from the checked-in `dataset/results.json`; their denominators are shown in the captions.
+
+![Figure 1. Workflow from maintainer-authored fixtures through trace transformations and evaluator outcomes, including the shared fixture and claim provenance.](paper_figures/stepfork_bench_workflow.svg)
+
+**Figure 1.** Benchmark workflow. Fixture-derived claims and recorded traces share maintainer authorship; the diagram does not depict an independent oracle.
+
+## 8. Results
+
+The checked-in raw output is `research/stepfork_bench/dataset/results.json`. It contains 15 tasks, 45 valid recorded-trace perturbations, 180 task-transformation-strategy outcomes, 60 benign-alternative outcomes, and 15 frozen-replay task controls. The 45 perturbations are 15 repetitions of each of three operator families, not 45 independent fault designs.
+
+| Assertion strategy | Detection of predeclared trace mutations | Survival rate of predeclared mutations | Rejection rate of the designed benign alternative |
+|---|---:|---:|---:|
+| Output-only | 0/45 (0%) | 45/45 (100%) | 0/15 (0%) |
+| Trajectory | 15/45 (33.3%) | 30/45 (66.7%) | 0/15 (0%) |
+| Run-pinned | 45/45 (100%) | 0/45 (0%) | 15/15 (100%) |
+| Claim-pinned | 45/45 (100%) | 0/45 (0%) | 0/15 (0%) |
+| Frozen replay control | Not applicable | Not applicable | Not applicable |
+
+![Figure 2. Rejection proportions for predeclared trace perturbations and the designed benign alternative, by assertion strategy.](paper_figures/stepfork_bench_strategy_outcomes.svg)
+
+**Figure 2.** Strategy outcomes. Trace perturbation denominator is 45 per strategy; designed benign alternative denominator is 15 per strategy. Claim-pinned fixture sensitivity is 45/45 for this authored set only.
+
+Trajectory assertions rejected all 15 missing-call transformations and accepted all 15 argument changes and all 15 tool-response changes. Output-only assertions accepted all 45 transformations. Run-pinned and claim-pinned assertions rejected all 15 transformations in each operator family. These results follow from how the operators and evaluators share fixture fields; they do not establish independent task-semantic validity.
+
+![Figure 3. Counts of predeclared trace perturbations rejected by strategy and operator family.](paper_figures/stepfork_bench_mutation_classes.svg)
+
+**Figure 3.** Rejection counts by transformation family. Each strategy-operator cell has a denominator of 15 tasks.
+
+For the designed `_debug_ref` alternative, output-only, trajectory, and claim-pinned evaluators accepted 15/15 cases. Run-pinned rejected 15/15 because the final output no longer exactly matched the recorded output.
+
+![Figure 4. Accepted and rejected outcomes for the designed benign alternative, by assertion strategy.](paper_figures/stepfork_bench_benign_outcomes.svg)
+
+**Figure 4.** Designed benign alternative outcomes. Each strategy has 15 cases, one per task. This single repeated alternative does not estimate tolerance of arbitrary valid executions.
+
+The separate one-task result at `research/stepfork_bench/results.json` is not pooled with v1. The S1 exploratory refund pilot is also a separate artifact and is not used to compute these counts.
+
+## 9. External Framework Comparison
+
+The external comparison is a deterministic JSON-subset conformance experiment, not a general framework comparison. It uses configuration version 1.0 and three precomputed outputs for `rag.numeric_citation.v1`: a baseline, a changed numeric answer, and an output with an additional telemetry field. Each adapter checks the same `answer` and `citation` fields and permits additional fields.
+
+| Framework | Version and capability | Decisions: baseline, changed answer, benign field | Recorded timing |
+|---|---|---|---|
+| DeepEval | 4.3.7, custom `BaseMetric` | Accept, reject, accept | Median metric call: 16,411 ns; process wall time: 2.729 s |
+| Inspect AI | 0.3.295, custom scorer invoked directly | Accept, reject, accept | Median scorer call: 281,744 ns; process wall time: 2.625 s |
+| Promptfoo | 0.126.0, local echo provider and JavaScript assertion | Accept, reject, accept | Aggregate provider latency: 26 ms; reported evaluation duration: 88 ms; process wall time: 22.213 s; expected test-failure exit code: 100 |
+
+The three adapters made the same decisions on these inputs. The recorded environment is Python 3.12.14 on Linux x86_64; the exact Node.js version was not captured. Promptfoo 0.126.0 was selected because the available Node.js runtime did not satisfy the newer package's declared runtime range, so this is not a claim about the newest Promptfoo version. Timing boundaries differ: the DeepEval and Inspect per-call measurements include different work, Promptfoo reports aggregate framework metrics, and whole-process times include startup and reporting. They are not directly comparable performance measurements. The versions, recorded environment, commands, configurations, and raw outputs are in `research/stepfork_bench/external_baselines/`. These outcomes establish only that the selected deterministic JSON oracle can be expressed through each chosen interface. They do not compare native capabilities, usability, trajectory assertions, retrieval evaluation, mutation generation, tracing, or agent quality. The oracle and labels are maintainer-authored.
+
+## 10. Discussion
+
+Output-only assertions accepted all selected trace perturbations because the changes did not alter the checked final message or answer. For `workflow.rollback_failed_approval.v1` and `workflow.partial_branch_failure.v1`, neither field exists and the output-only subset is empty, so this check is vacuous. For the other tasks, acceptance is expected for an output projection that ignores the changed tool fields. These results do not show that output assertions are generally inadequate.
+
+Trajectory assertions responded only to missing calls because the other two operators preserved tool names and ordering. Exact trajectory matching can also reject valid executions with reordered independent calls or different but specification-compliant paths. The current dataset contains no such alternative-order test, so that concern is methodological rather than an observed v1 outcome.
+
+Run-pinned assertions rejected every perturbation and every `_debug_ref` alternative. Their exactness preserves recorded details, including details not required by the task. This is the intended tradeoff of the implemented check, not a general measure of over-restriction.
+
+Claim-pinned assertions also rejected every selected perturbation and accepted every designed benign alternative. However, the claims were generated alongside the fixtures and check many of the same values the transformations change. The observed 45/45 is claim-pinned fixture sensitivity, not evidence that a specification oracle independently identifies faulty behavior. Independent task authorship, oracle review, and live implementation faults are needed before stronger claims can be tested.
+
+## 11. Threats to Validity
+
+- **Evaluator leakage:** Task descriptions, fixtures, claims, transformation rationales, expected labels, and scoring mappings share maintainer authorship. The fixture-derived expectation evaluator does not independently validate the specification.
+- **Transformation validity:** Recorded-output perturbations do not demonstrate that a live agent would produce the altered trace or that executable implementation faults are detected.
+- **Operator dependence:** The 45 cases are three repeated operator families applied to 15 tasks. They are not 45 independent fault designs.
+- **Benign variation coverage:** The only v1 alternative is a repeated `_debug_ref` addition. Its outcomes do not establish tolerance for arbitrary valid outputs or trajectories.
+- **Trajectory strictness:** Exact ordered-call checks may reject valid alternative execution orders. V1 does not test reordered trajectories.
+- **Vacuous output checks:** The output-only specification is empty for the rollback and partial-branch fixtures because neither has an `answer` nor a `message` field. Their acceptance outcomes do not exercise a final-output assertion.
+- **Task semantics:** Some fixtures record outputs without checking the implied state transition. The approval, refund-ledger, and rollback examples in Section 5.2 illustrate this limitation.
+- **Strategy confounding:** Strategies constrain different fields, and run-pinned and claim-pinned checks overlap on the fields selected by the transformations.
+- **Implementation coupling:** The local runner and trace representation are Stepfork-specific. External systems were compared only on a shared output oracle.
+- **Sampling and inference:** The task set is fixed, synthetic, and maintainer-authored. No population inference, confidence interval, or significance claim is supported.
+- **Timing:** Measurements are host-dependent, and the framework comparison uses non-equivalent timing boundaries.
+
+## 12. Limitations
+
+The dataset meets its declared size and category quotas but has not received independent task authorship, oracle review, or mutation adjudication. Its fixtures are compact serialized traces rather than executions of independent agent programs. Several scenario descriptions imply state transitions that are not verified by the corresponding fixture. The three reused perturbation operators, the single `_debug_ref` alternative, and the evaluator's dependence on fixture fields limit the scope of all aggregate outcomes.
+
+The public challenge packet provides a submission format, not a completed blinded study. Because the current evaluator is public, an actually blind challenge would require a separate custodian to withhold the scorer for new tasks. The external framework experiment covers one output-only JSON oracle and three cases. It is not evidence of framework superiority or broad semantic equivalence.
+
+Local adoption examples in `examples/langgraph_agent/` and `examples/adoption_pilots/` demonstrate regression checks over deterministic fixtures, including refund eligibility, a refund argument, and a stale RAG citation. They do not use paid APIs or establish production adoption. The LangGraph and adoption examples are separate from the 15-task benchmark and the S1 exploratory pilot.
+
+Future work should use independently authored task contracts, independent adjudication, live deterministic agents with controlled implementation faults, multiple genuinely valid trajectories, and a blinded evaluator custodian. Broader framework comparisons should begin only after adapters pass a shared conformance gate. Any confirmatory study would require a new preregistered design and should report exclusions, invalid cases, and adapter failures.
+
+## 13. Conclusion
+
+Stepfork-Bench v1 is a reproducible fixture artifact for inspecting assertion behavior on a small, maintainer-authored set. In this set, run-pinned and claim-pinned evaluators rejected all 45 predeclared trace perturbations, while only run-pinned rejected the 15 designed `_debug_ref` alternatives. The claim evaluator shares fixture provenance, and the transformations do not execute mutated agents. The results therefore describe this harness and do not establish independent specification correctness, real-world fault detection, or superiority over other frameworks. The present contribution is an inspectable exploratory benchmark, its audit trail, and a protocol for future independent review.
+
+## 14. Artifact Availability
+
+The v1 dataset, provenance, configuration, raw results, runner, task cards, and independent audit are in `research/stepfork_bench/`. The narrow external comparison and reproduction files are in `research/stepfork_bench/external_baselines/`. The challenge submission format is in `research/stepfork_bench/challenge/`. The local integration examples and tests are in `examples/langgraph_agent/`, `examples/adoption_pilots/`, and `tests/integration/`.
+
+All reported v1 counts in this manuscript are taken from the checked-in `research/stepfork_bench/dataset/results.json`. These artifacts are maintainer-produced. Independent reproduction or review has not been reported here.
+
+Regenerate the figures from the raw results with `uv run python research/paper_figures/generate_stepfork_bench_figures.py`.
 
 ## References
 
-- Chawla, T., and Koul, S. “Chronicle: Cut-Point Replay for Regression Testing of LLM Agents.” 2026. [arXiv:2609.20625](https://arxiv.org/abs/2609.20625).
-- Mazumder, A., and Lia, N. J. “AgentCheck: A Reproduce-Intervene-Mitigate Workbench for LLM Agents over MCP.” 2026. [arXiv:2607.11098](https://arxiv.org/abs/2607.11098).
-- Iannillo, A. K. et al. “Tool-Calling LLM Agents Under Realistic MCP Faults: Scale Does Not Purchase Fault Tolerance.” 2026. [arXiv:2610.32555](https://arxiv.org/abs/2610.32555).
-- Liu, X. et al. “AgentBench: Evaluating LLMs as Agents.” 2023 preprint, ICLR 2024. [arXiv:2308.03688](https://arxiv.org/abs/2308.03688).
-- Yao, S. et al. “τ-bench: A Benchmark for Tool-Agent-User Interaction in Real-World Domains.” 2024. [arXiv:2406.12045](https://arxiv.org/abs/2406.12045).
-- Le Sellier De Chezelles, T. et al. “The BrowserGym Ecosystem for Web Agent Research.” 2024. [arXiv:2412.05467](https://arxiv.org/abs/2412.05467).
-- Promptfoo. [Deterministic metrics documentation](https://www.promptfoo.dev/docs/configuration/expected-outputs/deterministic/), accessed 2026-12-06.
-- DeepEval. [Custom metrics documentation](https://deepeval.com/docs/metrics-custom), accessed 2026-12-06.
-- Inspect AI. [Standard scorers documentation](https://inspect.aisi.org.uk/standard-scorers.html), accessed 2026-12-06.
+- Barr, E. T., Harman, M., McMinn, P., Shahbaz, M., and Yoo, S. (2015). “The Oracle Problem in Software Testing: A Survey.” *IEEE Transactions on Software Engineering*, 41(5), 507-525. [DOI: 10.1109/TSE.2014.2372785](https://doi.org/10.1109/TSE.2014.2372785).
+- Beckert, B., Gladisch, C., Tyszberowicz, S., and Yehudai, A. (2011). “KeYGenU: Combining Verification-Based and Capture and Replay Techniques for Regression Unit Testing.” *International Journal of System Assurance Engineering and Management*, 2(2), 97-113. [DOI: 10.1007/s13198-011-0068-3](https://doi.org/10.1007/s13198-011-0068-3).
+- Chawla, T., and Koul, S. (2026). “Chronicle: Cut-Point Replay for Regression Testing of LLM Agents.” *Proceedings of the Second Workshop for REsearch on Agent Language Models (REALM 2026)*, 1026-1031. [DOI: 10.18653/2026.realm-1.71](https://doi.org/10.18653/2026.realm-1.71).
+- DeepEval. “Custom Metrics Documentation.” [https://deepeval.com/docs/metrics-custom](https://deepeval.com/docs/metrics-custom).
+- Iannillo, A. K., et al. (2026). “Tool-Calling LLM Agents Under Realistic MCP Faults: Scale Does Not Purchase Fault Tolerance.” [arXiv:2610.32555](https://arxiv.org/abs/2610.32555).
+- Inspect AI. “Standard Scorers.” [https://inspect.aisi.org.uk/standard-scorers.html](https://inspect.aisi.org.uk/standard-scorers.html).
+- Jia, Y., and Harman, M. (2011). “An Analysis and Survey of the Development of Mutation Testing.” *IEEE Transactions on Software Engineering*, 37(5), 649-678. [DOI: 10.1109/TSE.2010.62](https://doi.org/10.1109/TSE.2010.62).
+- Le Sellier De Chezelles, T., et al. (2024). “The BrowserGym Ecosystem for Web Agent Research.” [arXiv:2412.05467](https://arxiv.org/abs/2412.05467).
+- Liu, X., et al. (2024). “AgentBench: Evaluating LLMs as Agents.” *International Conference on Learning Representations*. [arXiv:2308.03688](https://arxiv.org/abs/2308.03688).
+- Mazumder, A., and Lia, N. J. (2026). “AgentCheck: A Reproduce-Intervene-Mitigate Workbench for LLM Agents over MCP.” *Proceedings of the 2026 Conference on Empirical Methods in Natural Language Processing: System Demonstrations*, 674-684. [DOI: 10.18653/2026.emnlp-demos.64](https://doi.org/10.18653/2026.emnlp-demos.64).
+- O'Callahan, R., Jones, C., Froyd, N., Huey, K., Noll, A., and Partush, N. (2017). “Engineering Record and Replay for Deployability.” *USENIX Annual Technical Conference*. [USENIX publication page](https://www.usenix.org/conference/atc17/technical-sessions/presentation/ocallahan).
+- Promptfoo. “Deterministic Metrics Documentation.” [https://www.promptfoo.dev/docs/configuration/expected-outputs/deterministic/](https://www.promptfoo.dev/docs/configuration/expected-outputs/deterministic/).
+- Yao, S., et al. (2024). “Tau-bench: A Benchmark for Tool-Agent-User Interaction in Real-World Domains.” [arXiv:2406.12045](https://arxiv.org/abs/2406.12045).
+- Zeller, A., and Hildebrandt, R. (2002). “Simplifying and Isolating Failure-Inducing Input.” *IEEE Transactions on Software Engineering*, 28(2), 183-200. [DOI: 10.1109/32.988498](https://doi.org/10.1109/32.988498).

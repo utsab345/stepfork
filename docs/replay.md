@@ -92,6 +92,42 @@ marks those fingerprints as computed from the loaded trace. If a stored input
 or output fingerprint is present but does not match the recorded payload,
 replay rejects the bundle and recommends `stepfork validate --verify-integrity`.
 
+## Dependency-aware replay (experimental)
+
+Strict replay remains the default. Frozen replay can opt into dependency-aware
+matching:
+
+```python
+with ReplaySession.from_trace(
+    "failure.sftrace",
+    comparison="dependency-aware",
+) as replay:
+    run_agent()
+    replay.verify_complete()
+```
+
+```bash
+stepfork replay failure.sftrace \
+  --entrypoint mypkg.agent:run \
+  --comparison dependency-aware
+```
+
+The session loads `dependencies.json` from the bundle when present (or accepts
+`dependency_metadata=` explicitly). A live call may consume a later recorded
+call only when:
+
+1. all declared predecessors of that recorded call are already consumed, and
+2. every skipped unconsumed call is proven independent from it.
+
+Declared write/read, write/write, and authorization conflicts block reordering.
+Undeclared or unknown effects block it too, raising `ReplayDependencyError`;
+the session does not guess. Missing calls still fail `verify_complete()`, and
+extra calls still raise `ReplayExhaustedError`.
+
+Dependency-aware comparison requires `mode="frozen"`. It is rejected for `live`
+and `hybrid` replay. See [Dependency-aware comparison](dependency-aware.md) for
+the sidecar format.
+
 ## Modes
 
 | Mode | Behavior |
@@ -102,6 +138,44 @@ replay rejects the bundle and recommends `stepfork validate --verify-integrity`.
 | `forbidden` | Reject any dependency call with `ReplayPolicyError`. |
 | `manual` | Reject dependency calls that are not explicitly approved. |
 | `derived` | Reserved; not supported in v0.1. |
+
+## Stateful dependencies and idempotency
+
+Frozen replay returns the recorded result and never executes the dependency
+body. That is safe for idempotent, read-only, or safely-retryable calls, but it
+means a stateful dependency such as a SQLite write is not re-performed during
+replay. The persisted database state is therefore not reproduced by replay and
+must be asserted independently, through a fresh connection, against the actual
+database rather than against the recorded output.
+
+Stepfork's model separates three ideas that are easy to conflate:
+
+* **Idempotent retry.** Retrying the same operation with the same idempotency
+  key and an identical payload is safe. The second attempt observes the result
+  of the first (for example an existing row) and reports success without
+  inserting a duplicate.
+* **Duplicate suppression.** A uniqueness constraint on the idempotency key
+  (for example `operation_id TEXT PRIMARY KEY`) is what prevents a duplicate
+  row when the same key is reused.
+* **Idempotency-key payload conflict.** Reusing a key with a *different*
+  payload is not a retry; it is an explicit conflict. The original row must
+  remain intact and the result must be reported as a conflict, never
+  normalized into a success.
+
+Because a transport timeout is caller-visible but the commit decision is not,
+the same caller-visible timeout can hide two different persistent states:
+
+* the transaction was rolled back before the timeout, so no row exists and a
+  later retry inserts successfully; or
+* the transaction was committed before the timeout, so a row exists and a
+  later retry is deduplicated.
+
+Stepfork distinguishes correct recovery from a behavioral regression by
+preserving the recorded structured result through frozen replay — a recorded
+`conflict` is substituted as `conflict` and is never upgraded to `inserted` or
+`deduplicated` — and by requiring database-state assertions to use an
+independent fresh-connection query. Replay marks external state as unverified
+rather than treating a matching recorded output as proof of a side effect.
 
 ## Forked traces and stale evidence
 
@@ -187,6 +261,8 @@ entrypoint and each tool implementation before running against real services.
 - `ReplayExhaustedError`: a recorded call was consumed twice, or
   `verify_complete()` found unmatched calls.
 - `ReplayPolicyError`: the mode or per-call policy forbids execution.
+- `ReplayDependencyError`: dependency-aware replay cannot safely consume a
+  call because a declared dependency is violated or independence is unknown.
 - `RecordedDependencyError`: a dependency that failed during recording is
   represented by a dedicated replay exception carrying the recorded error type
   and sanitized message.
@@ -197,6 +273,8 @@ entrypoint and each tool implementation before running against real services.
 ```bash
 stepfork replay failure.sftrace --entrypoint examples.booking_agent:run_agent
 stepfork replay failure.sftrace --entrypoint mypkg.agent:main --mode frozen
+stepfork replay failure.sftrace --entrypoint mypkg.agent:main \
+  --comparison dependency-aware
 ```
 
 `--entrypoint` is a trusted `MODULE:FUNCTION` resolved against the current

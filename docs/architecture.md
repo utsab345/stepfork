@@ -59,6 +59,14 @@ Executes a trusted entrypoint while serving dependency calls from a recording.
   result; `live` executes after matching.
 - `exceptions.py`: `ReplayError` and its subclasses.
 
+### `evaluation/` and `mutation/`
+
+`evaluation/` converts traces and replay results into immutable observations,
+runs composable deterministic checks, and produces structured reports.
+`mutation/` makes pure, controlled trace changes and measures whether an
+evaluation spec detects them. Neither subsystem executes user agent code unless
+the caller explicitly asks the evaluation CLI to replay a trusted entrypoint.
+
 ### `diff/`
 
 Compares two traces as behavior. `engine.py` extracts ordered `BehaviorStep`
@@ -90,7 +98,8 @@ Read-only summaries of a bundle for the `stepfork inspect` command.
 ### `cli/`
 
 Typer commands: `validate`, `inspect`, `replay`, `diff`, `export`, `minimize`,
-`fork`, `score`, `run`, and `baseline`, wired in `cli/main.py`.
+`fork`, `score`, `evaluate`, `mutate`, `run`, and `baseline`, wired in
+`cli/main.py`.
 `src/stepfork/__main__.py` provides `python -m stepfork`.
 
 ## Security boundaries

@@ -10,6 +10,7 @@ example.sftrace/
 ├── redactions.json
 ├── fork.json          (only for a bundle produced by `stepfork fork`)
 ├── evidence.json      (optional retrieval and node-context evidence)
+├── dependencies.json  (optional dependency and tool-effect metadata)
 └── integrity.json
 ```
 
@@ -209,6 +210,41 @@ Legacy sidecars with `{fork_info, overridden_event_ids}` remain readable; missin
 detailed digests and parent-digest verification are reported as legacy/unavailable,
 not fabricated. Unsupported or malformed provenance fails explicitly.
 
+## Dependency metadata
+
+`dependencies.json` is an optional sidecar for dependency-aware comparison and
+replay. It does not change trace schema `0.1`, and bundles without it keep
+loading and replaying with strict call-order semantics.
+
+```json
+{
+  "schema_version": "0.1",
+  "tool_effects": {
+    "search": {"reads": ["catalog"]}
+  },
+  "effects": {
+    "evt_002": {"writes": ["cart"], "idempotent": false}
+  },
+  "retries": {
+    "evt_003": {"attempt": 2, "retry_of": "evt_002"}
+  },
+  "dependencies": [
+    {
+      "source_call_id": "evt_002",
+      "target_call_id": "evt_004",
+      "dependency_type": "data",
+      "resource": "cart"
+    }
+  ]
+}
+```
+
+Effects, retries, and explicit edges reference event IDs of recorded tool calls
+in the same trace. `tool_effects` supplies defaults by tool name; call-specific
+`effects` take precedence. See
+[Dependency-aware comparison](dependency-aware.md) for effect semantics and
+validation rules. Malformed dependency metadata is rejected explicitly.
+
 ## Integrity
 
 `integrity.json` stores SHA-256 digests of the exact persisted bytes of:
@@ -217,9 +253,9 @@ not fabricated. Unsupported or malformed provenance fails explicitly.
 - `events.jsonl`
 - `redactions.json`
 
-`fork.json` and `evidence.json` are included when present, so recorded provenance
-and evidence are covered by the same record and editing them is reported as a
-mismatch. A known sidecar that is present but absent from the record is reported as
+`fork.json`, `evidence.json`, and `dependencies.json` are included when present,
+so recorded provenance, evidence, and dependency metadata are covered by the same
+record and editing them is reported as a mismatch. A known sidecar that is present but absent from the record is reported as
 `integrity_unlisted_file`, so the file cannot be kept while its digest is
 dropped. Deleting both the file and its digest leaves a bundle that verifies as
 an ordinary recorded run; that limit is the reason this is described as evidence
@@ -231,8 +267,8 @@ signature.
 
 ## Compatibility
 
-The schema version is currently `0.1`; the optional `fork.json` and
-`evidence.json` did not change it. New readers should keep loading older valid
+The schema version is currently `0.1`; the optional `fork.json`,
+`evidence.json`, and `dependencies.json` did not change it. New readers should keep loading older valid
 v0.1 bundles where possible. Readers that do not know `evidence.json` ignore the
 unknown sidecar on load and do not verify its integrity; sidecar tamper evidence
 exists only in versions that list it in `integrity.json`. Malformed evidence is

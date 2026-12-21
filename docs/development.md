@@ -48,6 +48,7 @@ codes:
 uv run python examples/quickstart/demo.py
 uv run python examples/booking_agent/demo.py
 uv run python examples/refund_agent/demo.py
+uv run python examples/customer_support_refund/demo.py
 uv run python examples/openai_chat/demo.py
 uv run python examples/langgraph_agent/demo.py
 uv run python examples/model_decision/demo.py
@@ -55,6 +56,8 @@ uv run python examples/model_decision/demo.py
 
 `quickstart` is a single-tool order-notification agent and the minimal
 starting point. `booking_agent` and `refund_agent` combine LLM and tool calls.
+`customer_support_refund` is the research-grade offline case study with three
+bug variants, trajectory expectations, and a generated benchmark report.
 `openai_chat` and `langgraph_agent` exercise the optional adapters. Each demo
 checks that the buggy entrypoint fails its generated regression test and the
 fixed entrypoint passes it.

@@ -47,11 +47,34 @@ Each `StepDiff` carries `index`, `kind`, `step_type`, `label`, optional
 `baseline_index`/`candidate_index`, compared `fields`, `changes`, and a concise
 deterministic `explanation`.
 
+## Dependency-aware comparison (experimental)
+
+Strict comparison is the default and requires the recorded call order to match.
+For workflows that need to accept harmless reordering, opt in explicitly:
+
+```bash
+stepfork diff baseline.sftrace candidate.sftrace --comparison dependency-aware
+```
+
+Dependency-aware comparison reads an optional `dependencies.json` sidecar and
+accepts reordering only when declared tool effects prove the calls independent.
+It is fail-closed: when a reordered pair cannot be justified because an effect
+is undeclared or unknown, the result is `uncertain`; write/read, write/write,
+or authorization conflicts produce `failed`. An unchanged call order can still
+pass while reporting unknown effects. Exit code
+`0` means passed; `1` means failed or uncertain; `2` means unreadable input or
+invalid metadata.
+
+See [Dependency-aware comparison](dependency-aware.md) for the sidecar format,
+effect semantics, retry rules, and replay support. Strict output and exit codes
+below are unchanged when `--comparison` is omitted.
+
 ## CLI
 
 ```bash
 stepfork diff baseline.sftrace candidate.sftrace
 stepfork diff baseline.sftrace candidate.sftrace --json
+stepfork diff baseline.sftrace candidate.sftrace --comparison dependency-aware
 ```
 
 ## Example: shipped-order notification
@@ -94,4 +117,5 @@ Exit codes:
 - `1`: meaningful behavioral difference.
 - `2`: invalid or unreadable input.
 
-`--json` emits the serialized `DiffResult` to stdout with no Rich markup.
+`--json` emits the serialized `DiffResult` (or
+`DependencyComparisonResult`) to stdout with no Rich markup.

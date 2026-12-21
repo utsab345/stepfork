@@ -2,6 +2,24 @@
 
 Strategic direction for transforming Stepfork from technical foundation to widely-adopted developer tool.
 
+## Current implementation status
+
+The published baseline is v0.3.0. This working tree contains uncommitted
+development for deterministic evaluation, an explicit MCP adapter and fixtures,
+and mutation campaigns. These are not released capabilities yet. LangGraph and
+OpenAI Python SDK adapters exist; OpenAI Agents SDK, PydanticAI, and CrewAI
+adapters remain proposals. Replay is not a sandbox, and trace redaction remains
+best effort.
+
+Near-term engineering priorities are to finish and release evaluation/MCP/
+mutation with compatibility validation; then add configurable privacy controls
+and secret scanning; then decide whether a static local viewer and OTel export
+provide enough value to justify maintenance. The benchmark protocol and
+framework-specific adapters need separate designs and reproducible evidence.
+
+Roadmap items below are proposals unless marked implemented in the user
+documentation. Examples and success metrics are targets, not measured results.
+
 ## Core Problem
 
 **Current barrier to adoption**: Manual instrumentation (`@trace_tool`, `llm_request`) creates friction. Users must change existing code to try Stepfork.

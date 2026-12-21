@@ -33,12 +33,16 @@ nav:
       - Minimize: minimize.md
       - Fork: fork.md
       - RAG evidence: rag.md
+      - RAG replay gap analysis: rag-replay-reproducibility-gap-analysis.md
       - Trace format: trace-format.md
       - CLI reference: cli.md
+      - Deterministic evaluation: evaluation.md
+      - Mutation testing: mutation-testing.md
   - Integrations:
       - Overview: integrations.md
       - OpenAI Python SDK: openai.md
       - LangGraph: langgraph.md
+      - MCP: mcp.md
   - Examples:
       - Examples: examples.md
       - Tutorial: tutorials/langgraph-triage.md
@@ -47,6 +51,7 @@ nav:
       - Troubleshooting: troubleshooting.md
       - Community:
           - Early adopter guide: community/early-adopter-guide.md
+      - Research benchmark and pilots: research-benchmark.md
       - Security: security.md
       - Architecture: architecture.md
       - Development: development.md

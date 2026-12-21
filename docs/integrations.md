@@ -4,7 +4,7 @@ Stepfork's core is framework-independent by design. Recording and replay do
 not depend on LangGraph, OpenAI Agents, MCP, or any agent runtime. That keeps
 the core small, fast, and offline.
 
-Two adapters are implemented today:
+Three adapters are implemented today:
 
 - [LangGraph](langgraph.md): synchronous and asynchronous non-streaming
   `BaseChatModel` generation and function-based tools through explicit
@@ -12,6 +12,9 @@ Two adapters are implemented today:
   evidence through a function wrapper and module-level helpers.
 - [OpenAI Python SDK](openai.md): synchronous and asynchronous, non-streaming
   `chat.completions.create` through an explicit wrapper.
+- [MCP](mcp.md): synchronous and asynchronous `list_tools`/`call_tool`
+  through a duck-typed wrapper, with schema-drift capture and deterministic
+  JSON fixtures. No MCP SDK dependency.
 
 Other items below are explicitly marked as design-only proposals or repository
 examples.
@@ -72,10 +75,15 @@ This mirrors an adapter pattern with three layers:
 
 ### MCP
 
-- A status source only: MCP servers respond to services, not recording. An
-  adapter could observe tool invocations going to an MCP server and record
-  them in the same `Trace`.
-- Status: design only, not implemented.
+- Implemented for explicit, duck-typed MCP clients. `traced_mcp_client`
+  records `list_tools` and `call_tool` (sync or async) as ordinary tool events,
+  so frozen replay and pytest export work unchanged.
+- Captures the normalized tool schema set on `list_tools` as a
+  `state_change`; compare it across traces to detect schema drift.
+- Provides `MCPFixture`/`MCPFixtureServer` for deterministic JSON fixtures
+  with outputs, errors, and timeouts.
+- No MCP SDK dependency; calls that bypass the wrapper are not recorded.
+- See [MCP](mcp.md).
 
 ### GitHub Actions
 
