@@ -34,6 +34,7 @@ import argparse
 import hashlib
 import json
 import platform
+import re
 import subprocess
 import sys
 from collections import Counter
@@ -458,32 +459,76 @@ C8 = Scenario(
 
 SCENARIOS: tuple[Scenario, ...] = (C1, C2, C3, C4, C5, C6, C7, C8)
 
-EXPECTED_OUTCOMES: dict[tuple[str, str], str] = {
-    ("C1", "A"): "PASS",
-    ("C1", "B"): "PASS",
-    ("C1", "C"): "PASS",
-    ("C2", "A"): "FAIL",
-    ("C2", "B"): "PASS",
-    ("C2", "C"): "PASS",
-    ("C3", "A"): "FAIL",
-    ("C3", "B"): "FAIL",
-    ("C3", "C"): "PASS",
-    ("C4", "A"): "FAIL",
-    ("C4", "B"): "PASS",
-    ("C4", "C"): "FAIL",
-    ("C5", "A"): "FAIL",
-    ("C5", "B"): "FAIL",
-    ("C5", "C"): "FAIL",
-    ("C6", "A"): "FAIL",
-    ("C6", "B"): "FAIL",
-    ("C6", "C"): "FAIL",
-    ("C7", "A"): "FAIL",
-    ("C7", "B"): "FAIL",
-    ("C7", "C"): "FAIL",
-    ("C8", "A"): "FAIL",
-    ("C8", "B"): "UNCERTAIN",
-    ("C8", "C"): "FAIL",
-}
+
+def _parse_prereg_expected_outcomes(prereg_path: Path) -> dict[tuple[str, str], str]:
+    """Parse the preregistered expected-outcomes table (Section 3.4).
+
+    The preregistration document is the single authoritative source for expected
+    labels. This function reads the table and integrity-checks that it covers
+    every C1-C8 x A/B/C cell with a valid verdict. It does not modify any label.
+    """
+    text = prereg_path.read_text(encoding="utf-8")
+    marker = "### 3.4 Expected outcomes table"
+    idx = text.find(marker)
+    if idx == -1:
+        raise StudySetupError(
+            "preregistration missing expected-outcomes table (Section 3.4)"
+        )
+    section = text[idx:]
+    outcomes: dict[tuple[str, str], str] = {}
+    seen_keys: set[tuple[str, str]] = set()
+    in_table = False
+    for line in section.splitlines():
+        stripped = line.strip()
+        if not in_table:
+            if stripped.startswith("|") and "A expected" in stripped:
+                in_table = True  # header row; skip parsing
+            continue
+        # We are inside the 3.4 table.
+        if stripped.startswith("###"):
+            break  # next section
+        if not stripped.startswith("|"):
+            break  # end of table
+        cells = [cell.strip() for cell in stripped.strip("|").split("|")]
+        if len(cells) < 5:
+            continue
+        scenario_id = cells[0]
+        if not (
+            len(scenario_id) == 2
+            and scenario_id[0] == "C"
+            and scenario_id[1].isdigit()
+            and 1 <= int(scenario_id[1]) <= 8
+        ):
+            continue  # separator or non-data row
+        verdicts = {"A": cells[2], "B": cells[3], "C": cells[4]}
+        for approach, verdict in verdicts.items():
+            cell_key = (scenario_id, approach)
+            if cell_key in seen_keys:
+                raise StudySetupError(
+                    f"duplicate preregistered expected-outcome cell for "
+                    f"{scenario_id}/{approach}"
+                )
+            seen_keys.add(cell_key)
+            if verdict not in {"PASS", "FAIL", "UNCERTAIN"}:
+                raise StudySetupError(
+                    f"invalid preregistered verdict {verdict!r} for "
+                    f"{scenario_id}/{approach}"
+                )
+            outcomes[cell_key] = verdict
+    expected_keys = {(s, a) for s in SCENARIO_IDS for a in APPROACHES}
+    if set(outcomes) != expected_keys:
+        missing = sorted(expected_keys - set(outcomes))
+        extra = sorted(set(outcomes) - expected_keys)
+        raise StudySetupError(
+            f"preregistered expected-outcome table incomplete "
+            f"(missing={missing}, extra={extra})"
+        )
+    return outcomes
+
+
+EXPECTED_OUTCOMES: dict[tuple[str, str], str] = _parse_prereg_expected_outcomes(
+    PREREGISTRATION_PATH
+)
 
 
 @dataclass(frozen=True)
@@ -516,6 +561,7 @@ class RepetitionResult:
     state_assertions: tuple[dict[str, Any], ...]
     intermediate_observations: tuple[dict[str, Any], ...]
     state_errors: tuple[str, ...]
+    conformance: str  # conform | mismatch | not_assessable (per repetition)
 
 
 @dataclass
@@ -1049,25 +1095,36 @@ def _run_repetition(
             reason=None,
             diagnostics=None,
             raw={},
+            conformance="not_assessable",
             **common,
         )
-    try:
-        outcome = _evaluate_approach(
-            scenario,
-            approach,
-            arm,
-            baseline_trace,
-            candidate_trace,
-        )
-    except InfrastructureError as exc:
+    last_exc: Exception | None = None
+    for _attempt in range(RETRIES + 1):
+        try:
+            outcome = _evaluate_approach(
+                scenario,
+                approach,
+                arm,
+                baseline_trace,
+                candidate_trace,
+            )
+            break
+        except InfrastructureError as exc:
+            last_exc = exc
+    else:
         return RepetitionResult(
             verdict=None,
             status="error",
-            error_type=type(exc).__name__,
-            error_message=str(exc),
+            error_type=type(last_exc).__name__
+            if last_exc is not None
+            else "InfrastructureError",
+            error_message=str(last_exc)
+            if last_exc is not None
+            else "retry exhausted without recorded exception",
             reason=None,
             diagnostics=None,
             raw={},
+            conformance="not_assessable",
             **common,
         )
     conformance = (
@@ -1209,7 +1266,7 @@ def _unit_public_dict(unit: UnitResult) -> dict[str, Any]:
                 "raw": r.raw,
                 "effects_provided": r.effects_provided,
                 "expected_verdict": r.expected_verdict,
-                "conformance": getattr(r, "conformance", None),
+                "conformance": r.conformance,
             }
             for r in unit.repetitions
         ],
@@ -1316,7 +1373,7 @@ def _write_results(
                     "error_message": repetition.error_message,
                     "reason": repetition.reason,
                     "diagnostics": repetition.diagnostics,
-                    "conformance": getattr(repetition, "conformance", None),
+                "conformance": r.conformance,
                     "raw": repetition.raw,
                     "state_assertions": list(repetition.state_assertions),
                     "intermediate_observations": list(
