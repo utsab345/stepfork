@@ -42,6 +42,11 @@ Python callers can construct an `EvaluationSpec` and use
 spec files cannot import or execute code. For mutation testing of a spec, see
 [Mutation testing](mutation-testing.md).
 
+For custom checks, `ObservedCall.output_digest` describes the output used by
+the evaluation. Frozen replay of a fork uses the replacement result. A recorded
+or live call that returns `None` has a digest for JSON `null`. A live call that
+raises or reports no outcome has no output digest.
+
 Evaluation is deterministic given the recorded observation, spec, and custom
 evaluators. It checks what the trace captured; it cannot establish that
 uninstrumented external behavior occurred.

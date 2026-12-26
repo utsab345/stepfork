@@ -1137,9 +1137,8 @@ def _preview(value: JsonValue) -> str:
     return text
 
 
-def _fingerprint(value: JsonValue | None) -> str:
-    if value is None:
-        return "<none>"
+def _fingerprint(value: JsonValue) -> str:
+    # The recorder fingerprints an explicit JSON null like any other value.
     try:
         return hash_json(value)
     except Exception:

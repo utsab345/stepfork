@@ -204,6 +204,12 @@ def observation_from_replay(
     )
 
 
+def _recorded_output_digest(call: RecordedCall) -> str | None:
+    if call.output_hash is not None:
+        return call.output_hash
+    return hash_json(call.output) if call.output is not None else None
+
+
 def _observed_call(call: RecordedCall) -> ObservedCall:
     return ObservedCall(
         index=call.index,
@@ -214,11 +220,7 @@ def _observed_call(call: RecordedCall) -> ObservedCall:
         status=call.status,
         call_event_id=call.call_event_id,
         input_digest=call.input_hash or hash_json(call.input),
-        output_digest=(
-            call.output_hash
-            if call.output_hash is not None
-            else (hash_json(call.output) if call.output is not None else None)
-        ),
+        output_digest=_recorded_output_digest(call),
         error_type=call.error_type,
         error_message=call.error_message,
         missing=call.missing,
@@ -239,8 +241,12 @@ def _observed_replay_call(call: object, recorded: RecordedCall | None) -> Observ
             status = EventStatus.ERROR
             error_type = "MissingExecutionOutcome"
             error_message = "executed dependency call did not report an outcome"
+        output_digest = hash_json(output) if status is EventStatus.OK else None
     else:
         output = recorded.output if recorded is not None else None
+        output_digest = (
+            _recorded_output_digest(recorded) if recorded is not None else None
+        )
         error_type = recorded.error_type if recorded is not None else None
         error_message = recorded.error_message if recorded is not None else None
         status = call.status or (
@@ -255,15 +261,7 @@ def _observed_replay_call(call: object, recorded: RecordedCall | None) -> Observ
         status=status,
         call_event_id=call.call_event_id or "",
         input_digest=call.input_digest or hash_json(call.input),
-        output_digest=(
-            hash_json(output)
-            if call.action == "executed" and output is not None
-            else (
-                call.recorded_output_digest
-                if call.recorded_output_digest is not None
-                else (hash_json(output) if output is not None else None)
-            )
-        ),
+        output_digest=output_digest,
         error_type=error_type,
         error_message=error_message,
     )
