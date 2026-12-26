@@ -20,7 +20,9 @@ from stepfork.evaluation import (
     evaluate_replay,
     observation_from_replay,
 )
+from stepfork.fork import ForkPoint, OverrideSpec, fork_trace
 from stepfork.trace import RunStatus, Trace
+from stepfork.trace.hashing import hash_json
 
 IMPORT_ROOT = Path(__file__).parent
 _TOOL_VALUE: Any = {"value": "recorded"}
@@ -251,6 +253,54 @@ def test_live_final_and_per_call_assertions_use_same_execution(
     }
 
 
+@pytest.mark.parametrize("replacement", [{"approved": False}, None])
+def test_frozen_replay_evaluates_the_forked_output_digest(
+    tmp_path: Path, replacement: dict[str, bool] | None
+) -> None:
+    source = tmp_path / "source.sftrace"
+    forked = tmp_path / "forked.sftrace"
+    _record_tool(source, value={"approved": True})
+    result = fork_trace(
+        source,
+        ForkPoint(event_id=None, step=2),
+        overrides=[OverrideSpec(step=2, output=replacement)],
+        output_path=forked,
+    )
+    assert result.success, result.error_message
+
+    with ReplaySession.from_trace(forked) as replay:
+        output = _tool_agent()
+        replay.verify_complete()
+        observation = observation_from_replay(replay, output=output)
+
+    assert output == replacement
+    assert observation.calls[0].output_digest == hash_json(output)
+    assert replay.matched[0].recorded_output_digest == hash_json({"approved": True})
+
+
+@pytest.mark.parametrize("error", [None, "current outage"])
+def test_live_null_and_failure_do_not_reuse_the_recorded_digest(
+    tmp_path: Path, error: str | None
+) -> None:
+    global _TOOL_ERROR, _TOOL_VALUE
+    path = tmp_path / "changed.sftrace"
+    _record_tool(path, value={"value": "historical"})
+    _TOOL_VALUE = None
+    _TOOL_ERROR = error
+    with ReplaySession.from_trace(
+        path, mode="live", allow_live_tools={"live_lookup"}
+    ) as replay:
+        if error is None:
+            assert _tool_agent() is None
+        else:
+            with pytest.raises(RuntimeError, match=error):
+                _tool_agent()
+        replay.verify_complete()
+        call = observation_from_replay(replay).calls[0]
+
+    assert call.output_digest == (hash_json(None) if error is None else None)
+
+
 def test_dynamic_tool_live_result_reaches_evaluation(tmp_path: Path) -> None:
     global _DYNAMIC_VALUE
     path = tmp_path / "dynamic.sftrace"
@@ -303,6 +353,7 @@ def test_executed_call_without_reported_outcome_is_not_treated_as_success(
 
     assert observation.calls[0].status.value == "error"
     assert observation.calls[0].error_type == "MissingExecutionOutcome"
+    assert observation.calls[0].output_digest is None
     assert report.passed is False
     assert _check(report, "replay.execution").status.value == "failed"
 
