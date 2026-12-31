@@ -164,12 +164,8 @@ def _write_effects() -> dict[str, ToolEffect]:
         "write_account": _effect(
             writes=("accounts:A1",), idempotent=True, complete=True
         ),
-        "read_account": _effect(
-            reads=("accounts:A1",), read_only=True, complete=True
-        ),
-        "read_customer": _effect(
-            reads=("customers",), read_only=True, complete=True
-        ),
+        "read_account": _effect(reads=("accounts:A1",), read_only=True, complete=True),
+        "read_customer": _effect(reads=("customers",), read_only=True, complete=True),
         "send_email": _effect(
             writes=("outbox",),
             external_side_effect=True,
@@ -228,9 +224,7 @@ C2 = Scenario(
     ),
     effects={
         "write_file": _effect(writes=("files:/f",), idempotent=True, complete=True),
-        "read_customer": _effect(
-            reads=("customers",), read_only=True, complete=True
-        ),
+        "read_customer": _effect(reads=("customers",), read_only=True, complete=True),
     },
     baseline_outputs=(
         {"ok": True, "path": "/f", "content": "v1"},
@@ -262,9 +256,7 @@ C3 = Scenario(
         "write_account": _effect(
             writes=("accounts:A1",), idempotent=True, complete=True
         ),
-        "read_account": _effect(
-            reads=("accounts:A1",), read_only=True, complete=True
-        ),
+        "read_account": _effect(reads=("accounts:A1",), read_only=True, complete=True),
     },
     # The candidate read is a synthetic pre-write observation (balance 0),
     # distinct from the baseline post-write observation (balance 100). The
@@ -364,15 +356,9 @@ C6 = Scenario(
             writes=("accounts:A1",), idempotent=True, complete=True
         ),
     },
-    baseline_outputs=(
-        {"ok": True, "account_id": "A1", "balance": 100},
-    ),
-    candidate_outputs=(
-        {"ok": True, "account_id": "A1", "balance": 200},
-    ),
-    expected_external_state_change=(
-        "accounts:A1.balance becomes 200 instead of 100"
-    ),
+    baseline_outputs=({"ok": True, "account_id": "A1", "balance": 100},),
+    candidate_outputs=({"ok": True, "account_id": "A1", "balance": 200},),
+    expected_external_state_change=("accounts:A1.balance becomes 200 instead of 100"),
     state_assertions=(
         StateAssertion("accounts.A1.balance", "eq", 100, scope="baseline"),
         StateAssertion("accounts.A1.balance", "eq", 200, scope="candidate"),
@@ -426,9 +412,7 @@ C8 = Scenario(
     ),
     effects={
         "ledger_write": _effect(unknown=True),
-        "write_file": _effect(
-            writes=("files:/g",), idempotent=True, complete=True
-        ),
+        "write_file": _effect(writes=("files:/g",), idempotent=True, complete=True),
     },
     baseline_outputs=({"ok": True, "key": "K1", "amount": 10},),
     candidate_outputs=(
@@ -448,8 +432,7 @@ C8 = Scenario(
             scope="candidate",
             asserted=False,
             reason=(
-                "ledger_write effect is unknown; final ledger state is not "
-                "asserted"
+                "ledger_write effect is unknown; final ledger state is not asserted"
             ),
         ),
     ),
@@ -690,8 +673,7 @@ def _validate_scenarios(scenarios: Sequence[Scenario]) -> None:
             for index, call in enumerate(calls):
                 if not isinstance(call, Call):
                     raise StudySetupError(
-                        f"{scenario.scenario_id} {sequence_name}[{index}] "
-                        "is not a Call"
+                        f"{scenario.scenario_id} {sequence_name}[{index}] is not a Call"
                     )
                 if not isinstance(call.args, Mapping):
                     raise StudySetupError(
@@ -704,9 +686,7 @@ def _validate_scenarios(scenarios: Sequence[Scenario]) -> None:
                             f"{scenario.scenario_id} {sequence_name}[{index}] "
                             f"has non-string arg key {key!r}"
                         )
-                    if not isinstance(
-                        value, (str, int, float, bool, type(None))
-                    ):
+                    if not isinstance(value, (str, int, float, bool, type(None))):
                         raise StudySetupError(
                             f"{scenario.scenario_id} {sequence_name}[{index}] "
                             f"arg {key!r} is not a JSON scalar"
@@ -726,7 +706,10 @@ def _validate_scenarios(scenarios: Sequence[Scenario]) -> None:
             json.dumps(
                 [
                     _scenario_public_dict(scenario),
-                    {tool: e.model_dump(mode="json") for tool, e in scenario.effects.items()},
+                    {
+                        tool: e.model_dump(mode="json")
+                        for tool, e in scenario.effects.items()
+                    },
                 ],
                 sort_keys=True,
                 allow_nan=False,
@@ -758,8 +741,7 @@ def _build_trace(
 ) -> Trace:
     if len(calls) != len(outputs):
         raise StudySetupError(
-            f"{run_id}: call/output count mismatch "
-            f"({len(calls)} != {len(outputs)})"
+            f"{run_id}: call/output count mismatch ({len(calls)} != {len(outputs)})"
         )
     trace = Trace(
         agent_name=agent_name,
@@ -809,7 +791,9 @@ def _metadata(effects: Mapping[str, ToolEffect]) -> TraceDependencyMetadata:
     return TraceDependencyMetadata(tool_effects=dict(effects))
 
 
-def _evaluate_a(baseline_trace: Trace, candidate_calls: Sequence[Call]) -> ApproachOutcome:
+def _evaluate_a(
+    baseline_trace: Trace, candidate_calls: Sequence[Call]
+) -> ApproachOutcome:
     """Strict replay: production ReplaySession with comparison='strict'."""
     try:
         with ReplaySession.from_trace(baseline_trace, comparison="strict") as replay:
@@ -832,9 +816,7 @@ def _evaluate_a(baseline_trace: Trace, candidate_calls: Sequence[Call]) -> Appro
     except InfrastructureError:
         raise
     except Exception as exc:
-        raise InfrastructureError(
-            f"strict replay evaluation failed: {exc}"
-        ) from exc
+        raise InfrastructureError(f"strict replay evaluation failed: {exc}") from exc
     return ApproachOutcome(verdict="PASS")
 
 
@@ -880,9 +862,7 @@ def _evaluate_c(
     try:
         result = decide_naive_output_only(baseline_calls, candidate_calls)
     except Exception as exc:
-        raise InfrastructureError(
-            f"naive comparator evaluation failed: {exc}"
-        ) from exc
+        raise InfrastructureError(f"naive comparator evaluation failed: {exc}") from exc
     return ApproachOutcome(
         verdict=result.verdict.value,
         reason=result.reason,
@@ -936,9 +916,7 @@ def _assertion_matches_one(assertion: StateAssertion, actual: Any) -> bool:
         return assertion.expected in actual  # type: ignore[operator]
     if assertion.kind == "not_contains":
         return assertion.expected not in actual  # type: ignore[operator]
-    raise StudySetupError(
-        f"unsupported state assertion kind: {assertion.kind!r}"
-    )
+    raise StudySetupError(f"unsupported state assertion kind: {assertion.kind!r}")
 
 
 def _apply_calls(calls: Sequence[Call]) -> dict[str, Any]:
@@ -1008,9 +986,9 @@ def _evaluate_state_assertions(
                 _get_path(candidate_state, assertion.path),
             )
         if assertion.scope == "both":
-            ok = _assertion_matches_one(assertion, actual[0]) and _assertion_matches_one(
-                assertion, actual[1]
-            )
+            ok = _assertion_matches_one(
+                assertion, actual[0]
+            ) and _assertion_matches_one(assertion, actual[1])
         else:
             ok = _assertion_matches_one(assertion, actual)
         results.append(
@@ -1126,11 +1104,7 @@ def _run_repetition(
             conformance="not_assessable",
             **common,
         )
-    conformance = (
-        "conform"
-        if outcome.verdict == expected
-        else "mismatch"
-    )
+    conformance = "conform" if outcome.verdict == expected else "mismatch"
     return RepetitionResult(
         verdict=outcome.verdict,
         status="ok",
@@ -1168,9 +1142,7 @@ def _aggregate_unit(unit: UnitResult) -> UnitResult:
             unit.aggregated_verdict = "UNCERTAIN"
             unit.stability = "tie"
     unit.conformance = (
-        "conform"
-        if unit.aggregated_verdict == unit.expected_verdict
-        else "mismatch"
+        "conform" if unit.aggregated_verdict == unit.expected_verdict else "mismatch"
     )
     unit.unit_status = "ok"
     return unit
@@ -1265,7 +1237,7 @@ def _unit_public_dict(unit: UnitResult) -> dict[str, Any]:
                 "raw": r.raw,
                 "effects_provided": r.effects_provided,
                 "expected_verdict": r.expected_verdict,
-                "conformance": repetition.conformance,
+                "conformance": r.conformance,
             }
             for r in unit.repetitions
         ],
@@ -1326,8 +1298,10 @@ def _artifact_hashes(prereg_sha256: str) -> dict[str, str | None]:
 
 def _expected_outcomes_sha256() -> str:
     payload = json.dumps(
-        [{"scenario_id": s, "approach": a, "expected_verdict": v}
-         for (s, a), v in sorted(EXPECTED_OUTCOMES.items())],
+        [
+            {"scenario_id": s, "approach": a, "expected_verdict": v}
+            for (s, a), v in sorted(EXPECTED_OUTCOMES.items())
+        ],
         sort_keys=True,
         separators=(",", ":"),
     )
@@ -1372,7 +1346,7 @@ def _write_results(
                     "error_message": repetition.error_message,
                     "reason": repetition.reason,
                     "diagnostics": repetition.diagnostics,
-                "conformance": repetition.conformance,
+                    "conformance": repetition.conformance,
                     "raw": repetition.raw,
                     "state_assertions": list(repetition.state_assertions),
                     "intermediate_observations": list(
@@ -1404,9 +1378,7 @@ def _write_results(
     invalid_units = sum(1 for u in unit_rows if u["unit_status"] != "ok")
     conform = sum(1 for u in unit_rows if u["conformance"] == "conform")
     mismatch = sum(1 for u in unit_rows if u["conformance"] == "mismatch")
-    not_assessable = sum(
-        1 for u in unit_rows if u["conformance"] == "not_assessable"
-    )
+    not_assessable = sum(1 for u in unit_rows if u["conformance"] == "not_assessable")
     summary = {
         "schema_version": SCHEMA_VERSION,
         "arm": "both" if len(arms) > 1 else arms[0],
@@ -1534,11 +1506,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             )
         scenarios = SCENARIOS
         _validate_scenarios(scenarios)
-        arms = (
-            ["algorithmic", "practical"]
-            if args.arm == "both"
-            else [args.arm]
-        )
+        arms = ["algorithmic", "practical"] if args.arm == "both" else [args.arm]
         units: list[UnitResult] = []
         for arm in arms:
             units.extend(_run_arm(scenarios, arm))
@@ -1549,10 +1517,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             prereg_sha256=prereg_sha256,
         )
         counts = manifest["counts"]
-        if (
-            counts["error_repetitions"]
-            or counts["invalid_units"]
-        ):
+        if counts["error_repetitions"] or counts["invalid_units"]:
             print(
                 "Study completed with errors/invalid units; see manifest.json "
                 "and raw/results.jsonl. Failed observations were recorded, "

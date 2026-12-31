@@ -51,8 +51,7 @@ def _validate_json_scalar(value: Any, path: str) -> None:
 def _validate_calls(calls: Any, name: str) -> None:
     if not isinstance(calls, (list, tuple)):
         raise TypeError(
-            f"{name} must be a list/tuple of Call objects, "
-            f"got {type(calls).__name__}"
+            f"{name} must be a list/tuple of Call objects, got {type(calls).__name__}"
         )
     for index, call in enumerate(calls):
         if not isinstance(call, Call):
@@ -68,9 +67,7 @@ def _validate_calls(calls: Any, name: str) -> None:
             )
         for key, value in call.args.items():
             if not isinstance(key, str):
-                raise TypeError(
-                    f"{name}[{index}].args has a non-string key: {key!r}"
-                )
+                raise TypeError(f"{name}[{index}].args has a non-string key: {key!r}")
             _validate_json_scalar(value, f"{name}[{index}].args[{key!r}]")
 
 
@@ -94,9 +91,7 @@ def test_exact_preregistered_parameters_are_used() -> None:
     from unittest import mock
 
     stub = ApproachResult(Verdict.PASS, "stub")
-    with mock.patch.object(
-        _oracle, "decide_output_only", return_value=stub
-    ) as fake:
+    with mock.patch.object(_oracle, "decide_output_only", return_value=stub) as fake:
         result = decide_naive_output_only([_call("a")], [_call("a")])
 
     assert result is stub

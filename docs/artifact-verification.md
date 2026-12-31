@@ -139,11 +139,11 @@ run_regression_case(
     import_root=IMPORT_ROOT,
     entrypoint=ENTRYPOINT,
     mode=MODE,
-    artifact_specs=ARTIFACT_SPECS,          # list of dicts or ArtifactSpec
-    expected_artifacts=EXPECTED_ARTIFACTS,   # trusted fixture, not from trace
-    artifact_workspace=ARTIFACT_WORKSPACE,   # constrain paths (None = cwd)
-    materialized=MATERIALIZED,              # explicit; never inferred from mode
-    clean_workspace=CLEAN_WORKSPACE,         # remove stale artifacts first
+    artifact_specs=ARTIFACT_SPECS,  # list of dicts or ArtifactSpec
+    expected_artifacts=EXPECTED_ARTIFACTS,  # trusted fixture, not from trace
+    artifact_workspace=ARTIFACT_WORKSPACE,  # constrain paths (None = cwd)
+    materialized=MATERIALIZED,  # explicit; never inferred from mode
+    clean_workspace=CLEAN_WORKSPACE,  # remove stale artifacts first
 )
 ```
 

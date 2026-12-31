@@ -11,6 +11,7 @@ import os
 import pprint
 import re
 from pathlib import Path
+from typing import Any
 
 from stepfork.assertions import validate_trajectory_expectation
 from stepfork.trace import JsonValue
@@ -95,7 +96,7 @@ def generate_pytest_source(
     live_llms: set[str] | frozenset[str] | None = None,
     allow_live_tools: set[str] | frozenset[str] | None = None,
     import_root: Path | None = None,
-    artifact_specs: list[dict] | None = None,
+    artifact_specs: list[dict[str, Any]] | None = None,
     expected_artifacts: dict[str, object] | None = None,
     artifact_workspace: Path | None = None,
     materialized: bool | None = None,
@@ -118,7 +119,7 @@ def generate_pytest_source(
     root = (import_root if import_root is not None else Path.cwd()).resolve()
 
     # Normalize artifact specs to plain dicts so the template embeds only literals.
-    normalized_artifact_specs: list[dict] | None = None
+    normalized_artifact_specs: list[dict[str, Any]] | None = None
     if artifact_specs is not None:
         normalized_artifact_specs = []
         for spec in artifact_specs:
@@ -168,7 +169,9 @@ def generate_pytest_source(
             sort_dicts=True,
         ),
         expected_artifacts_literal=pprint.pformat(
-            redact_json(expected_artifacts).value if expected_artifacts is not None else None,
+            redact_json(expected_artifacts).value
+            if expected_artifacts is not None
+            else None,
             width=88,
             sort_dicts=True,
         ),
@@ -196,7 +199,7 @@ def export_pytest_test(
     allow_live_tools: set[str] | frozenset[str] | None = None,
     import_root: Path | None = None,
     overwrite: bool = False,
-    artifact_specs: list[dict] | None = None,
+    artifact_specs: list[dict[str, Any]] | None = None,
     expected_artifacts: dict[str, object] | None = None,
     artifact_workspace: Path | None = None,
     materialized: bool | None = None,

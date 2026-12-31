@@ -101,7 +101,8 @@ def read_exported_test(path: Path) -> ExportedTest:
     artifact_workspace_node = assigned.get("ARTIFACT_WORKSPACE")
     artifact_workspace = (
         _evaluate_path(artifact_workspace_node, path)
-        if artifact_workspace_node is not None and not (
+        if artifact_workspace_node is not None
+        and not (
             isinstance(artifact_workspace_node, ast.Constant)
             and artifact_workspace_node.value is None
         )
@@ -110,7 +111,7 @@ def read_exported_test(path: Path) -> ExportedTest:
     materialized = _literal(assigned, "MATERIALIZED", path, default=None)
     if materialized is not None and not isinstance(materialized, bool):
         raise ExportedTestError(
-            f"{path}: MATERIALIZED is {materialized!r}; the export writes a bool or None"
+            f"{path}: MATERIALIZED is {materialized!r}; export writes bool/None"
         )
     clean_workspace = _literal(assigned, "CLEAN_WORKSPACE", path, default=False)
     if not isinstance(clean_workspace, bool):
