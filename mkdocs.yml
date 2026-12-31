@@ -33,7 +33,6 @@ nav:
       - Minimize: minimize.md
       - Fork: fork.md
       - RAG evidence: rag.md
-      - RAG replay gap analysis: rag-replay-reproducibility-gap-analysis.md
       - Trace format: trace-format.md
       - CLI reference: cli.md
       - Deterministic evaluation: evaluation.md
