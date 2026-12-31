@@ -161,6 +161,7 @@ extend-exclude = [
     "examples/customer_support_refund/benchmark/artifacts",
     "examples/customer_support_refund/benchmark/evidence",
     "examples/customer_support_refund/benchmark/generated_tests",
+    "examples/anki_artifact_verification",
     "research/milestone2/results",
     # Reproducibility artifacts and a generated confirmatory audit contain
     # intentionally fixed long source literals; keep their bytes untouched.

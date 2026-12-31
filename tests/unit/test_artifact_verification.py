@@ -16,7 +16,12 @@ from pathlib import Path
 
 import pytest
 
-sys.path.insert(0, "/tmp/kilo/anki_poc")
+sys.path.insert(
+    0,
+    str(
+        Path(__file__).resolve().parents[2] / "examples" / "anki_artifact_verification"
+    ),
+)
 
 from anki_io import build_apkg
 
@@ -408,7 +413,14 @@ def test_run_regression_case_artifact_missing_raises():
 
     with tf.TemporaryDirectory() as td:
         ws = Path(td)
-        sys.path.insert(0, "/tmp/kilo/anki_poc")
+        sys.path.insert(
+            0,
+            str(
+                Path(__file__).resolve().parents[2]
+                / "examples"
+                / "anki_artifact_verification"
+            ),
+        )
         import export_tool
 
         export_tool.WRITE_REAL = True
@@ -447,7 +459,14 @@ def test_run_regression_case_artifact_missing_raises():
 
 
 def _make_trace(tmp, write_real, output_path):
-    sys.path.insert(0, "/tmp/kilo/anki_poc")
+    sys.path.insert(
+        0,
+        str(
+            Path(__file__).resolve().parents[2]
+            / "examples"
+            / "anki_artifact_verification"
+        ),
+    )
     import export_tool
 
     export_tool.WRITE_REAL = (
@@ -465,7 +484,14 @@ def _make_trace(tmp, write_real, output_path):
 def _generate_and_run(
     tmp, trace, artifact_specs, expected_artifacts, materialized, clean_workspace=False
 ):
-    sys.path.insert(0, "/tmp/kilo/anki_poc")
+    sys.path.insert(
+        0,
+        str(
+            Path(__file__).resolve().parents[2]
+            / "examples"
+            / "anki_artifact_verification"
+        ),
+    )
     from stepfork.export.generator import export_pytest_test
 
     test_path = tmp / "test_exported.py"
