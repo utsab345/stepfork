@@ -10,6 +10,7 @@ from __future__ import annotations
 import asyncio
 import inspect
 from pathlib import Path
+from typing import TYPE_CHECKING, Any
 
 from stepfork.assertions import assert_trajectory
 from stepfork.diff.compare import first_difference
@@ -31,13 +32,14 @@ from stepfork.trace import (
 
 # Verification is imported lazily inside run_regression_case to avoid a circular
 # import (stepfork.evaluation -> stepfork.export.runtime -> stepfork.verification).
+if TYPE_CHECKING:
+    from stepfork.verification import ArtifactSpec
 
 PREVIEW_LIMIT = 300
 
 
 def run_regression_case(
     *,
-
     trace_path: Path,
     import_root: Path | None,
     entrypoint: str,
@@ -47,7 +49,10 @@ def run_regression_case(
     mode: str = "frozen",
     live_llms: set[str] | frozenset[str] | None = None,
     allow_live_tools: set[str] | frozenset[str] | None = None,
-    artifact_specs: tuple[ArtifactSpec, ...] | list[ArtifactSpec] | list[dict] | None = None,
+    artifact_specs: tuple[ArtifactSpec, ...]
+    | list[ArtifactSpec]
+    | list[dict[str, Any]]
+    | None = None,
     expected_artifacts: dict[str, object] | None = None,
     artifact_workspace: str | Path | None = None,
     materialized: bool | None = None,
@@ -115,11 +120,15 @@ def run_regression_case(
     if artifact_specs is not None:
         from stepfork.verification import (
             ArtifactSpec as _ArtifactSpec,
+        )
+        from stepfork.verification import (
             ExecutionContext as _ExecutionContext,
+        )
+        from stepfork.verification import (
             verify_artifacts as _verify_artifacts,
         )
 
-        def _normalize(item):
+        def _normalize(item: object) -> _ArtifactSpec:
             if isinstance(item, _ArtifactSpec):
                 return item
             if isinstance(item, dict):
@@ -147,12 +156,16 @@ def run_regression_case(
         )
         if report.overall == "FAILED":
             detail = "; ".join(
-                f"{r.name}: {r.detail}" for r in report.artifacts if r.verdict == "FAILED"
+                f"{r.name}: {r.detail}"
+                for r in report.artifacts
+                if r.verdict == "FAILED"
             )
             raise AssertionError(f"stepfork: artifact verification failed: {detail}")
         if report.overall == "ERROR":
             detail = "; ".join(
-                f"{r.name}: {r.detail}" for r in report.artifacts if r.verdict == "ERROR"
+                f"{r.name}: {r.detail}"
+                for r in report.artifacts
+                if r.verdict == "ERROR"
             )
             raise AssertionError(f"stepfork: artifact verification error: {detail}")
         if report.overall == "NOT_EVALUATED":
@@ -160,13 +173,15 @@ def run_regression_case(
             # replay-only). Treat as inconclusive -> fail the test rather than
             # silently passing. Optional-only NOT_EVALUATED does not fail.
             required_not_evaluated = [
-                r.name for r in report.artifacts
+                r.name
+                for r in report.artifacts
                 if r.verdict == "NOT_EVALUATED"
                 and any(s.name == r.name and s.required for s in normalized_specs)
             ]
             if required_not_evaluated:
                 detail = "; ".join(
-                    f"{r.name}: {r.detail}" for r in report.artifacts
+                    f"{r.name}: {r.detail}"
+                    for r in report.artifacts
                     if r.verdict == "NOT_EVALUATED"
                 )
                 raise AssertionError(

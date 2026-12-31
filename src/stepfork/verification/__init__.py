@@ -12,8 +12,8 @@ from stepfork.verification.artifact import (
     ArtifactResult,
     ArtifactSpec,
     ExecutionContext,
-    VerificationReport,
     Verdict,
+    VerificationReport,
     verify_artifacts,
 )
 
@@ -26,8 +26,8 @@ __all__ = [
     "ArtifactResult",
     "ArtifactSpec",
     "ExecutionContext",
-    "VerificationReport",
     "Verdict",
+    "VerificationReport",
     "make_artifact_check",
     "verify_artifacts",
 ]

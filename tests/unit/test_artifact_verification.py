@@ -1,3 +1,4 @@
+# mypy: ignore-errors
 """Tests for independent post-execution artifact verification.
 
 Covers the seven POC cases plus stale/pre-existing artifacts, path traversal,
@@ -7,23 +8,23 @@ independent of any trace.
 
 from __future__ import annotations
 
+import os
+import subprocess
 import sys
 import tempfile
-import zipfile
 from pathlib import Path
 
 import pytest
 
 sys.path.insert(0, "/tmp/kilo/anki_poc")
 
+from anki_io import build_apkg
+
 from stepfork.verification import (
     ArtifactSpec,
     ExecutionContext,
-    VerificationReport,
     verify_artifacts,
 )
-
-from anki_io import build_apkg
 
 EXPECTED_PAIRS = [
     ("What color is the synthetic moon?", "Violet."),
@@ -31,7 +32,9 @@ EXPECTED_PAIRS = [
 ]
 
 
-def _spec(ws: Path, name: str = "deck", rel: str = "deck.apkg") -> tuple[ArtifactSpec, ...]:
+def _spec(
+    ws: Path, name: str = "deck", rel: str = "deck.apkg"
+) -> tuple[ArtifactSpec, ...]:
     return (ArtifactSpec(name=name, path=rel, kind="apkg", required=True),)
 
 
@@ -117,22 +120,34 @@ def test_duplicate_card_note_relationship_fails():
         from stepfork.verification import ArtifactComparator, ArtifactResult
 
         def rel_check(spec, path, expected):
-            import sqlite3, zipfile
-            from pathlib import Path as P
+            import sqlite3
+            import zipfile
+
             with zipfile.ZipFile(path) as zf:
                 blob = zf.read("collection.anki2")
             con = sqlite3.connect(":memory:")
             con.executescript(blob.decode("utf-8"))
-            counts = [r[1] for r in con.execute(
-                "SELECT notes.id, COUNT(cards.id) FROM notes LEFT JOIN cards "
-                "ON cards.nid = notes.id GROUP BY notes.id ORDER BY notes.id"
-            ).fetchall()]
+            counts = [
+                r[1]
+                for r in con.execute(
+                    "SELECT notes.id, COUNT(cards.id) FROM notes LEFT JOIN cards "
+                    "ON cards.nid = notes.id GROUP BY notes.id ORDER BY notes.id"
+                ).fetchall()
+            ]
             con.close()
             if counts != [1, 1]:
-                return ArtifactResult(name=spec.name, path=str(path), verdict="FAILED",
-                                     detail=f"cards_per_note={counts}")
-            return ArtifactResult(name=spec.name, path=str(path), verdict="PASSED",
-                                 detail="relationships ok")
+                return ArtifactResult(
+                    name=spec.name,
+                    path=str(path),
+                    verdict="FAILED",
+                    detail=f"cards_per_note={counts}",
+                )
+            return ArtifactResult(
+                name=spec.name,
+                path=str(path),
+                verdict="PASSED",
+                detail="relationships ok",
+            )
 
         comp = ArtifactComparator(fn=rel_check)
         report2 = verify_artifacts(
@@ -226,7 +241,11 @@ def test_path_traversal_rejected():
         ws = Path(td)
         with pytest.raises(ValueError, match="traverse"):
             verify_artifacts(
-                (ArtifactSpec(name="x", path="../../etc/passwd", kind="apkg", required=True),),
+                (
+                    ArtifactSpec(
+                        name="x", path="../../etc/passwd", kind="apkg", required=True
+                    ),
+                ),
                 expected_by_name={"x": []},
                 context=_ctx(True),
                 workspace=ws,
@@ -238,7 +257,11 @@ def test_absolute_path_rejected():
         ws = Path(td)
         with pytest.raises(ValueError, match="relative"):
             verify_artifacts(
-                (ArtifactSpec(name="x", path="/etc/passwd", kind="apkg", required=True),),
+                (
+                    ArtifactSpec(
+                        name="x", path="/etc/passwd", kind="apkg", required=True
+                    ),
+                ),
                 expected_by_name={"x": []},
                 context=_ctx(True),
                 workspace=ws,
@@ -306,11 +329,22 @@ def test_parse_error_is_error_not_success():
 
 def test_not_evaluated_distinct_from_passed_in_evaluation_report():
     """NOT_EVALUATED is a distinct status, not counted as PASSED."""
-    from stepfork.evaluation.models import CheckResult, CheckStatus, EvaluationReport, ObservationSummary
+    from stepfork.evaluation.models import (
+        CheckResult,
+        CheckStatus,
+        EvaluationReport,
+        ObservationSummary,
+    )
 
     obs_summary = ObservationSummary(
-        run_id="r", agent_name="a", status=__import__("stepfork.trace.manifest", fromlist=["RunStatus"]).RunStatus.COMPLETED,
-        call_count=0, tool_call_count=0, llm_call_count=0,
+        run_id="r",
+        agent_name="a",
+        status=__import__(
+            "stepfork.trace.manifest", fromlist=["RunStatus"]
+        ).RunStatus.COMPLETED,
+        call_count=0,
+        tool_call_count=0,
+        llm_call_count=0,
     )
     report = EvaluationReport(
         name="x",
@@ -323,7 +357,12 @@ def test_not_evaluated_distinct_from_passed_in_evaluation_report():
         skipped_count=0,
         not_evaluated_count=1,
         checks=[
-            CheckResult(name="a", kind="artifact", status=CheckStatus.NOT_EVALUATED, message="ne"),
+            CheckResult(
+                name="a",
+                kind="artifact",
+                status=CheckStatus.NOT_EVALUATED,
+                message="ne",
+            ),
         ],
         observation=obs_summary,
     )
@@ -337,11 +376,9 @@ def test_not_evaluated_distinct_from_passed_in_evaluation_report():
 
 
 def test_make_artifact_check_bridge():
-    """make_artifact_check produces a CustomCheck that returns NOT_EVALUATED on replay."""
-    from stepfork.evaluation.checks import CustomCheck
+    """make_artifact_check returns NOT_EVALUATED on replay."""
     from stepfork.evaluation.models import CheckStatus
     from stepfork.verification import make_artifact_check
-    from stepfork.evaluation.observation import Observation
 
     # Build a minimal observation is not needed; the check ignores the observation.
     # We just verify it returns a CheckResult with NOT_EVALUATED for replay-only.
@@ -351,6 +388,7 @@ def test_make_artifact_check_bridge():
         context=_ctx(False, mode="replay"),
         workspace=None,
     )
+
     # call with a dummy observation-like object; the check doesn't use it
     class _Dummy:
         pass
@@ -365,18 +403,21 @@ def test_run_regression_case_artifact_missing_raises():
     """run_regression_case raises AssertionError when a required artifact is missing."""
     import tempfile as tf
     from pathlib import Path
+
     from stepfork.export.runtime import run_regression_case
 
     with tf.TemporaryDirectory() as td:
         ws = Path(td)
         sys.path.insert(0, "/tmp/kilo/anki_poc")
         import export_tool
+
         export_tool.WRITE_REAL = True
         export_tool.OUTPUT_PATH = str(ws / "deck.apkg")
 
         apkg = ws / "deck.apkg"
         trace = ws / "run.sftrace"
         from stepfork import record
+
         with record("a", output=trace):
             export_tool.run_agent()
 
@@ -391,33 +432,42 @@ def test_run_regression_case_artifact_missing_raises():
                 expectation=None,
                 has_expectation=False,
                 mode="frozen",
-                artifact_specs=[{"name": "deck", "path": "deck.apkg", "kind": "apkg", "required": True}],
+                artifact_specs=[
+                    {
+                        "name": "deck",
+                        "path": "deck.apkg",
+                        "kind": "apkg",
+                        "required": True,
+                    }
+                ],
                 expected_artifacts={"deck": EXPECTED_PAIRS},
                 artifact_workspace=ws,
                 materialized=True,
             )
 
 
-import os
-import subprocess
-
-
 def _make_trace(tmp, write_real, output_path):
     sys.path.insert(0, "/tmp/kilo/anki_poc")
     import export_tool
-    export_tool.WRITE_REAL = False  # recording never materializes; tests control artifacts
+
+    export_tool.WRITE_REAL = (
+        False  # recording never materializes; tests control artifacts
+    )
     export_tool.OUTPUT_PATH = str(output_path)
     trace = tmp / "run.sftrace"
     from stepfork import record
+
     with record("a", output=trace):
         export_tool.run_agent()
     return trace
 
 
-def _generate_and_run(tmp, trace, artifact_specs, expected_artifacts, materialized,
-                      clean_workspace=False):
+def _generate_and_run(
+    tmp, trace, artifact_specs, expected_artifacts, materialized, clean_workspace=False
+):
     sys.path.insert(0, "/tmp/kilo/anki_poc")
     from stepfork.export.generator import export_pytest_test
+
     test_path = tmp / "test_exported.py"
     export_pytest_test(
         trace_path=trace,
@@ -433,12 +483,27 @@ def _generate_and_run(tmp, trace, artifact_specs, expected_artifacts, materializ
         overwrite=True,
     )
     import shutil
+
     shutil.copy("/tmp/kilo/anki_poc/export_tool.py", tmp / "export_tool.py")
     result = subprocess.run(
-        [sys.executable, "-m", "pytest", str(test_path), "-q", "--no-header", "-p", "no:cacheprovider"],
-        capture_output=True, text=True, cwd=str(tmp),
-        env={**os.environ, "PYTHONPATH": "/tmp/kilo/anki_poc:" + str(tmp),
-             "ANKI_OUTPUT_PATH": str(tmp / "deck.apkg")},
+        [
+            sys.executable,
+            "-m",
+            "pytest",
+            str(test_path),
+            "-q",
+            "--no-header",
+            "-p",
+            "no:cacheprovider",
+        ],
+        capture_output=True,
+        text=True,
+        cwd=str(tmp),
+        env={
+            **os.environ,
+            "PYTHONPATH": "/tmp/kilo/anki_poc:" + str(tmp),
+            "ANKI_OUTPUT_PATH": str(tmp / "deck.apkg"),
+        },
     )
     return result.returncode, result.stdout + result.stderr
 
@@ -447,11 +512,15 @@ def test_exported_pytest_valid_artifact_passes():
     with tempfile.TemporaryDirectory() as td:
         tmp = Path(td)
         from anki_io import build_apkg
+
         trace = _make_trace(tmp, False, tmp / "deck.apkg")
         build_apkg(EXPECTED_PAIRS, tmp / "deck.apkg")
         code, out = _generate_and_run(
-            tmp, trace,
-            artifact_specs=[{"name": "deck", "path": "deck.apkg", "kind": "apkg", "required": True}],
+            tmp,
+            trace,
+            artifact_specs=[
+                {"name": "deck", "path": "deck.apkg", "kind": "apkg", "required": True}
+            ],
             expected_artifacts={"deck": EXPECTED_PAIRS},
             materialized=True,
             clean_workspace=False,
@@ -465,8 +534,11 @@ def test_exported_pytest_missing_artifact_fails():
         trace = _make_trace(tmp, False, tmp / "deck.apkg")
         (tmp / "deck.apkg").unlink(missing_ok=True)
         code, out = _generate_and_run(
-            tmp, trace,
-            artifact_specs=[{"name": "deck", "path": "deck.apkg", "kind": "apkg", "required": True}],
+            tmp,
+            trace,
+            artifact_specs=[
+                {"name": "deck", "path": "deck.apkg", "kind": "apkg", "required": True}
+            ],
             expected_artifacts={"deck": EXPECTED_PAIRS},
             materialized=True,
             clean_workspace=True,
@@ -478,11 +550,15 @@ def test_exported_pytest_incorrect_content_fails():
     with tempfile.TemporaryDirectory() as td:
         tmp = Path(td)
         from anki_io import build_apkg
+
         trace = _make_trace(tmp, False, tmp / "deck.apkg")
         build_apkg([("Wrong Q", "Wrong A")], tmp / "deck.apkg")
         code, out = _generate_and_run(
-            tmp, trace,
-            artifact_specs=[{"name": "deck", "path": "deck.apkg", "kind": "apkg", "required": True}],
+            tmp,
+            trace,
+            artifact_specs=[
+                {"name": "deck", "path": "deck.apkg", "kind": "apkg", "required": True}
+            ],
             expected_artifacts={"deck": EXPECTED_PAIRS},
             materialized=True,
             clean_workspace=False,
@@ -495,14 +571,21 @@ def test_exported_pytest_not_evaluated_inconclusive_fails():
         tmp = Path(td)
         trace = _make_trace(tmp, False, tmp / "deck.apkg")
         code, out = _generate_and_run(
-            tmp, trace,
-            artifact_specs=[{"name": "deck", "path": "deck.apkg", "kind": "apkg", "required": True}],
+            tmp,
+            trace,
+            artifact_specs=[
+                {"name": "deck", "path": "deck.apkg", "kind": "apkg", "required": True}
+            ],
             expected_artifacts={"deck": EXPECTED_PAIRS},
             materialized=False,
             clean_workspace=False,
         )
         assert code != 0, out
-        assert "inconclusive" in out.lower() or "not evaluated" in out.lower() or "not_evaluated" in out.lower()
+        assert (
+            "inconclusive" in out.lower()
+            or "not evaluated" in out.lower()
+            or "not_evaluated" in out.lower()
+        )
 
 
 def test_exported_pytest_not_configured_unchanged():
@@ -510,7 +593,8 @@ def test_exported_pytest_not_configured_unchanged():
         tmp = Path(td)
         trace = _make_trace(tmp, False, tmp / "deck.apkg")
         code, out = _generate_and_run(
-            tmp, trace,
+            tmp,
+            trace,
             artifact_specs=None,
             expected_artifacts=None,
             materialized=None,
@@ -525,8 +609,11 @@ def test_exported_pytest_optional_absent_not_evaluated():
         trace = _make_trace(tmp, False, tmp / "deck.apkg")
         (tmp / "deck.apkg").unlink(missing_ok=True)
         code, out = _generate_and_run(
-            tmp, trace,
-            artifact_specs=[{"name": "deck", "path": "deck.apkg", "kind": "apkg", "required": False}],
+            tmp,
+            trace,
+            artifact_specs=[
+                {"name": "deck", "path": "deck.apkg", "kind": "apkg", "required": False}
+            ],
             expected_artifacts={"deck": EXPECTED_PAIRS},
             materialized=True,
             clean_workspace=False,
@@ -540,8 +627,11 @@ def test_exported_pytest_parser_error_fails():
         trace = _make_trace(tmp, False, tmp / "deck.apkg")
         (tmp / "deck.apkg").write_bytes(b"not a zip")
         code, out = _generate_and_run(
-            tmp, trace,
-            artifact_specs=[{"name": "deck", "path": "deck.apkg", "kind": "apkg", "required": True}],
+            tmp,
+            trace,
+            artifact_specs=[
+                {"name": "deck", "path": "deck.apkg", "kind": "apkg", "required": True}
+            ],
             expected_artifacts={"deck": EXPECTED_PAIRS},
             materialized=True,
             clean_workspace=False,
@@ -553,14 +643,18 @@ def test_exported_pytest_stale_artifact_clean_workspace():
     with tempfile.TemporaryDirectory() as td:
         tmp = Path(td)
         from anki_io import build_apkg
+
         trace = _make_trace(tmp, False, tmp / "deck.apkg")
         build_apkg([("Stale", "Stale")], tmp / "deck.apkg")
         code, out = _generate_and_run(
-            tmp, trace,
-            artifact_specs=[{"name": "deck", "path": "deck.apkg", "kind": "apkg", "required": True}],
+            tmp,
+            trace,
+            artifact_specs=[
+                {"name": "deck", "path": "deck.apkg", "kind": "apkg", "required": True}
+            ],
             expected_artifacts={"deck": EXPECTED_PAIRS},
             materialized=True,
             clean_workspace=True,
         )
-        # clean_workspace removes stale artifact; frozen replay doesn't materialize -> inconclusive -> fail
+        # clean_workspace removes stale artifact
         assert code != 0, out

@@ -34,21 +34,24 @@ import argparse
 import hashlib
 import json
 import platform
-import re
 import subprocess
 import sys
 from collections import Counter
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from importlib import metadata
 from pathlib import Path
-from typing import Any, Mapping, Sequence
+from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO_ROOT / "src"))
 sys.path.insert(0, str(REPO_ROOT))
 
-from research.benchmark.v2.models import Call, Verdict  # noqa: E402
+from research.benchmark.v2.models import Call  # noqa: E402
+from research.experiments.test_naive_comparator import (  # noqa: E402
+    decide_naive_output_only,
+)
 from stepfork.dependency import (  # noqa: E402
     ToolEffect,
     TraceDependencyMetadata,
@@ -63,10 +66,6 @@ from stepfork.trace import (  # noqa: E402
     ToolCall,
     ToolResult,
     Trace,
-)
-
-from research.experiments.test_naive_comparator import (  # noqa: E402
-    decide_naive_output_only,
 )
 
 SCHEMA_VERSION = "1.0"
@@ -1266,7 +1265,7 @@ def _unit_public_dict(unit: UnitResult) -> dict[str, Any]:
                 "raw": r.raw,
                 "effects_provided": r.effects_provided,
                 "expected_verdict": r.expected_verdict,
-                "conformance": r.conformance,
+                "conformance": repetition.conformance,
             }
             for r in unit.repetitions
         ],
@@ -1373,7 +1372,7 @@ def _write_results(
                     "error_message": repetition.error_message,
                     "reason": repetition.reason,
                     "diagnostics": repetition.diagnostics,
-                "conformance": r.conformance,
+                "conformance": repetition.conformance,
                     "raw": repetition.raw,
                     "state_assertions": list(repetition.state_assertions),
                     "intermediate_observations": list(

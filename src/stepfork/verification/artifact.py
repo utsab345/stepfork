@@ -11,16 +11,14 @@ The module is dependency-light: only the standard library plus
 
 from __future__ import annotations
 
-import io
 import os
 import sqlite3
 import zipfile
 from collections import Counter
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable, Literal
-
-from stepfork.trace.models import JsonValue
+from typing import Any, Literal, cast
 
 Verdict = Literal["PASSED", "FAILED", "NOT_EVALUATED", "ERROR"]
 ArtifactCompareFn = Callable[["ArtifactSpec", str | Path, object], "ArtifactResult"]
@@ -99,7 +97,9 @@ class ArtifactComparator:
     ) -> ArtifactResult:
         fn = self._fn or _COMPARATORS.get(spec.kind)
         if fn is None:
-            raise NotImplementedError(f"no comparator registered for kind={spec.kind!r}")
+            raise NotImplementedError(
+                f"no comparator registered for kind={spec.kind!r}"
+            )
         return fn(spec, path, expected)
 
 
@@ -107,9 +107,10 @@ class ArtifactComparator:
 # Comparators
 # ---------------------------------------------------------------------------
 
+
 def _counter_compare(
     actual: list[tuple[str, str]], expected: list[tuple[str, str]]
-) -> tuple[bool, dict]:
+) -> tuple[bool, dict[str, Any]]:
     actual_counter = Counter(actual)
     expected_counter = Counter(expected)
     passed = actual_counter == expected_counter
@@ -146,7 +147,9 @@ def _parse_apkg_pairs(path: Path) -> list[tuple[str, str]]:
     return pairs
 
 
-def _apkg_compare(spec: ArtifactSpec, path: str | Path, expected: object) -> ArtifactResult:
+def _apkg_compare(
+    spec: ArtifactSpec, path: str | Path, expected: object
+) -> ArtifactResult:
     path = Path(path)
     if not path.exists():
         return ArtifactResult(
@@ -159,7 +162,7 @@ def _apkg_compare(spec: ArtifactSpec, path: str | Path, expected: object) -> Art
         )
     try:
         actual_pairs = _parse_apkg_pairs(path)
-    except Exception as exc:  # noqa: BLE001 - surface parse errors as ERROR
+    except Exception as exc:
         return ArtifactResult(
             name=spec.name,
             path=str(path),
@@ -168,7 +171,9 @@ def _apkg_compare(spec: ArtifactSpec, path: str | Path, expected: object) -> Art
             expected=expected,
             actual=None,
         )
-    passed, detail = _counter_compare(actual_pairs, expected or [])
+    passed, detail = _counter_compare(
+        actual_pairs, cast(list[tuple[str, str]], expected or [])
+    )
     return ArtifactResult(
         name=spec.name,
         path=str(path),
@@ -188,9 +193,8 @@ _COMPARATORS: dict[str, ArtifactCompareFn] = {
 # Workspace / path security
 # ---------------------------------------------------------------------------
 
-def _resolve_within_workspace(
-    workspace: Path | None, rel_path: str
-) -> Path:
+
+def _resolve_within_workspace(workspace: Path | None, rel_path: str) -> Path:
     """Resolve ``rel_path`` within ``workspace`` and reject escapes.
 
     Rejects absolute paths, ``..`` traversal, and symlinks that resolve outside
@@ -210,12 +214,13 @@ def _resolve_within_workspace(
             raise ValueError(f"artifact path escapes workspace: {rel_path!r}")
     else:  # pragma: no cover - Python < 3.9 fallback
         if not (
-            str(resolved) == str(base)
-            or str(resolved).startswith(str(base) + os.sep)
+            str(resolved) == str(base) or str(resolved).startswith(str(base) + os.sep)
         ):
             raise ValueError(f"artifact path escapes workspace: {rel_path!r}")
 
     return resolved
+
+
 def _overall(results: tuple[ArtifactResult, ...]) -> Verdict:
     if any(r.verdict == "ERROR" for r in results):
         return "ERROR"
@@ -308,7 +313,7 @@ def verify_artifacts(
                     name=s.name,
                     path=str(s.path),
                     verdict="NOT_EVALUATED",
-                    detail="replay-only: artifact not materialized by instrumented tool",
+                    detail="replay-only: artifact not materialized",
                     expected=expected_by_name.get(s.name),
                 )
                 for s in specs

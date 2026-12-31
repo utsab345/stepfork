@@ -14,11 +14,10 @@ from unittest import mock
 import pytest
 
 from research.experiments.run_variant_study import (
-    ApproachOutcome,
     EXPECTED_OUTCOMES,
-    InfrastructureError,
-    RETRIES,
     SCENARIO_IDS,
+    ApproachOutcome,
+    InfrastructureError,
     Scenario,
     _aggregate_unit,
     _run_repetition,

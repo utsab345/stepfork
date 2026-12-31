@@ -10,6 +10,7 @@ Run:
 
 from __future__ import annotations
 
+import io
 import sqlite3
 import sys
 import tempfile
@@ -37,20 +38,14 @@ def build_apkg(pairs, output_path):
     """Write a minimal .apkg (ZIP + collection.anki2 SQLite)."""
     con = sqlite3.connect(":memory:")
     cur = con.cursor()
-    cur.execute(
-        "CREATE TABLE notes (id INTEGER PRIMARY KEY, flds TEXT)"
-    )
-    cur.execute(
-        "CREATE TABLE cards (id INTEGER PRIMARY KEY, nid INTEGER)"
-    )
+    cur.execute("CREATE TABLE notes (id INTEGER PRIMARY KEY, flds TEXT)")
+    cur.execute("CREATE TABLE cards (id INTEGER PRIMARY KEY, nid INTEGER)")
     for q, a in pairs:
         cur.execute("INSERT INTO notes (flds) VALUES (?)", (f"{q}\x1f{a}",))
         nid = cur.lastrowid
         cur.execute("INSERT INTO cards (nid) VALUES (?)", (nid,))
     con.commit()
 
-    buf = io.BytesIO() if False else None
-    import io
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w") as zf:
         # serialize via SQL dump
@@ -96,8 +91,10 @@ def main():
         print("Missing archive:", report.overall, report.artifacts[0].detail)
 
         # 3. Swapped answers
-        swapped = [(EXPECTED_PAIRS[0][0], EXPECTED_PAIRS[1][1]),
-                   (EXPECTED_PAIRS[1][0], EXPECTED_PAIRS[0][1])]
+        swapped = [
+            (EXPECTED_PAIRS[0][0], EXPECTED_PAIRS[1][1]),
+            (EXPECTED_PAIRS[1][0], EXPECTED_PAIRS[0][1]),
+        ]
         build_apkg(swapped, archive)
         report = verify_artifacts(
             (ArtifactSpec(name="deck", path="deck.apkg", kind="apkg", required=True),),

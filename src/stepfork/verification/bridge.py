@@ -8,9 +8,8 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
-from stepfork.evaluation.checks import CustomCheck
 from stepfork.evaluation.models import CheckResult, CheckStatus
 from stepfork.verification.artifact import (
     ArtifactComparator,
@@ -51,7 +50,7 @@ def make_artifact_check(
                 workspace=workspace,
                 clean_workspace=clean_workspace,
             )
-        except Exception as exc:  # noqa: BLE001 - surface as ERROR, never success
+        except Exception as exc:
             return CheckResult(
                 name="artifact.verification",
                 kind="artifact",
@@ -95,7 +94,7 @@ def make_artifact_check(
             kind="artifact",
             status=status,
             message=message,
-            details=details,
+            details=cast(dict[str, Any], details),
         )
 
     return _check

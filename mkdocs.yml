@@ -55,10 +55,12 @@ nav:
       - Security: security.md
       - Architecture: architecture.md
       - Development: development.md
+      - Artifact verification: artifact-verification.md
       - Release checklist: release-checklist.md
       - PyPI publishing: pypi-publishing.md
   - Releases:
       - v0.3.0: releases/v0.3.0.md
+      - v0.3.0 artifact verification: releases/v0.3.0-artifact-verification.md
       - v0.2.1: releases/v0.2.1.md
       - v0.2.0: releases/v0.2.0.md
       - v0.1.0a6: releases/v0.1.0a6.md
