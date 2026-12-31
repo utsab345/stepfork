@@ -24,6 +24,7 @@ class CheckStatus(StrEnum):
     FAILED = "failed"
     ERROR = "error"
     SKIPPED = "skipped"
+    NOT_EVALUATED = "not_evaluated"
 
 
 class OutputExpectation(BaseModel):
@@ -258,8 +259,25 @@ class EvaluationReport(BaseModel):
     failed_count: int = Field(ge=0)
     error_count: int = Field(ge=0)
     skipped_count: int = Field(ge=0)
+    not_evaluated_count: int = Field(ge=0)
     checks: list[CheckResult] = Field(default_factory=list)
     observation: ObservationSummary
+
+    @property
+    def aggregate_status(self) -> str:
+        """Explicit aggregate status derived from counts.
+
+        INCONCLUSIVE takes precedence over PASSED when any required check
+        returned NOT_EVALUATED. FAILED and ERROR take precedence over
+        INCONCLUSIVE.
+        """
+        if self.error_count > 0:
+            return "error"
+        if self.failed_count > 0:
+            return "failed"
+        if self.not_evaluated_count > 0:
+            return "inconclusive"
+        return "passed"
 
 
 _spec_adapter: TypeAdapter[EvaluationSpec] = TypeAdapter(EvaluationSpec)

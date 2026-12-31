@@ -29,11 +29,15 @@ from stepfork.trace import (
     to_json_value,
 )
 
+# Verification is imported lazily inside run_regression_case to avoid a circular
+# import (stepfork.evaluation -> stepfork.export.runtime -> stepfork.verification).
+
 PREVIEW_LIMIT = 300
 
 
 def run_regression_case(
     *,
+
     trace_path: Path,
     import_root: Path | None,
     entrypoint: str,
@@ -43,12 +47,25 @@ def run_regression_case(
     mode: str = "frozen",
     live_llms: set[str] | frozenset[str] | None = None,
     allow_live_tools: set[str] | frozenset[str] | None = None,
+    artifact_specs: tuple[ArtifactSpec, ...] | list[ArtifactSpec] | list[dict] | None = None,
+    expected_artifacts: dict[str, object] | None = None,
+    artifact_workspace: str | Path | None = None,
+    materialized: bool | None = None,
+    clean_workspace: bool = False,
 ) -> JsonValue:
     """Replay a trusted entrypoint and assert the expected behavior.
 
     Fails with an actionable ``AssertionError`` when the trace is missing, the
     entrypoint cannot load, replay diverges from the recorded dependency
     sequence, or the returned value differs from ``expectation``.
+
+    When ``artifact_specs`` is provided, the declared artifacts are verified
+    independently after replay by inspecting the filesystem. Materialization is
+    never inferred from replay mode or from a substituted tool call: the caller
+    supplies it explicitly through ``materialized`` (defaults to ``True`` for a
+    materializing/live execution, ``False`` for replay-only). A missing required
+    artifact in a materializing execution raises ``AssertionError``; a
+    replay-only run reports the artifact as not evaluated rather than failing.
     """
     bundle = Path(trace_path)
     if not bundle.exists():
@@ -91,6 +108,70 @@ def run_regression_case(
             raise AssertionError(f"stepfork replay divergence: {replay.divergence}")
         if trajectory_expectation is not None:
             assert_trajectory(replay, trajectory_expectation)
+
+    # Independent artifact verification: inspect actual files on disk. Never
+    # inferred from replay mode or from ExecutedCall.action.
+    normalized_specs = None
+    if artifact_specs is not None:
+        from stepfork.verification import (
+            ArtifactSpec as _ArtifactSpec,
+            ExecutionContext as _ExecutionContext,
+            verify_artifacts as _verify_artifacts,
+        )
+
+        def _normalize(item):
+            if isinstance(item, _ArtifactSpec):
+                return item
+            if isinstance(item, dict):
+                return _ArtifactSpec(
+                    name=item.get("name", ""),
+                    path=item.get("path", ""),
+                    kind=item.get("kind", "apkg"),
+                    required=bool(item.get("required", True)),
+                )
+            raise TypeError(
+                f"artifact spec must be ArtifactSpec or dict, got {type(item)}"
+            )
+
+        normalized_specs = tuple(_normalize(s) for s in artifact_specs)
+
+    if normalized_specs is not None:
+        if materialized is None:
+            materialized = mode != "frozen"
+        report = _verify_artifacts(
+            normalized_specs,
+            expected_by_name=expected_artifacts or {},
+            context=_ExecutionContext(mode=mode, materialized=bool(materialized)),
+            workspace=artifact_workspace,
+            clean_workspace=clean_workspace,
+        )
+        if report.overall == "FAILED":
+            detail = "; ".join(
+                f"{r.name}: {r.detail}" for r in report.artifacts if r.verdict == "FAILED"
+            )
+            raise AssertionError(f"stepfork: artifact verification failed: {detail}")
+        if report.overall == "ERROR":
+            detail = "; ".join(
+                f"{r.name}: {r.detail}" for r in report.artifacts if r.verdict == "ERROR"
+            )
+            raise AssertionError(f"stepfork: artifact verification error: {detail}")
+        if report.overall == "NOT_EVALUATED":
+            # Required artifact verification could not be performed (e.g.
+            # replay-only). Treat as inconclusive -> fail the test rather than
+            # silently passing. Optional-only NOT_EVALUATED does not fail.
+            required_not_evaluated = [
+                r.name for r in report.artifacts
+                if r.verdict == "NOT_EVALUATED"
+                and any(s.name == r.name and s.required for s in normalized_specs)
+            ]
+            if required_not_evaluated:
+                detail = "; ".join(
+                    f"{r.name}: {r.detail}" for r in report.artifacts
+                    if r.verdict == "NOT_EVALUATED"
+                )
+                raise AssertionError(
+                    f"stepfork: artifact verification inconclusive: {detail}"
+                )
 
     try:
         actual_json = to_json_value(actual)

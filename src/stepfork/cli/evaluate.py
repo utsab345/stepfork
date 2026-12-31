@@ -30,6 +30,7 @@ STATUS_STYLE = {
     CheckStatus.FAILED: "red",
     CheckStatus.ERROR: "yellow",
     CheckStatus.SKIPPED: "dim",
+    CheckStatus.NOT_EVALUATED: "blue",
 }
 
 
@@ -215,10 +216,13 @@ def print_report(
     console.print(
         f"Checks: {report.total} total "
         f"({report.passed_count} passed, {report.failed_count} failed, "
-        f"{report.error_count} error, {report.skipped_count} skipped)"
+        f"{report.error_count} error, {report.skipped_count} skipped, "
+        f"{report.not_evaluated_count} not evaluated)"
     )
     console.print(f"Score: {report.score:.3f}")
-    if report.passed:
+    if report.aggregate_status == "inconclusive":
+        console.print("[yellow]Result: INCONCLUSIVE[/yellow]")
+    elif report.passed:
         console.print("[green]Result: PASSED[/green]")
     else:
         console.print("[red]Result: FAILED[/red]")

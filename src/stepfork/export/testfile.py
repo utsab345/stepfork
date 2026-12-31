@@ -31,6 +31,11 @@ READ_NAMES = (
     "EXPECTATION",
     "HAS_EXPECTATION",
     "TRAJECTORY_EXPECTATION",
+    "ARTIFACT_SPECS",
+    "EXPECTED_ARTIFACTS",
+    "ARTIFACT_WORKSPACE",
+    "MATERIALIZED",
+    "CLEAN_WORKSPACE",
 )
 
 
@@ -40,7 +45,7 @@ class ExportedTestError(ValueError):
 
 @dataclass(frozen=True)
 class ExportedTest:
-    """The literals an exported test carries.
+    """The literals an exported regression test carries.
 
     ``trace_path`` is None when the file assigns no ``TRACE_PATH``; the caller
     may still name a bundle itself, so the absence is reported rather than
@@ -52,6 +57,11 @@ class ExportedTest:
     expectation: JsonValue
     has_expectation: bool
     trajectory_expectation: JsonValue | None
+    artifact_specs: JsonValue | None = None
+    expected_artifacts: JsonValue | None = None
+    artifact_workspace: Path | None = None
+    materialized: bool | None = None
+    clean_workspace: bool = False
 
 
 def read_exported_test(path: Path) -> ExportedTest:
@@ -86,6 +96,27 @@ def read_exported_test(path: Path) -> ExportedTest:
             f"{path}: HAS_EXPECTATION is {has_expectation!r}; the export writes a bool"
         )
     trajectory = _literal(assigned, "TRAJECTORY_EXPECTATION", path, default=None)
+    artifact_specs = _literal(assigned, "ARTIFACT_SPECS", path, default=None)
+    expected_artifacts = _literal(assigned, "EXPECTED_ARTIFACTS", path, default=None)
+    artifact_workspace_node = assigned.get("ARTIFACT_WORKSPACE")
+    artifact_workspace = (
+        _evaluate_path(artifact_workspace_node, path)
+        if artifact_workspace_node is not None and not (
+            isinstance(artifact_workspace_node, ast.Constant)
+            and artifact_workspace_node.value is None
+        )
+        else None
+    )
+    materialized = _literal(assigned, "MATERIALIZED", path, default=None)
+    if materialized is not None and not isinstance(materialized, bool):
+        raise ExportedTestError(
+            f"{path}: MATERIALIZED is {materialized!r}; the export writes a bool or None"
+        )
+    clean_workspace = _literal(assigned, "CLEAN_WORKSPACE", path, default=False)
+    if not isinstance(clean_workspace, bool):
+        raise ExportedTestError(
+            f"{path}: CLEAN_WORKSPACE is {clean_workspace!r}; the export writes a bool"
+        )
     node = assigned.get("TRACE_PATH")
     return ExportedTest(
         path=path,
@@ -93,6 +124,11 @@ def read_exported_test(path: Path) -> ExportedTest:
         expectation=expectation,
         has_expectation=has_expectation,
         trajectory_expectation=trajectory,
+        artifact_specs=artifact_specs,
+        expected_artifacts=expected_artifacts,
+        artifact_workspace=artifact_workspace,
+        materialized=materialized,
+        clean_workspace=clean_workspace,
     )
 
 

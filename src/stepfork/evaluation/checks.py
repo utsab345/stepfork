@@ -864,8 +864,19 @@ def build_report(
     failed_count = sum(check.status is CheckStatus.FAILED for check in checks)
     error_count = sum(check.status is CheckStatus.ERROR for check in checks)
     skipped_count = sum(check.status is CheckStatus.SKIPPED for check in checks)
+    not_evaluated_count = sum(
+        check.status is CheckStatus.NOT_EVALUATED for check in checks
+    )
+    # NOT_EVALUATED is excluded from the weighted score (like SKIPPED) but,
+    # unlike SKIPPED, it makes the aggregate non-passing: a required check
+    # that could not be performed yields an inconclusive evaluation, never
+    # PASSED. It stays distinct from PASSED in per-check reporting and in
+    # ``not_evaluated_count``.
     scored = [
-        check.weight for check in checks if check.status is not CheckStatus.SKIPPED
+        check.weight
+        for check in checks
+        if check.status is not CheckStatus.SKIPPED
+        and check.status is not CheckStatus.NOT_EVALUATED
     ]
     passed_weight = sum(
         check.weight for check in checks if check.status is CheckStatus.PASSED
@@ -873,13 +884,14 @@ def build_report(
     score = 1.0 if not scored else round(passed_weight / sum(scored), 6)
     return EvaluationReport(
         name=name,
-        passed=failed_count == 0 and error_count == 0,
+        passed=failed_count == 0 and error_count == 0 and not_evaluated_count == 0,
         score=score,
         total=len(checks),
         passed_count=passed_count,
         failed_count=failed_count,
         error_count=error_count,
         skipped_count=skipped_count,
+        not_evaluated_count=not_evaluated_count,
         checks=list(checks),
         observation=summarize(observation),
     )

@@ -56,6 +56,11 @@ instrumented dependencies again.
   per-node context; see the [integration guide](docs/integrations.md).
 - **Redaction:** Best-effort removal of common credential patterns while
   recording.
+- **Artifact verification:** Optional, independent post-execution verification
+  of files produced by an agent (e.g. Anki exports). Semantic, byte-independent
+  comparison with explicit materialization context. See the
+  [artifact verification guide](docs/artifact-verification.md) and the
+  [Anki example](examples/anki_artifact_verification/verify_anki.py).
 
 Evaluation specs and mutation campaigns run locally without an LLM judge or
 database. See the [evaluation guide](docs/evaluation.md) and
@@ -102,6 +107,7 @@ are not run again.
 - [Integrations](docs/integrations.md) · [LangGraph](docs/langgraph.md) · [OpenAI](docs/openai.md)
 - [Behavioral baselines](docs/baselines.md) and the [runnable baseline example](docs/baseline-example.md)
 - [RAG evidence](docs/rag.md)
+- [Artifact verification](docs/artifact-verification.md)
 - [Security notes](docs/security.md)
 
 ## CI and Testing

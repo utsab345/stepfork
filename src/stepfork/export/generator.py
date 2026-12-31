@@ -47,6 +47,11 @@ ALLOW_LIVE_TOOLS = {allow_live_tools_literal}
 EXPECTATION = {expectation_literal}
 HAS_EXPECTATION = {has_expectation_literal}
 TRAJECTORY_EXPECTATION = {trajectory_expectation_literal}
+ARTIFACT_SPECS = {artifact_specs_literal}
+EXPECTED_ARTIFACTS = {expected_artifacts_literal}
+ARTIFACT_WORKSPACE = {artifact_workspace_literal}
+MATERIALIZED = {materialized_literal}
+CLEAN_WORKSPACE = {clean_workspace_literal}
 
 
 def {function_name}() -> None:
@@ -61,6 +66,11 @@ def {function_name}() -> None:
         mode=MODE,
         live_llms=LIVE_LLMS,
         allow_live_tools=ALLOW_LIVE_TOOLS,
+        artifact_specs=ARTIFACT_SPECS,
+        expected_artifacts=EXPECTED_ARTIFACTS,
+        artifact_workspace=ARTIFACT_WORKSPACE,
+        materialized=MATERIALIZED,
+        clean_workspace=CLEAN_WORKSPACE,
     )
 '''
 
@@ -85,6 +95,11 @@ def generate_pytest_source(
     live_llms: set[str] | frozenset[str] | None = None,
     allow_live_tools: set[str] | frozenset[str] | None = None,
     import_root: Path | None = None,
+    artifact_specs: list[dict] | None = None,
+    expected_artifacts: dict[str, object] | None = None,
+    artifact_workspace: Path | None = None,
+    materialized: bool | None = None,
+    clean_workspace: bool = False,
 ) -> str:
     """Return the source code for a pytest regression test."""
     trace = trace_path.resolve()
@@ -101,6 +116,23 @@ def generate_pytest_source(
     ):
         raise ExportError("allow_live_tools must contain non-empty tool names")
     root = (import_root if import_root is not None else Path.cwd()).resolve()
+
+    # Normalize artifact specs to plain dicts so the template embeds only literals.
+    normalized_artifact_specs: list[dict] | None = None
+    if artifact_specs is not None:
+        normalized_artifact_specs = []
+        for spec in artifact_specs:
+            if isinstance(spec, dict):
+                normalized_artifact_specs.append(spec)
+            else:
+                normalized_artifact_specs.append(
+                    {
+                        "name": getattr(spec, "name", None),
+                        "path": getattr(spec, "path", None),
+                        "kind": getattr(spec, "kind", "apkg"),
+                        "required": bool(getattr(spec, "required", True)),
+                    }
+                )
 
     return TEMPLATE.format(
         title=_docstring_text(_trace_title(trace)),
@@ -130,6 +162,23 @@ def generate_pytest_source(
             width=88,
             sort_dicts=True,
         ),
+        artifact_specs_literal=pprint.pformat(
+            normalized_artifact_specs,
+            width=88,
+            sort_dicts=True,
+        ),
+        expected_artifacts_literal=pprint.pformat(
+            redact_json(expected_artifacts).value if expected_artifacts is not None else None,
+            width=88,
+            sort_dicts=True,
+        ),
+        artifact_workspace_literal=(
+            _path_expression(artifact_workspace, output_path)
+            if artifact_workspace is not None
+            else "None"
+        ),
+        materialized_literal=repr(materialized),
+        clean_workspace_literal=repr(clean_workspace),
         function_name=_test_function_name(trace),
     )
 
@@ -147,6 +196,11 @@ def export_pytest_test(
     allow_live_tools: set[str] | frozenset[str] | None = None,
     import_root: Path | None = None,
     overwrite: bool = False,
+    artifact_specs: list[dict] | None = None,
+    expected_artifacts: dict[str, object] | None = None,
+    artifact_workspace: Path | None = None,
+    materialized: bool | None = None,
+    clean_workspace: bool = False,
 ) -> Path:
     """Write a pytest regression test and return its path."""
     if output_path.exists() and not overwrite:
@@ -167,6 +221,11 @@ def export_pytest_test(
         live_llms=live_llms,
         allow_live_tools=allow_live_tools,
         import_root=import_root,
+        artifact_specs=artifact_specs,
+        expected_artifacts=expected_artifacts,
+        artifact_workspace=artifact_workspace,
+        materialized=materialized,
+        clean_workspace=clean_workspace,
     )
     output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_text(source, encoding="utf-8")
