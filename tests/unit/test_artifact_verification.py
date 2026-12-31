@@ -439,7 +439,7 @@ def test_run_regression_case_artifact_missing_raises():
         with pytest.raises(AssertionError, match="artifact verification failed"):
             run_regression_case(
                 trace_path=trace,
-                import_root=Path("/tmp/kilo/anki_poc"),
+                import_root=Path(__file__).resolve().parents[2] / "examples" / "anki_artifact_verification",
                 entrypoint="export_tool:run_agent",
                 expectation=None,
                 has_expectation=False,
@@ -501,7 +501,7 @@ def _generate_and_run(
         entrypoint="export_tool:run_agent",
         expectation=None,
         has_expectation=False,
-        import_root=Path("/tmp/kilo/anki_poc"),
+        import_root=Path(__file__).resolve().parents[2] / "examples" / "anki_artifact_verification",
         artifact_specs=artifact_specs,
         expected_artifacts=expected_artifacts,
         materialized=materialized,
@@ -510,7 +510,7 @@ def _generate_and_run(
     )
     import shutil
 
-    shutil.copy("/tmp/kilo/anki_poc/export_tool.py", tmp / "export_tool.py")
+    shutil.copy(str(Path(__file__).resolve().parents[2] / "examples" / "anki_artifact_verification" / "export_tool.py"), tmp / "export_tool.py")
     result = subprocess.run(
         [
             sys.executable,
@@ -527,7 +527,7 @@ def _generate_and_run(
         cwd=str(tmp),
         env={
             **os.environ,
-            "PYTHONPATH": "/tmp/kilo/anki_poc:" + str(tmp),
+            "PYTHONPATH": str(Path(__file__).resolve().parents[2] / "examples" / "anki_artifact_verification") + ":" + str(tmp),
             "ANKI_OUTPUT_PATH": str(tmp / "deck.apkg"),
         },
     )
