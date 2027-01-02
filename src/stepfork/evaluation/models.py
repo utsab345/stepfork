@@ -134,6 +134,7 @@ class RetrievalExpectation(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     required_evidence: bool = False
+    require_same_record: bool = False
     min_records: int = Field(default=0, ge=0)
     min_items: int = Field(default=0, ge=0)
     required_item_digests: list[str] = Field(default_factory=list)
