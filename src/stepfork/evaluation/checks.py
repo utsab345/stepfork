@@ -656,6 +656,36 @@ class RetrievalEvaluator:
                     details={"expected": expectation.results_digest},
                 )
             )
+        if expectation.require_same_record:
+            # Keep the run-wide diagnostics above. In particular, min_records
+            # still counts lookups, even when one lookup must match all fields.
+            required_ids = set(expectation.required_document_ids)
+            required_items = set(expectation.required_item_digests)
+            matched = any(
+                (
+                    expectation.query_digest is None
+                    or record.query_digest == expectation.query_digest
+                )
+                and (
+                    expectation.results_digest is None
+                    or record.results_digest == expectation.results_digest
+                )
+                and record.item_count >= expectation.min_items
+                and required_ids.issubset(record.document_ids)
+                and required_items.issubset(record.item_digests)
+                for record in records
+            )
+            checks.append(
+                _check(
+                    "retrieval.same_record",
+                    "retrieval",
+                    matched,
+                    "One retrieval record matched all requested fields."
+                    if matched
+                    else "No single retrieval record matched all requested fields.",
+                    details={"records": len(records)},
+                )
+            )
         return checks
 
 
