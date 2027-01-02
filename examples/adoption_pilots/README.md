@@ -38,10 +38,12 @@ retrieval accepts that future policy and rejects a valid citation to the bulleti
 
 The [integration tests](../../tests/integration/test_rag_citation_support.py) record
 real `.sftrace` bundles with synthetic policy rows. The check matches the cited row
-to its recorded item digest, then compares the amount and the half-open date
-interval `[valid_from, valid_until)`. It accepts either applicable source. Ambiguous
-versions or unreadable dates yield `inconclusive`. Check `report.passed` before
-accepting a run, since the numeric score excludes unevaluated checks.
+to its recorded item digest, then compares the amount and the half-open ISO
+`YYYY-MM-DD` interval `[valid_from, valid_until)`. It accepts either applicable
+source. Ambiguous versions, malformed values, or unreadable dates yield
+`inconclusive`. The evaluator expects one retrieval call and one evidence record.
+Check `report.passed` before accepting a run, since the numeric score excludes
+unevaluated checks.
 
 ```sh
 uv run pytest -q tests/integration/test_rag_citation_support.py

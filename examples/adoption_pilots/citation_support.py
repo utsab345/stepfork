@@ -1,9 +1,10 @@
 """Check a dated reimbursement claim against the cited version in one retrieval.
 
 This offline pilot expects one structured policy per document ID. Each item
-has just document_id and content. The latter holds cap_cents and an ISO date
-interval [valid_from, valid_until). The trace contains the tool's rows and the
-evidence manifest contains their digests. No language model judges the text.
+has just document_id and content. The latter holds cap_cents and an ISO
+YYYY-MM-DD interval [valid_from, valid_until). The trace contains the tool's
+rows and the evidence manifest contains their digests. The evaluator expects
+one retrieval call and one evidence record. No language model judges the text.
 """
 
 from __future__ import annotations
@@ -69,7 +70,7 @@ def supports_cited_cap(observation: Observation, *, as_of: date) -> CheckResult:
     except ValueError:
         return result(unknown, "Invalid policy date.")
     cap = content.get("cap_cents")
-    if first >= stop or type(cap) is not int:
+    if first >= stop or type(cap) is not int or cap < 0:
         return result(unknown, "Malformed policy.")
     if not first <= as_of < stop:
         return result(CheckStatus.FAILED, "Policy outside the requested date.")

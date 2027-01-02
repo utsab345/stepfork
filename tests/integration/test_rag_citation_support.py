@@ -75,6 +75,13 @@ def _policy(
             [_policy("policy", cap=9900)], "policy", True, "failed", id="wrong-cap"
         ),
         pytest.param(
+            [_policy("policy", cap=-1)],
+            "policy",
+            True,
+            "inconclusive",
+            id="negative-cap",
+        ),
+        pytest.param(
             [_policy("policy", end="unknown")],
             "policy",
             True,
