@@ -43,5 +43,42 @@ authenticated signatures, key management, or a general-purpose sandbox.
   people like any other untrusted data. See [docs/security.md](docs/security.md)
   for the full model and handling guidance.
 
+## P0 Trusted-Local Scope
+
+The P0 release candidate is scoped to trusted-local execution: trusted
+runtime/trace/spec/workspace, trusted instrumented tools, a controlled
+workspace, and no external workspace writers.
+
+SUPPORTED:
+Trusted-local execution under documented trusted runtime, trace, specification,
+and controlled-workspace assumptions.
+
+NOT GUARANTEED:
+- Malicious-tool resistance.
+- Untrusted trace authenticity.
+- External-writer detection.
+- Forged-evidence resistance.
+- General filesystem write causality.
+
+It does not claim general producer attribution, malicious-tool resistance,
+trace authenticity, or filesystem write causality.
+
+- Runtime artifact verification can reject ambiguous same-label producers
+  without an event ID and fail closed for frozen/hybrid required artifacts
+  without declared producer provenance.
+- Tool-output write evidence, path binding, and last-writer checks are not
+  filesystem causality proof; external/concurrent writers are outside the
+  runtime lock and recorded invocation.
+- `producer_event_id` is caller-supplied and authoritative when present; a
+  decoy ID can pass if it names the named writer.
+- Unkeyed SHA-256 integrity metadata is tamper-evident against accidental
+  changes but is not cryptographic authentication and is not a runtime rejection
+  for trace authenticity.
+
+Residual findings: F2, F3, and F5 are general-scope release blockers; F1, F4,
+and F6 are accepted limitations for the trusted-local scope. F7/F8 are
+documented limitations. See `stepfork_p0_final_release_gate_report.md` and
+`docs/security.md` for details and probe evidence.
+
 [advisory]: https://github.com/utsab345/stepfork/security/advisories/new
 [issues]: https://github.com/utsab345/stepfork/issues

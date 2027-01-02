@@ -4,7 +4,26 @@ All notable changes to Stepfork are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/), and this project adheres to
 [Semantic Versioning](https://semver.org/).
 
-[Unreleased]
+## [0.3.1] - 2027-01-02
+
+### Added
+- Added regression coverage for duplicate producer-tool labels without an
+  event ID, producing the intended rejection instead of a false PASS.
+- Added coverage for V1 SQLite reader security, V3 fail-closed verification
+  contracts, V5 workspace safety, and producer attribution edge cases.
+
+### Changed
+- Clarified `ArtifactSpec.producer_tool` as trusted execution-record
+  attribution with a documented filesystem-causality limitation.
+- Preserved the P0 trusted-local scope and documented F1-F8 and FP-1 through
+  FP-6 limitations, including F2/F3/F5 general-scope release blockers.
+
+### Fixed
+- Confirmed V1-V5 hardening and producer attribution behavior under the P0
+  trusted-local scope. No general adversarial or filesystem-causality claims
+  are made.
+
+## [Unreleased]
 
 ### Added
 - Added a synthetic incident-to-CI research workflow that converts a synthetic agent incident into a sanitized trace and reproducible pytest regression test.
@@ -19,6 +38,23 @@ All notable changes to Stepfork are recorded here. The format follows
 
 ### Security
 - Added `docs/security.md` documenting untrusted bundle handling, symlink considerations, integrity verification boundaries, and redaction-at-record-time semantics.
+
+### Documentation
+- Added the P0 trusted-local release scope and threat model to `README.md`,
+  `docs/security.md`, `docs/artifact-verification.md`, and the artifact
+  verification release notes.
+- Documented trusted runtime/trace/spec/workspace assumptions, controlled
+  workspace requirements, external-writer limitations, caller-supplied
+  `producer_event_id` limitations, and the unsupported general-adversarial
+  scope.
+- Documented residual findings F1-F6 with their classifications: F2, F3, and
+  F5 are general-scope release blockers; F1, F4, and F6 are accepted
+  limitations for the trusted-local scope. F7/F8 are documented limitations.
+- Clarified that unkeyed SHA-256 integrity metadata is tamper-evident against
+  accidental changes but is not cryptographic authentication and is not used as
+  a runtime rejection.
+- No production code or test behavior was changed by this documentation-only
+  P0 release-candidate update.
 
 ## [0.3.0] - 2026-11-29
 

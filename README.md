@@ -58,7 +58,10 @@ instrumented dependencies again.
   recording.
 - **Artifact verification:** Optional, independent post-execution verification
   of files produced by an agent (e.g. Anki exports). Semantic, byte-independent
-  comparison with explicit materialization context. See the
+  comparison with explicit materialization context. Under the P0 trusted-local
+  scope this verifies final artifact content and declared producer execution;
+  it does not provide general provenance, malicious-tool resistance, trace
+  authenticity, or filesystem write causality. See the
   [artifact verification guide](docs/artifact-verification.md) and the
   [Anki example](examples/anki_artifact_verification/verify_anki.py).
 
@@ -155,8 +158,28 @@ and steps.
 
 ## Security and Limitations
 
-Stepfork is experimental. Redaction is not a guarantee against sensitive-data
-leaks, integrity hashes are not signatures, and replay is not a sandbox. Review
+Stepfork is experimental. The P0 documentation is scoped to trusted-local
+execution: a trusted runtime/trace/spec/workspace, trusted instrumented tools,
+a controlled workspace, and no external workspace writers.
+
+SUPPORTED:
+Trusted-local execution under documented trusted runtime, trace, specification,
+and controlled-workspace assumptions.
+
+NOT GUARANTEED:
+- Malicious-tool resistance.
+- Untrusted trace authenticity.
+- External-writer detection.
+- Forged-evidence resistance.
+- General filesystem write causality.
+
+It does not claim general producer attribution, authenticated trace integrity,
+or filesystem write causality. The release-gate residual findings are F1-F6:
+F2, F3, and F5 are general-scope release blockers; F1, F4, and F6 are accepted
+limitations for the trusted-local scope. Unkeyed integrity
+metadata is tamper-evident against accidental changes but is not cryptographic
+authentication and is not used as a runtime rejection. Redaction is not a
+guarantee against sensitive-data leaks, and replay is not a sandbox. Review
 traces before sharing them. Adapter streaming calls are not supported, and
 coverage includes only observed instrumented calls. See the detailed
 [security notes](docs/security.md).
